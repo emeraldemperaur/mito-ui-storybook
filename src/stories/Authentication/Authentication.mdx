@@ -1,0 +1,1031 @@
+import { Meta, Title, Subtitle, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as AuthenticationStories from './AuthenticationUI.stories';
+
+<Meta title="Identity/Usage Guide" />
+
+<Title>AuthenticationUI — Complete Developer Guide</Title>
+<Subtitle>
+  Everything you need to adopt, customize, localize, and wire <code>AuthenticationUI</code> and <code>OTPAuthentication</code> into any React, Next.js, Vite, or enterprise full-stack application — written from zero assumptions up to advanced Web Crypto &amp; SSO architectures.
+</Subtitle>
+
+---
+
+## 1. System Overview & Mental Model
+
+Before diving into individual props, here is the single most important concept to understand: **`AuthenticationUI` owns 100% of the UI, validation, localization, state transitions, and client-side cryptography, while your code owns the API call.**
+
+You do **not** need to build state for loading spinners, error banners, "Show/Hide" password toggles, Sign-In vs. Sign-Up mode switching, button contrast math, or 6-digit OTP input focus management. Instead, the lifecycle works in three predictable steps:
+
+1. **User Interacts:** The user fills out Sign In, Sign Up, an OTP grid, or clicks a Social/SSO button.
+2. **Component Emits `AuthCredentials`:** `AuthenticationUI` validates inputs (like password matching and `passwordPolicy`), collects any `customFields` into `credentials.customData`, computes optional security metadata (PKCE, HMAC password hashes, CSRF tokens), and calls your async handler (`onSignIn`, `onSignUp`, `onVerifyCode`, or `onFederatedAuth`).
+3. **Your Handler Returns `AuthResult`:** You return a simple object telling the component what happened:
+   - `{ success: true }` &rarr; Authentication succeeded! Persist session (if enabled) and redirect or render `onPositiveNode`.
+   - `{ success: true, requiresVerification: true }` &rarr; Credentials are valid; smoothly transition the card into the 6-digit OTP verification step.
+   - `{ success: false, error: 'Invalid password.' }` &rarr; Stop loading and display `'Invalid password.'` inside an accessible alert banner.
+
+### Exported Components at a Glance
+
+<table>
+  <thead>
+    <tr>
+      <th>Component</th>
+      <th>When to Use It</th>
+      <th>Key Highlights</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>AuthenticationUI</code></td>
+      <td>Your main login, registration, SSO, and step-up MFA portal</td>
+      <td>3 layouts (<code>chaimara</code>, <code>prometheus</code>, <code>card</code>), 4 design variants + <code>trueGlass</code>, full i18n microcopy props, YIQ auto-contrast, custom fields, password policies, social federation, embedded OTP, and Web Crypto security</td>
+    </tr>
+    <tr>
+      <td><code>OTPAuthentication</code></td>
+      <td>When you need a standalone 2FA, email magic-code, or phone verification screen <em>outside</em> of a login form (e.g., confirming a wire transfer or settings change)</td>
+      <td>4–8 character cells, clipboard paste auto-fill, arrow/backspace navigation, numeric or alphanumeric mode, custom <code>brandColor</code> gradients, resend cooldown timer, and full 3D / <code>trueGlass</code> styling</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 2. Zero-to-One Quickstart (Minimal Setup)
+
+If you want a clean, working Sign-In and Sign-Up screen connected to your backend API in under two minutes, start here. Every prop has sensible defaults, so you only need `onSignIn` and `onSignUp`:
+
+```tsx
+import React from 'react';
+import {
+  AuthenticationUI,
+  type AuthCredentials,
+  type AuthResult,
+} from '@emeraldemperaur/mito-ui';
+
+export const SimpleLoginPage = () => {
+  const handleSignIn = async ({ email, password }: AuthCredentials): Promise<AuthResult> => {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+
+    if (!res.ok) {
+      return { success: false, error: 'Incorrect email or password.' };
+    }
+
+    const data = await res.json();
+    return { success: true, token: data.token, user: data.user };
+  };
+
+  const handleSignUp = async ({ email, password }: AuthCredentials): Promise<AuthResult> => {
+    const res = await fetch('/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+
+    if (!res.ok) {
+      return { success: false, error: 'Could not create account.' };
+    }
+
+    // Returning requiresVerification: false skips OTP and logs the user right in
+    return { success: true, requiresVerification: false };
+  };
+
+  return (
+    <AuthenticationUI design="material" layout="card" onPositivePath="/dashboard" onSignIn="{handleSignIn}" onSignUp="{handleSignUp}"/>
+  );
+};
+```
+
+---
+
+## 3. Interactive Playground
+
+Experiment with every prop live using the Storybook Controls table below. Try submitting any email and password to see the form transition into the embedded 6-digit OTP screen.
+
+<Canvas of={AuthenticationStories.Playground} />
+<Controls of={AuthenticationStories.Playground} />
+
+---
+
+## 4. Choosing Layouts, Design Variants, Contrast & Branding
+
+`AuthenticationUI` separates **structural geometry** (`layout`) from **surface physics** (`design` + `trueGlass`). You can mix and match any layout with any design variant across light and dark modes.
+
+### Structural Layouts (`layout`)
+
+<table>
+  <thead>
+    <tr>
+      <th><code>layout</code> Value</th>
+      <th>Visual Structure</th>
+      <th>Best For</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>'chaimara'</code> <em>(default)</em></td>
+      <td>Two-column executive split screen: form on the left, full-bleed brand artwork panel on the right (stacks cleanly into a single column at <code>&lt;= 900px</code>).</td>
+      <td>Primary SaaS login routes, enterprise portals, marketing-rich onboarding pages.</td>
+    </tr>
+    <tr>
+      <td><code>'prometheus'</code></td>
+      <td>Single-cell overlapping CSS-Grid stage with a frosted dual-prompt backdrop while the active card glides horizontally across the stage (expanding naturally in-flow when Sign Up adds extra fields).</td>
+      <td>Interactive developer portals and consumer apps that highlight frictionless switching between Sign In and Sign Up.</td>
+    </tr>
+    <tr>
+      <td><code>'card'</code></td>
+      <td>Single-column centered card (<code>max-width: 480px</code>) with no side artwork panel.</td>
+      <td>Modals, slide-over drawers, CLI/OAuth consent screens, minimalist login pages.</td>
+    </tr>
+  </tbody>
+</table>
+
+### Surface Physics (`design` & `trueGlass`) & Automatic YIQ Contrast
+- **`design="neumorphic"` *(default)*:** Tactile 3D extruded card with carved inset input wells. Dynamically reads its parent background color (or uses `backgroundColor` / `darkBackgroundColor`) to calculate light and dark shadow angles via `elevation`, `neuIntensity`, and `lightSource`. *(Note: `variant` is also supported as a backwards-compatible alias for `design`.)*
+- **`design="material"`:** Clean, modern SaaS card with a subtle 1px border and layered ambient drop shadows.
+- **`design="outline"`:** Flat, zero-shadow architectural frame with a crisp `1.5px` border.
+- **`design="skeuomorphic"`:** Hardware-inspired beveled card with directional top-edge highlights and recessed input plates.
+- **`trueGlass={true}`:** Applies ultra-translucent frosted glassmorphism (`backdrop-filter: blur(24px)`), 1px glass rims, and subtle fractal noise grain.
+- **Automatic YIQ Button Text Contrast:** Whenever you set `primaryColor` or `darkPrimaryColor` (even bright `#ffffff` or `#fbbf24`), `AuthenticationUI` automatically calculates the YIQ luminance of your accent color to pick crisp `#0a0a0c` or `#ffffff` text on the primary submit button. You can still override it explicitly via `buttonTextColor` / `darkButtonTextColor`, as well as customize secondary copy (`mutedTextColor` / `darkMutedTextColor`) and alerts (`errorColor`).
+
+#### Visual Variant Showcases
+<Canvas of={AuthenticationStories.MaterialVariant} />
+<Canvas of={AuthenticationStories.OutlineCardVariant} />
+<Canvas of={AuthenticationStories.NeumorphicPrometheusVariant} />
+<Canvas of={AuthenticationStories.SkeuomorphicTrueGlassOAuth2} />
+
+### Branding Panel vs. Form Header Logo (Avoiding Confusion)
+
+Developers often ask: *"What is the difference between `brandLogo` and `logo`?"* They target two completely different areas of the UI:
+
+<table>
+  <thead>
+    <tr>
+      <th>Prop</th>
+      <th>Where It Renders</th>
+      <th>Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>logo</code>, <code>logoPosition</code>, <code>logoWidth</code>, <code>logoHeight</code></td>
+      <td><strong>Inside the Form Header</strong> (next to or above the "Sign In" / "Create Account" heading) across <em>all</em> layouts, and carries over into the embedded OTP header.</td>
+      <td>Accepts any <code>ReactNode</code> (SVG, <code>&lt;Icon /&gt;</code>, or <code>&lt;img /&gt;</code>). Position it relative to the title using <code>logoPosition="top" | "bottom" | "left" | "right"</code> (default <code>'top'</code>).</td>
+    </tr>
+    <tr>
+      <td><code>brandImage</code>, <code>brandTitle</code>, <code>brandSubtitle</code>, <code>brandLogo</code>, <code>brandPanelTextColor</code>, <code>brandOverlayColor</code></td>
+      <td><strong>Inside the Brand Showcase Panel</strong> (the right-hand artwork column in <code>layout="chaimara"</code>, or the top banner in <code>layout="prometheus"</code>). Not shown in <code>layout="card"</code>.</td>
+      <td><code>brandImage</code> sets the artwork URL; <code>brandOverlayColor</code> customizes the gradient scrim over the image; <code>brandPanelTextColor</code> (default <code>'#ffffff'</code>) colors the showcase text; <code>brandLogo</code> renders an optional mark below <code>brandTitle</code>.</td>
+    </tr>
+    <tr>
+      <td><code>brandNode</code></td>
+      <td><strong>Replaces the entire Brand Showcase Panel</strong> in <code>chaimara</code> or top banner in <code>prometheus</code>.</td>
+      <td>Pass custom JSX (e.g., customer testimonials, live product metrics, or a 3D canvas) to completely override the default showcase props.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 5. Localization (i18n) & Custom Form Microcopy
+
+Zero English copy is locked inside `AuthenticationUI`. Every heading, subtitle, placeholder, button label, and toggle can be translated or customized via props:
+
+<table>
+  <thead>
+    <tr>
+      <th>Prop</th>
+      <th>Default Value</th>
+      <th>Where It Appears</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>signInText</code></td>
+      <td><code>'Sign In'</code></td>
+      <td>Form header title in Sign In mode.</td>
+    </tr>
+    <tr>
+      <td><code>signUpText</code> <em>(or alias <code>SignUpText</code>)</em></td>
+      <td><code>'Create Account'</code></td>
+      <td>Form header title in Sign Up mode (<code>signUpText</code> takes precedence if both are passed).</td>
+    </tr>
+    <tr>
+      <td><code>signInSubtitle</code> / <code>signUpSubtitle</code></td>
+      <td><code>'Authenticate to access...'</code> / <code>'Enter your details...'</code></td>
+      <td>Muted subtitle beneath the form header title.</td>
+    </tr>
+    <tr>
+      <td><code>signInPrompt</code> / <code>signUpPrompt</code></td>
+      <td><code>'Have an account?'</code> / <code>'Need an account?'</code></td>
+      <td>Mode-switch prompt in the card footer (or Prometheus backdrop).</td>
+    </tr>
+    <tr>
+      <td><code>signInBtnText</code> / <code>signUpBtnText</code></td>
+      <td><code>'Sign In'</code> / <code>'Sign Up'</code></td>
+      <td>Primary submit button and mode-switch trigger buttons.</td>
+    </tr>
+    <tr>
+      <td><code>processingText</code></td>
+      <td><code>'Processing...'</code></td>
+      <td>Submit button label while async handlers are in flight.</td>
+    </tr>
+    <tr>
+      <td><code>dividerText</code></td>
+      <td><code>'or continue with email'</code> <em>(or <code>'username'</code>)</em></td>
+      <td>Horizontal rule label between social federation buttons and inputs.</td>
+    </tr>
+    <tr>
+      <td><code>identifierPlaceholder</code></td>
+      <td>Auto-derived from <code>identifierType</code></td>
+      <td>Placeholder and screen-reader label for the primary email/username input.</td>
+    </tr>
+    <tr>
+      <td><code>passwordPlaceholder</code> / <code>confirmPasswordPlaceholder</code></td>
+      <td><code>'Password'</code> / <code>'Confirm Password'</code></td>
+      <td>Placeholders and screen-reader labels for password inputs.</td>
+    </tr>
+    <tr>
+      <td><code>showPasswordText</code> / <code>hidePasswordText</code></td>
+      <td><code>'Show'</code> / <code>'Hide'</code></td>
+      <td>Inline toggle button inside the password field.</td>
+    </tr>
+    <tr>
+      <td><code>showRememberMe</code> / <code>rememberSessionText</code></td>
+      <td><code>true</code> / <code>'Remember session'</code></td>
+      <td>Controls visibility and label of the Remember Me checkbox.</td>
+    </tr>
+    <tr>
+      <td><code>showForgotPassword</code> / <code>forgotPasswordText</code></td>
+      <td><code>true</code> / <code>'Forgot password?'</code></td>
+      <td>Controls visibility and label of the Forgot Password link (requires <code>onForgotPassword</code> handler).</td>
+    </tr>
+  </tbody>
+</table>
+
+<Canvas of={AuthenticationStories.LocalizedMicrocopyAndContrast} />
+
+---
+
+## 6. Deep Dive: Form Inputs, Custom Fields & Password Policies
+
+### Primary Identifier (`identifierType`)
+Not every app logs in with an email address. `identifierType` controls input validation, default placeholder text, and whether `credentials.username` is populated:
+
+<table>
+  <thead>
+    <tr>
+      <th><code>identifierType</code></th>
+      <th>Input Type &amp; Default Placeholder</th>
+      <th><code>AuthCredentials</code> Output</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>'email'</code> <em>(default)</em></td>
+      <td><code>type="email"</code> — <em>"Email Address"</em></td>
+      <td><code>{'{ email: "ada@mito.dev", username: undefined }'}</code></td>
+    </tr>
+    <tr>
+      <td><code>'username'</code></td>
+      <td><code>type="text"</code> — <em>"Username"</em></td>
+      <td><code>{'{ email: "ada_lovelace", username: "ada_lovelace" }'}</code></td>
+    </tr>
+    <tr>
+      <td><code>'email-or-username'</code></td>
+      <td><code>type="text"</code> — <em>"Email or Username"</em></td>
+      <td><code>{'{ email: "ada_lovelace", username: "ada_lovelace" }'}</code></td>
+    </tr>
+  </tbody>
+</table>
+
+### Adding & Extracting Extra Inputs (`customFields` &rarr; `credentials.customData`)
+Need to collect a user's **Full Name**, **Phone Number**, **Organization / Workspace**, or **Invite Code** during Sign Up or Sign In? Pass an array of `AuthCustomField` objects to `customFields`.
+
+Values entered into `customFields` are automatically collected into `credentials.customData` (`Record<string, string>`)—keyed by each field's `name`—and passed directly into `onSignUp`, `onSignIn`, and `onVerifyCode`.
+
+<table>
+  <thead>
+    <tr>
+      <th><code>AuthCustomField</code> Property</th>
+      <th>Type</th>
+      <th>Default</th>
+      <th>Explanation</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>name</code> <em>(required)</em></td>
+      <td><code>string</code></td>
+      <td>—</td>
+      <td>The dictionary key used inside <code>credentials.customData[name]</code> (e.g., <code>'fullName'</code>, <code>'inviteCode'</code>).</td>
+    </tr>
+    <tr>
+      <td><code>label</code> <em>(required)</em></td>
+      <td><code>string</code></td>
+      <td>—</td>
+      <td>Used as both the visual input placeholder and the accessible screen-reader <code>&lt;label&gt;</code>.</td>
+    </tr>
+    <tr>
+      <td><code>type</code></td>
+      <td><code>string</code></td>
+      <td><code>'text'</code></td>
+      <td>Standard HTML input type such as <code>'text'</code>, <code>'tel'</code>, <code>'url'</code>, or <code>'number'</code>.</td>
+    </tr>
+    <tr>
+      <td><code>required</code></td>
+      <td><code>boolean</code></td>
+      <td><code>false</code></td>
+      <td>Marks the HTML input as required prior to form submission.</td>
+    </tr>
+    <tr>
+      <td><code>visibleIn</code></td>
+      <td><code>'signup' | 'signin' | 'both'</code></td>
+      <td><code>'signup'</code></td>
+      <td>Controls when the field appears: <code>'signup'</code> for registration fields, <code>'signin'</code> for login-only fields, or <code>'both'</code> for fields like an Organization/Workspace ID.</td>
+    </tr>
+    <tr>
+      <td><code>autoComplete</code></td>
+      <td><code>string</code></td>
+      <td><code>undefined</code></td>
+      <td>Browser autofill hint such as <code>'name'</code>, <code>'organization'</code>, or <code>'tel'</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+#### 1. Extract Inside Lifecycle Handlers (`onSignUp` / `onSignIn` / `onVerifyCode`)
+Destructure `customData` from the `AuthCredentials` argument to send values to your backend, lift them into React state/context, or forward them into the persisted session envelope via `user` or `claims`:
+
+```tsx
+import React, { useState } from 'react';
+import {
+  AuthenticationUI,
+  type AuthCredentials,
+  type AuthCustomField,
+  type AuthResult,
+} from '@emeraldemperaur/mito-ui';
+
+const workspaceCustomFields: AuthCustomField[] = [
+  {
+    name: 'fullName',
+    label: 'Full Name',
+    required: true,
+    visibleIn: 'signup',
+    autoComplete: 'name',
+  },
+  {
+    name: 'organization',
+    label: 'Organization / Workspace',
+    required: true,
+    visibleIn: 'both',
+    autoComplete: 'organization',
+  },
+  {
+    name: 'inviteCode',
+    label: 'Invite Code (Optional)',
+    visibleIn: 'signup',
+  },
+];
+
+export const ProvisionWorkspacePortal = () => {
+  const [downstreamProfile, setDownstreamProfile] = useState<Record<string, string>>({});
+
+  const handleSignUp = async ({
+    email,
+    password,
+    customData,
+    metadata,
+  }: AuthCredentials): Promise<AuthResult> => {
+    // 1. Extract custom field values by their configured `name`
+    const fullName = customData?.fullName ?? '';
+    const organization = customData?.organization ?? '';
+    const inviteCode = customData?.inviteCode ?? '';
+
+    // 2. Lift to parent state / context for downstream components
+    if (customData) {
+      setDownstreamProfile(customData);
+    }
+
+    // 3. Forward to your backend / auth provider (Cognito, Firebase, ASP.NET Core, etc.)
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email,
+        password,
+        fullName,
+        organization,
+        inviteCode,
+        tenantId: metadata?.tenantId,
+      }),
+    });
+
+    const data = await res.json();
+
+    // 4. Return inside `user` or `claims` so `persistSession` saves them automatically
+    return {
+      success: res.ok,
+      requiresVerification: true,
+      token: data.token,
+      user: {
+        email,
+        fullName,
+        organization,
+      },
+      claims: {
+        inviteCode,
+      },
+      error: !res.ok ? data.message : undefined,
+    };
+  };
+
+  const handleVerifyCode = async ({
+    email,
+    verificationCode,
+    customData,
+  }: AuthCredentials): Promise<AuthResult> => {
+    // `customData` remains available during the OTP verification step as well
+    console.log('Verified OTP for:', email, verificationCode, customData?.organization);
+    console.log('Active profile state:', downstreamProfile);
+    return { success: true };
+  };
+
+  return (
+    <AuthenticationUI customFields="{workspaceCustomFields}" defaultMode="signup" onSignUp="{handleSignUp}" onVerifyCode="{handleVerifyCode}" persistSession="localStorage" storageKey="mito_auth_session"/>
+  );
+};
+```
+
+#### 2. Read Persisted Custom Fields Downstream (Across Page Reloads)
+When `persistSession` is enabled and you return `customData` values inside `AuthResult.user` or `AuthResult.claims` (step 4 above), `AuthenticationUI` serializes them into browser storage under your `storageKey` so any downstream component or route guard can read them across page reloads:
+
+```ts
+const rawSession = localStorage.getItem('mito_auth_session');
+if (rawSession) {
+  // Note: If `encryptionKey` was used, decrypt via `readEncryptedMitoSession` (see Section 10)
+  const session = JSON.parse(rawSession);
+  console.log(session.user.fullName);     // Extracted downstream anywhere in the app
+  console.log(session.user.organization); // Preserved across browser refreshes
+  console.log(session.claims.inviteCode); // Merged with component-level `claims`
+}
+```
+
+### Enforcing Password Complexity (`passwordPolicy`) & Forgot Password
+During **Sign Up**, `AuthenticationUI` automatically verifies that `Password` and `Confirm Password` match. To enforce complexity rules before `onSignUp` is called, pass a `passwordPolicy` object (`minLength`, `requireUppercase`, `requireNumber`, `requireSpecialChar`). Note that `passwordPolicy` is enforced **only during Sign Up**, never during Sign In, so existing users are never locked out if you update complexity rules later.
+
+```tsx
+import React from 'react';
+import {
+  AuthenticationUI,
+  type AuthPasswordPolicy,
+  type AuthCredentials,
+} from '@emeraldemperaur/mito-ui';
+
+const strictPasswordPolicy: AuthPasswordPolicy = {
+  minLength: 10,
+  requireUppercase: true,
+  requireNumber: true,
+  requireSpecialChar: true,
+};
+
+export const PasswordPolicyAuth = () => {
+  const handleForgotPassword = async (email: string) => {
+    if (!email) {
+      alert('Please enter your email address first.');
+      return;
+    }
+    await fetch('/api/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+    alert(`Password reset link sent to ${email}`);
+  };
+
+  const handleSignUp = async ({ email, password }: AuthCredentials) => ({
+    success: Boolean(email && password),
+    requiresVerification: true,
+  });
+
+  const handleSignIn = async ({ email, password }: AuthCredentials) => ({
+    success: Boolean(email && password),
+  });
+
+  return (
+    <AuthenticationUI defaultMode="signup" design="material" layout="chaimara" onForgotPassword="{handleForgotPassword}" onSignIn="{handleSignIn}" onSignUp="{handleSignUp}" passwordPolicy="{strictPasswordPolicy}"/>
+  );
+};
+```
+
+---
+
+## 7. Deep Dive: OTP & Multi-Factor Verification Flows
+
+`AuthenticationUI` provides granular OTP props to model **email confirmation on Sign Up**, **2FA/MFA on Sign In**, or **passwordless OTP-first screens**:
+
+<table>
+  <thead>
+    <tr>
+      <th>Scenario</th>
+      <th>Props to Configure</th>
+      <th>What Your Handler Must Return</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Verify Email After Sign Up</strong> <em>(Enabled by default)</em></td>
+      <td><code>signUpVerificationCode=&#123;true&#125;</code> <em>(default)</em></td>
+      <td>Return <code>{'{ success: true, requiresVerification: true }'}</code> from <code>onSignUp</code>. The card transitions to the OTP grid and calls <code>onVerifyCode</code> on submit.</td>
+    </tr>
+    <tr>
+      <td><strong>2. Skip OTP After Sign Up</strong></td>
+      <td><code>signUpVerificationCode=&#123;false&#125;</code> (or omit <code>requiresVerification</code>)</td>
+      <td>Return <code>{'{ success: true }'}</code> from <code>onSignUp</code>. The user is logged in immediately.</td>
+    </tr>
+    <tr>
+      <td><strong>3. Require 2FA / MFA After Sign In</strong></td>
+      <td><code>signInVerificationCode=&#123;true&#125;</code> <em>(default is <code>false</code>)</em></td>
+      <td>Return <code>{'{ success: true, requiresVerification: true }'}</code> from <code>onSignIn</code> whenever that user has 2FA enabled.</td>
+    </tr>
+    <tr>
+      <td><strong>4. Launch Directly Into OTP Mode</strong></td>
+      <td><code>defaultMode="otp"</code> and/or <code>otpAuthentication=&#123;true&#125;</code></td>
+      <td>Mounts directly on the OTP verification view. When <em>both</em> <code>otpAuthentication=&#123;true&#125;</code> and <code>defaultMode="otp"</code> are set, the "&larr; Back to Sign In" button is hidden.</td>
+    </tr>
+  </tbody>
+</table>
+
+- **`otpLength`** *(default `6`)*: Number of digit cells rendered (clamped between `4` and `8`).
+- **`autoSubmitOTP`** *(default `false`)*: Automatically invokes `onVerifyCode` once all cells are populated.
+- **`otpResendCooldown`** *(default `30`)*: Cooldown timer in seconds after clicking **Resend**.
+- **`otpBrandColor`**: Forwards a custom CSS color or `linear-gradient(...)` to the embedded `OTPAuthentication` header.
+
+---
+
+## 8. Federated Social Login & Enterprise SSO (`providers`)
+
+Pass an array of `AuthFederationProvider` items to `providers` to render tactile social/SSO buttons above the form. Six provider IDs ship with built-in vector marks (`'google'`, `'github'`, `'microsoft'`, `'apple'`, `'facebook'`, and `'sso'`), or you can pass any custom `id` with your own `icon` ReactNode:
+
+```tsx
+import React from 'react';
+import {
+  AuthenticationUI,
+  type AuthFederationProvider,
+  type AuthSecurityMetadata,
+} from '@emeraldemperaur/mito-ui';
+
+const ssoProviders: AuthFederationProvider[] = [
+  { id: 'google', label: 'Google', scopes: ['openid', 'email', 'profile'] },
+  { id: 'github', label: 'GitHub', scopes: ['read:user', 'user:email'] },
+  { id: 'microsoft', label: 'Entra ID', scopes: ['openid', 'User.Read'] },
+  { id: 'sso', label: 'Okta Workforce', scopes: ['openid', 'groups'] },
+];
+
+export const FederatedLogin = () => {
+  const handleFederation = async (
+    provider: AuthFederationProvider,
+    metadata: AuthSecurityMetadata
+  ) => {
+    console.log('Clicked provider:', provider.id, 'Scopes:', metadata.scopes);
+  };
+
+  return (
+    <AuthenticationUI onFederatedAuth="{handleFederation}" providers="{ssoProviders}"/>
+  );
+};
+```
+
+<Canvas of={AuthenticationStories.AllSocialFederationProviders} />
+
+---
+
+## 9. Backend Framework Integration Recipes (`authFramework`)
+
+Setting `authFramework` (`'basic' | 'firebase' | 'cognito' | 'vercel' | 'aspnet-core' | 'oauth2'`) tags `metadata.authFramework` on every request. Below are clean, copy-paste-ready production implementations for each ecosystem.
+
+### A. AWS Cognito / Amplify v6 (`authFramework="cognito"`)
+
+```tsx
+import React from 'react';
+import {
+  signIn,
+  confirmSignIn,
+  signInWithRedirect,
+  fetchAuthSession,
+} from 'aws-amplify/auth';
+import {
+  AuthenticationUI,
+  type AuthCredentials,
+  type AuthFederationProvider,
+  type AuthResult,
+} from '@emeraldemperaur/mito-ui';
+
+const cognitoProviders: AuthFederationProvider[] = [
+  { id: 'sso', label: 'Cognito SAML' },
+  { id: 'google', label: 'Google OIDC' },
+];
+
+export const CognitoPortal = () => {
+  const handleFederatedAuth = async (provider: AuthFederationProvider) => {
+    await signInWithRedirect({
+      provider: provider.id === 'google' ? 'Google' : { custom: 'EnterpriseSAML' },
+    });
+  };
+
+  const handleSignIn = async ({
+    email,
+    username,
+    password,
+  }: AuthCredentials): Promise<AuthResult> => {
+    const { isSignedIn, nextStep } = await signIn({
+      username: username || email,
+      password: password!,
+    });
+
+    if (nextStep.signInStep.startsWith('CONFIRM_SIGN_IN')) {
+      return { success: true, requiresVerification: true };
+    }
+
+    const session = await fetchAuthSession();
+    return {
+      success: isSignedIn,
+      token: session.tokens?.idToken?.toString(),
+    };
+  };
+
+  const handleVerifyCode = async ({
+    verificationCode,
+  }: AuthCredentials): Promise<AuthResult> => {
+    const { isSignedIn } = await confirmSignIn({
+      challengeResponse: verificationCode!,
+    });
+    const session = await fetchAuthSession();
+    return {
+      success: isSignedIn,
+      token: session.tokens?.idToken?.toString(),
+      redirectPath: '/dashboard',
+    };
+  };
+
+  return (
+    <AuthenticationUI authFramework="cognito" autoSubmitOTP darkMode design="outline" identifierType="email-or-username" layout="chaimara" onFederatedAuth="{handleFederatedAuth}" onSignIn="{handleSignIn}" onVerifyCode="{handleVerifyCode}" pkce providers="{cognitoProviders}" signInVerificationCode tenantId="us-west-2_MitoPool"/>
+  );
+};
+```
+
+<Canvas of={AuthenticationStories.ProviderAWSCognito} />
+
+### B. Firebase Authentication (`authFramework="firebase"`)
+
+```tsx
+import React from 'react';
+import {
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
+  OAuthProvider,
+} from 'firebase/auth';
+import {
+  AuthenticationUI,
+  type AuthCredentials,
+  type AuthFederationProvider,
+  type AuthResult,
+} from '@emeraldemperaur/mito-ui';
+import { auth } from './firebaseConfig';
+
+const firebaseProviders: AuthFederationProvider[] = [
+  { id: 'google', label: 'Google' },
+  { id: 'apple', label: 'Apple' },
+];
+
+export const FirebasePortal = () => {
+  const handleSignIn = async ({
+    email,
+    password,
+  }: AuthCredentials): Promise<AuthResult> => {
+    const cred = await signInWithEmailAndPassword(auth, email, password!);
+    const token = await cred.user.getIdToken();
+    return {
+      success: true,
+      token,
+      user: { uid: cred.user.uid, email: cred.user.email },
+      redirectPath: '/workspace',
+    };
+  };
+
+  const handleFederatedAuth = async (
+    provider: AuthFederationProvider
+  ): Promise<AuthResult> => {
+    const authProvider =
+      provider.id === 'google'
+        ? new GoogleAuthProvider()
+        : new OAuthProvider('apple.com');
+    const cred = await signInWithPopup(auth, authProvider);
+    const token = await cred.user.getIdToken();
+    return { success: true, token, redirectPath: '/workspace' };
+  };
+
+  return (
+    <AuthenticationUI authFramework="firebase" design="material" layout="card" onFederatedAuth="{handleFederatedAuth}" onSignIn="{handleSignIn}" persistSession="localStorage" primaryColor="#f59e0b" providers="{firebaseProviders}" storageKey="mito_firebase_session"/>
+  );
+};
+```
+
+<Canvas of={AuthenticationStories.ProviderFirebaseAuth} />
+
+### C. Vercel / NextAuth / Auth.js (`authFramework="vercel"`)
+
+```tsx
+import React from 'react';
+import { signIn } from 'next-auth/react';
+import {
+  AuthenticationUI,
+  type AuthCredentials,
+  type AuthFederationProvider,
+  type AuthResult,
+} from '@emeraldemperaur/mito-ui';
+
+const vercelProviders: AuthFederationProvider[] = [
+  { id: 'github', label: 'GitHub' },
+  { id: 'google', label: 'Google' },
+];
+
+export const NextAuthPortal = ({ csrfToken }: { csrfToken: string }) => {
+  const handleSignIn = async ({
+    email,
+    password,
+  }: AuthCredentials): Promise<AuthResult> => {
+    const res = await signIn('credentials', {
+      email,
+      password,
+      redirect: false,
+    });
+    return {
+      success: Boolean(res?.ok),
+      error: res?.error ?? undefined,
+      redirectPath: '/dashboard',
+    };
+  };
+
+  const handleFederatedAuth = async (provider: AuthFederationProvider) => {
+    await signIn(provider.id, { callbackUrl: '/dashboard' });
+  };
+
+  return (
+    <AuthenticationUI authFramework="vercel" csrfToken="{csrfToken}" darkMode design="outline" layout="card" onFederatedAuth="{handleFederatedAuth}" onSignIn="{handleSignIn}" providers="{vercelProviders}"/>
+  );
+};
+```
+
+<Canvas of={AuthenticationStories.ProviderVercelNextAuth} />
+
+### D. ASP.NET Core Identity (`authFramework="aspnet-core"`)
+
+```tsx
+import React from 'react';
+import {
+  AuthenticationUI,
+  type AuthCredentials,
+  type AuthFederationProvider,
+  type AuthResult,
+} from '@emeraldemperaur/mito-ui';
+
+const aspNetProviders: AuthFederationProvider[] = [
+  { id: 'microsoft', label: 'Microsoft Entra ID' },
+  { id: 'sso', label: 'Active Directory' },
+];
+
+const defaultClaims = { role: 'TenantAdmin' };
+
+export const AspNetIdentityPortal = ({
+  antiForgeryToken,
+}: {
+  antiForgeryToken: string;
+}) => {
+  const handleSignIn = async ({
+    email,
+    metadata,
+  }: AuthCredentials): Promise<AuthResult> => {
+    const res = await fetch('/api/identity/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        RequestVerificationToken: metadata?.csrfToken ?? '',
+      },
+      body: JSON.stringify({
+        email,
+        passwordHash: metadata?.passwordHash,
+        tenantId: metadata?.tenantId,
+      }),
+    });
+
+    return res.ok
+      ? { success: true, redirectPath: '/portal' }
+      : { success: false, error: 'Invalid credentials.' };
+  };
+
+  const handleFederatedAuth = async (provider: AuthFederationProvider) => {
+    const targetUrl = `/api/identity/external-login?provider=${encodeURIComponent(provider.id)}`;
+    window.location.assign(targetUrl);
+  };
+
+  return (
+    <AuthenticationUI authFramework="aspnet-core" claims="{defaultClaims}" csrfToken="{antiForgeryToken}" design="skeuomorphic" hashKey="enterprise-hmac-salt-v1" layout="chaimara" omitRawPasswordWhenHashed onFederatedAuth="{handleFederatedAuth}" onSignIn="{handleSignIn}" persistSession="cookie" providers="{aspNetProviders}" tenantId="contoso-emea"/>
+  );
+};
+```
+
+<Canvas of={AuthenticationStories.ProviderAspNetCoreIdentity} />
+
+---
+
+## 10. Web Crypto Security, PKCE & Session Persistence Explained
+
+`AuthenticationUI` implements cryptographic primitives natively via `window.crypto.subtle` with SSR-safe fallbacks and zero external npm dependencies:
+
+<table>
+  <thead>
+    <tr>
+      <th>Security Feature</th>
+      <th>Props</th>
+      <th>How It Works &amp; When to Use It</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>OAuth2 PKCE (RFC 7636)</strong></td>
+      <td><code>pkce=&#123;true&#125;</code> (or <code>authFramework="oauth2"</code>)</td>
+      <td>Generates a 16-byte random <code>state</code>, a 32-byte <code>codeVerifier</code>, and a Base64URL SHA-256 <code>codeChallenge</code> (<code>codeChallengeMethod: 'S256'</code>) inside <code>metadata.pkce</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Client-Side HMAC Password Hashing</strong></td>
+      <td><code>hashKey</code> + <code>omitRawPasswordWhenHashed</code></td>
+      <td>Signs the password with <code>hashKey</code> via <strong>HMAC-SHA256</strong> into <code>metadata.passwordHash</code>. Setting <code>omitRawPasswordWhenHashed=&#123;true&#125;</code> clears <code>credentials.password</code> to <code>""</code> before invoking your callback.</td>
+    </tr>
+    <tr>
+      <td><strong>Session Storage Strategy</strong></td>
+      <td><code>persistSession</code> + <code>storageKey</code> + <code>showRememberMe</code></td>
+      <td>
+        Controls where the session JSON envelope is saved after <code>success: true</code>:<br />
+        &bull; <code>false</code> <em>(default)</em>: Nothing written to browser storage.<br />
+        &bull; <code>true</code>: Smart mode — saves to <code>localStorage</code> if "Remember session" is checked, or <code>sessionStorage</code> if unchecked.<br />
+        &bull; <code>'localStorage' | 'sessionStorage' | 'cookie'</code>: Forces that specific storage target under <code>storageKey</code> (default <code>'mito_auth_session'</code>).
+      </td>
+    </tr>
+    <tr>
+      <td><strong>AES-GCM Encrypted Storage</strong></td>
+      <td><code>encryptionKey</code></td>
+      <td>Derives a 256-bit key via SHA-256 and encrypts the session JSON using <strong>AES-GCM</strong> with a 12-byte random IV, storing <code>{'enc.v1.<base64url-iv>.<base64url-ciphertext>'}</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Tenant, Scopes &amp; Claims</strong></td>
+      <td><code>tenantId</code>, <code>scopes</code>, <code>claims</code>, <code>csrfToken</code></td>
+      <td>Forwarded automatically inside <code>credentials.metadata</code> on every request, merging <code>claims</code> with server-returned <code>AuthResult.claims</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+### Reading Back an AES-GCM Encrypted Session
+
+```ts
+const fromBase64Url = (str: string): Uint8Array => {
+  const padded = str
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .padEnd(Math.ceil(str.length / 4) * 4, '=');
+  return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+};
+
+export async function readEncryptedMitoSession(
+  storageKey = 'mito_auth_session',
+  passphrase: string
+): Promise<Record<string, unknown> | null> {
+  const raw = localStorage.getItem(storageKey) ?? sessionStorage.getItem(storageKey);
+  if (!raw) return null;
+  if (!raw.startsWith('enc.v1.')) return JSON.parse(raw);
+
+  const [, , ivB64, cipherB64] = raw.split('.');
+  const keyMaterial = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(passphrase)
+  );
+  const aesKey = await crypto.subtle.importKey(
+    'raw',
+    keyMaterial,
+    { name: 'AES-GCM' },
+    false,
+    ['decrypt']
+  );
+  const decrypted = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: fromBase64Url(ivB64) },
+    aesKey,
+    fromBase64Url(cipherB64)
+  );
+
+  return JSON.parse(new TextDecoder().decode(decrypted));
+}
+```
+
+---
+
+## 11. Post-Auth Routing & Conditional Gate Resolution
+
+After `onSignIn`, `onVerifyCode`, or `onFederatedAuth` returns `{ success: true }` (or `{ success: false }`), `AuthenticationUI` evaluates navigation in strict priority order:
+
+1. **Priority Node (`onPositiveNode` / `onNegativeNode`):** Replaces the form in-place without a URL redirect.
+2. **Dynamic Redirect Override (`AuthResult.redirectPath`):** Overrides `onPositivePath` when returned by your handler.
+3. **Static Path + SPA Router (`onPositivePath` / `onNegativePath` + `onRedirect`):** Passes the target path to `onRedirect(path)` (e.g., Next.js `router.push` or React Router `navigate`), or falls back to `window.location.assign(targetPath)`.
+
+```tsx
+import React from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  AuthenticationUI,
+  type AuthCredentials,
+  type AuthResult,
+} from '@emeraldemperaur/mito-ui';
+
+export const LoginRoute = () => {
+  const router = useRouter();
+
+  const handleRedirect = (path: string) => {
+    router.push(path);
+  };
+
+  const handleSignIn = async ({ email }: AuthCredentials): Promise<AuthResult> => ({
+    success: true,
+    redirectPath: email.endsWith('@mito.dev') ? '/admin' : undefined,
+  });
+
+  return (
+    <AuthenticationUI onPositivePath="/dashboard" onRedirect="{handleRedirect}" onSignIn="{handleSignIn}"/>
+  );
+};
+```
+
+---
+
+## 12. Standalone `<OTPAuthentication />` Reference
+
+Use `OTPAuthentication` directly whenever you need an isolated verification step outside `AuthenticationUI`:
+
+<Canvas of={AuthenticationStories.StandaloneOTPVerification} />
+
+### Key `OTPAuthentication` Props
+- **Core Grid & Validation:** `length` *(default `6`, clamped `4–8`)*, `numericOnly` *(default `true`; set `false` for alphanumeric `A–Z, 0–9`)*, `value` / `defaultValue` / `onChange`, `autoSubmit`, `resendCooldown` *(default `30`s)*.
+- **Localized Microcopy:** `title`, `subtitle`, `submitLabel`, `verifyingText` *(default `'Verifying...'`)*, `resendPromptText` *(default `"Didn’t receive an OTP?"`)*, `resendBtnText` *(default `'Resend'`)*, `backBtnText` *(default `'← Back to Sign In'`)*.
+- **Branding, Contrast & Layout:** `embedded` *(strips `100vh` screen wrapper for modals)*, `backgroundImage`, `brandTitle`, `brandColor` *(CSS color or `linear-gradient(...)`)*, `brandNode`, `buttonTextColor` / `darkButtonTextColor`, `mutedTextColor` / `darkMutedTextColor`, `errorColor`.
+
+```tsx
+import React from 'react';
+import {
+  OTPAuthentication,
+  Icon,
+  type AuthResult,
+} from '@emeraldemperaur/mito-ui';
+
+export const StepUpVerificationModal = ({ onSuccess }: { onSuccess: () => void }) => {
+  const tokenLogo = <Icon color="#019d9a" height="28" name="rocket" width="28"/>;
+
+  const handleVerify = async (code: string): Promise<AuthResult> => {
+    const res = await fetch('/api/transfers/verify', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+
+    if (res.ok) onSuccess();
+    return {
+      success: res.ok,
+      error: res.ok ? undefined : 'Invalid authorization code.',
+    };
+  };
+
+  const handleResend = async () => {
+    await fetch('/api/transfers/resend-code', { method: 'POST' });
+  };
+
+  return (
+    <OTPAuthentication autoSubmit design="outline" embedded length="{6}" logo="{tokenLogo}" logoPosition="left" numericOnly="{false}" onResend="{handleResend}" onVerify="{handleVerify}" resendBtnText="Send Token" resendCooldown="{45}" resendPromptText="Need a fresh token?" submitLabel="Authorize Transfer" subtitle="Enter the 6-character alphanumeric code from your hardware token." title="Confirm Wire Transfer" verifyingText="Authorizing..."/>
+  );
+};
+```
+
+---
+
+## 13. Exported Sub-Components & Accessibility
+
+### Radix `asChild` Sub-Components
+`AuthenticationUI` exports six structural primitives (all supporting `asChild` via `@radix-ui/react-slot`):
+- **`AuthenticationCard`** — Surface container wrapper.
+- **`AuthenticationBrand`** — Split-screen or hero brand media container.
+- **`AuthenticationHeader`** — Form header housing the 4-way `logo` slot and title group.
+- **`AuthenticationForm`** — Form column wrapper.
+- **`AuthenticationSocialBar`** — Federated OAuth2 / OIDC button grid wrapper.
+- **`AuthenticationFooter`** — Mode-switching and legal/SSO footer slot.
+
+### Accessibility & Keyboard Ergonomics
+- **Screen-Reader Labels:** Every input pairs visual placeholders with `.mito-auth-sr-only` `<label>` elements linked via React `useId()`, plus an accessible `aria-label` on the Show/Hide password toggle.
+- **Automatic YIQ Button Contrast:** Submit buttons compute luminance against `primaryColor` / `darkPrimaryColor` to preserve legible contrast unless overridden by `buttonTextColor` / `darkButtonTextColor`.
+- **Live Alert Banners:** Validation errors announce immediately via `role="alert"` and mark OTP cells with `aria-invalid="true"`.
+- **OTP Keyboard & Clipboard UX:** Supports `ArrowLeft` / `ArrowRight` cell traversal, smart `Backspace` cell clearing and focus retreat, `Enter` submission, SMS autofill (`autoComplete="one-time-code"`), and full-code clipboard paste auto-distribution.

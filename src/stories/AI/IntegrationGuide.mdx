@@ -1,0 +1,970 @@
+import { Meta, Title, Subtitle, Canvas } from '@storybook/addon-docs/blocks';
+import * as AISportelloStories from './AISportello.stories';
+
+<Meta title="AI/Integration Guide" />
+
+<Title>AISportello — AI Platform Integration Guide</Title>
+<Subtitle>
+  Beginner-to-intermediate step-by-step recipes for connecting <code>AISportello</code> to AWS Bedrock, Vercel AI SDK, AWS Amplify Gen 2, n8n, OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Hugging Face, Local Ollama, and custom Python/Node/.NET backends.
+</Subtitle>
+
+---
+
+## 1. How `AISportello` Connects to AI Platforms (The 60-Second Mental Model)
+
+If you have never wired a streaming AI chat interface before, `AISportello` removes about 90% of the plumbing. You do **not** need to write `ReadableStream` decoders, Server-Sent Event (SSE) parsers, message state arrays, or file-attachment formatters on the frontend.
+
+### Why Most Production Apps Use a Thin Backend Route
+While `AISportello` *can* call model APIs directly from the browser using the `apiKey` prop, **production web apps should almost always route requests through your own backend endpoint** (e.g., `/api/chat` in Next.js, Express, FastAPI, or ASP.NET Core) for two reasons:
+1. **Keep API Keys Secret:** Anything passed to a browser component can be inspected in DevTools Network tabs. Storing `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or AWS credentials in server environment variables keeps them completely hidden.
+2. **Avoid Browser CORS Blocks:** Providers like Anthropic and AWS Bedrock block direct browser-to-API requests unless proxied through your server. *(Exceptions: local `llama` / Ollama servers with CORS enabled, or internal BYOK developer tools.)*
+
+### Two Ways to Wire Any Platform
+
+<table>
+  <thead>
+    <tr>
+      <th>Integration Pattern</th>
+      <th>Props You Pass</th>
+      <th>When to Choose It</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Pattern A: Built-In Native Adapter</strong> <em>(Easiest)</em></td>
+      <td><code>provider</code> + <code>endpoint</code> + <code>modelId</code></td>
+      <td>You want zero frontend fetch code. <code>AISportello</code> automatically formats the JSON request body for your chosen <code>provider</code> and parses its streaming chunks (SSE, Vercel Data/Text Streams, or JSON) automatically.</td>
+    </tr>
+    <tr>
+      <td><strong>Pattern B: Custom Handler</strong> <em>(Maximum Control)</em></td>
+      <td><code>onSendMessage</code></td>
+      <td>You have an existing REST/GraphQL/WebSocket API with its own request shape, or you want to transform custom RAG citations (<code>contextSources</code>) and token metrics in TypeScript before rendering.</td>
+    </tr>
+  </tbody>
+</table>
+
+### What Happens Automatically When a User Clicks Send?
+1. **Context Packaging:** If the user attached files (via the paperclip icon or drag-and-drop) or web URLs (via the link icon), `AISportello` wraps them into an XML system context block (`<vanguard_system_context>...</vanguard_system_context>` by default, or your custom `systemContextTag`) and prepends it to `enrichedPrompt`—while keeping the visible user chat bubble clean.
+2. **Request Dispatch:** `AISportello` sends the conversation `history`, `systemPrompt`, `modelId`, and `enrichedPrompt` to your `endpoint` (or `onSendMessage`), attaching an `AbortSignal` (`signal`).
+3. **Live Token Streaming & Stop Button:** While chunks arrive, the Send button automatically turns into a red Stop (`■`) button. Clicking Stop aborts the `fetch` request mid-stream with zero extra code.
+
+---
+
+## 2. Customizing Hidden Context Injection (`systemContextTag` & `buildHiddenSystemContext`)
+
+### Can You Override the Default `<vanguard_system_context>` Tag?
+**Yes**—via the **`systemContextTag`** prop on `AISportello` (as well as the third parameter on the exported **`buildHiddenSystemContext`** helper).
+
+By default, `systemContextTag` is set to `"vanguard_system_context"`, wrapping staged files and session hyperlinks inside `<vanguard_system_context>...</vanguard_system_context>`. Passing a custom tag name overrides both the opening and closing XML tags in **`payload.enrichedPrompt`** and **`payload.hiddenSystemContext`**, while keeping **`payload.prompt`** completely clean of XML wrappers:
+
+<table>
+  <thead>
+    <tr>
+      <th>Payload Field</th>
+      <th>Contents When Files or Links Are Attached</th>
+      <th>Typical Use Case</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>payload.prompt</code></td>
+      <td><code>"Summarize the attached Q4 report"</code></td>
+      <td>Audit logging, UI display, or databases where only user-typed text should be stored.</td>
+    </tr>
+    <tr>
+      <td><code>payload.hiddenSystemContext</code></td>
+      <td><code>"&lt;mito_rag_context&gt;\n...\n&lt;/mito_rag_context&gt;"</code></td>
+      <td>Forwarding grounding metadata as a separate field to custom RAG pipelines or guardrails.</td>
+    </tr>
+    <tr>
+      <td><code>payload.enrichedPrompt</code></td>
+      <td><code>"&lt;mito_rag_context&gt;\n...\n&lt;/mito_rag_context&gt;\n\nSummarize the attached Q4 report"</code></td>
+      <td>Sent automatically by native provider adapters so LLMs ground answers on attached files and URLs.</td>
+    </tr>
+  </tbody>
+</table>
+
+### 1. Declarative Override via `systemContextTag` on `<AISportello />`
+Use `systemContextTag` whenever your backend prompt template, Bedrock Guardrail, or XML parser expects a domain-specific tag name:
+
+```tsx
+import React from 'react';
+import {
+  AISportello,
+  Icon,
+  type SportelloSendPayload,
+} from '@emeraldemperaur/mito-ui';
+
+export const CustomContextTagConsole = () => {
+  const handleSend = async ({
+    prompt,
+    enrichedPrompt,
+    hiddenSystemContext,
+  }: SportelloSendPayload) => {
+    // prompt: "Summarize the attached Q4 report"
+    // hiddenSystemContext: "<mito_rag_context>\n...\n</mito_rag_context>"
+    // enrichedPrompt: "<mito_rag_context>\n...\n</mito_rag_context>\n\nSummarize the attached Q4 report"
+    console.log({ prompt, hiddenSystemContext, enrichedPrompt });
+
+    return 'Ingested custom <mito_rag_context> block successfully.';
+  };
+
+  return (
+    <AISportello
+      logo={<Icon color="#ff9900" height="28" name="layers" width="28"/>}
+      systemContextTag="mito_rag_context"
+      provider="aws-bedrock"
+      title="Custom Context Tag Console"
+      onSendMessage={handleSend}
+    />
+  );
+};
+```
+
+### 2. Standalone Override via `buildHiddenSystemContext`
+If you build custom pre-processing pipelines outside the component, import `buildHiddenSystemContext` directly and pass your custom tag name as the third argument:
+
+```ts
+import {
+  buildHiddenSystemContext,
+  type SportelloAttachment,
+} from '@emeraldemperaur/mito-ui';
+
+export function prepareDownstreamPrompt(
+  userPrompt: string,
+  attachments: SportelloAttachment[],
+  hyperlinks: string[]
+) {
+  const customBlock = buildHiddenSystemContext(
+    attachments,
+    hyperlinks,
+    'mito_rag_context'
+  );
+
+  return customBlock ? `${customBlock}\n\n${userPrompt}` : userPrompt;
+}
+```
+
+---
+
+## 3. Master Platform Reference Matrix
+
+All 11 `SportelloAIProvider` targets supported natively by `AISportello`:
+
+<table>
+  <thead>
+    <tr>
+      <th><code>provider</code> Value</th>
+      <th>Default Client URL (Override via <code>endpoint</code>)</th>
+      <th>Request Payload Sent by <code>AISportello</code></th>
+      <th>Stream / Response Formats Parsed</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>'vercel-ai'</code></td>
+      <td><code>/api/chat</code></td>
+      <td><code>{'{ id, model, messages, data: { hyperlinks, attachments, activeToolId } }'}</code></td>
+      <td>Vercel Data Stream (<code>0:"..."</code>), Plaintext Stream, or OpenAI SSE</td>
+    </tr>
+    <tr>
+      <td><code>'aws-bedrock'</code></td>
+      <td><code>/api/bedrock/chat</code></td>
+      <td><code>{'{ modelId, system: [{ text }], messages: [{ role, content: [{ text }] }] }'}</code></td>
+      <td><code>contentBlockDelta.delta.text</code> SSE or Bedrock Converse JSON</td>
+    </tr>
+    <tr>
+      <td><code>'amplify-ai'</code></td>
+      <td><code>/api/amplify/chat</code></td>
+      <td><code>{'{ prompt, systemPrompt, modelId, chatHistory, ephemeralSecretsJson }'}</code></td>
+      <td><code>delta</code> / <code>text</code> SSE or JSON <code>response</code></td>
+    </tr>
+    <tr>
+      <td><code>'n8n'</code></td>
+      <td><code>/api/n8n/webhook</code></td>
+      <td><code>{'{ action: "sendMessage", sessionId, chatInput, rawInput, hyperlinks, attachments }'}</code></td>
+      <td>JSON (<code>output</code> / <code>text</code>) or SSE + <code>&lt;vanguard_auth_request&gt;</code> HITL</td>
+    </tr>
+    <tr>
+      <td><code>'openai'</code></td>
+      <td><code>https://api.openai.com/v1/chat/completions</code></td>
+      <td><code>{'{ model, stream, messages }'}</code></td>
+      <td>OpenAI SSE (<code>choices[0].delta.content</code>) or Chat Completion JSON</td>
+    </tr>
+    <tr>
+      <td><code>'anthropic'</code></td>
+      <td><code>https://api.anthropic.com/v1/messages</code></td>
+      <td><code>{'{ model, max_tokens: 4096, system, stream, messages }'}</code></td>
+      <td>Anthropic SSE (<code>content_block_delta</code>) or Messages JSON</td>
+    </tr>
+    <tr>
+      <td><code>'gemini'</code></td>
+      <td><code>.../v1beta/models/&#123;modelId&#125;:generateContent</code></td>
+      <td><code>{'{ systemInstruction, contents: [{ role: "user" | "model", parts }] }'}</code></td>
+      <td>Gemini SSE (<code>?alt=sse</code>) or <code>candidates[0].content.parts[0].text</code></td>
+    </tr>
+    <tr>
+      <td><code>'grok'</code></td>
+      <td><code>https://api.x.ai/v1/chat/completions</code></td>
+      <td><code>{'{ model: "grok-3", stream, messages }'}</code></td>
+      <td>OpenAI-compatible SSE (<code>choices[0].delta.content</code>) or JSON</td>
+    </tr>
+    <tr>
+      <td><code>'huggingface'</code></td>
+      <td><code>https://router.huggingface.co/v1/chat/completions</code> <em>(via <code>endpoint</code>)</em></td>
+      <td><code>{'{ model, stream, messages }'}</code></td>
+      <td>OpenAI-compatible SSE (<code>choices[0].delta.content</code>) or JSON</td>
+    </tr>
+    <tr>
+      <td><code>'llama'</code></td>
+      <td><code>http://localhost:11434/v1/chat/completions</code></td>
+      <td><code>{'{ model: "llama3.3", stream, messages }'}</code></td>
+      <td>Ollama / vLLM OpenAI-compatible SSE or JSON</td>
+    </tr>
+    <tr>
+      <td><code>'custom'</code></td>
+      <td><code>/api/chat</code></td>
+      <td>Handled via <code>onSendMessage(payload)</code> or OpenAI-style JSON</td>
+      <td><code>string</code>, <code>SportelloAdapterResponse</code>, or <code>AsyncIterable&lt;string&gt;</code></td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 4. Cloud Orchestration & Full-Stack Frameworks
+
+### 4.1 Vercel AI SDK (`provider="vercel-ai"`)
+
+The Vercel AI SDK (`ai`) is the fastest way to build multi-provider TypeScript routes in Next.js, Hono, or Express. `AISportello` natively understands plaintext streams (`toTextStreamResponse()`), Data Streams (`0:"chunk"`), and SSE streams.
+
+#### Step 1: Install Packages & Set Environment Key
+```bash
+npm install ai @ai-sdk/openai
+```
+Add `OPENAI_API_KEY=sk-...` to `.env.local`.
+
+#### Step 2: Create the Backend Route (`app/api/chat/route.ts`)
+```ts
+import { streamText } from 'ai';
+import { openai } from '@ai-sdk/openai';
+
+export async function POST(req: Request) {
+  // `data` automatically carries AISportello's hyperlinks, attachments, and activeToolId
+  const { messages, model, data } = await req.json();
+
+  console.log('Active Sportello Tool:', data?.activeToolId);
+  console.log('Attached Grounding URLs:', data?.hyperlinks);
+
+  const result = streamText({
+    model: openai(model || 'gpt-4o'),
+    messages,
+    abortSignal: req.signal,
+  });
+
+  // Streams chunks directly to AISportello's `vercel-ai` parser
+  return result.toTextStreamResponse();
+}
+```
+
+#### Step 3: Mount `<AISportello />`
+```tsx
+import React from 'react';
+import { AISportello, Icon } from '@emeraldemperaur/mito-ui';
+
+export const VercelChatPage = () => (
+  <AISportello
+    logo={<Icon color="#2563eb" height="28" name="rocket" width="28"/>}
+    provider="vercel-ai"
+    endpoint="/api/chat"
+    modelId="gpt-4o"
+    sessionId="workspace-chat-01"
+    design="outline"
+    darkMode
+    darkBackgroundColor="#0a0a0a"
+    darkPrimaryColor="#2563eb"
+    title="Vercel AI Copilot"
+    statusBadge="STREAMING"
+  />
+);
+```
+
+<Canvas of={AISportelloStories.PlatformVercelAISDK} />
+
+---
+
+### 4.2 AWS Bedrock (`provider="aws-bedrock"`)
+
+When `provider="aws-bedrock"`, `AISportello` formats `system` and `messages` into the exact schema expected by AWS Bedrock's **Converse API** (`ConverseCommand` and `ConverseStreamCommand`), working seamlessly across Amazon Nova, Anthropic Claude on Bedrock, Meta Llama, and Mistral models.
+
+#### Step 1: Install AWS SDK & Configure IAM Credentials
+```bash
+npm install @aws-sdk/client-bedrock-runtime
+```
+Ensure your server environment has `AWS_REGION`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY` (or an IAM Role in ECS/Lambda/Amplify) with `bedrock:InvokeModelWithResponseStream` permission.
+
+#### Step 2: Create the Converse Streaming Route (`app/api/bedrock/converse/route.ts`)
+```ts
+import {
+  BedrockRuntimeClient,
+  ConverseStreamCommand,
+} from '@aws-sdk/client-bedrock-runtime';
+
+const bedrock = new BedrockRuntimeClient({
+  region: process.env.AWS_REGION || 'us-west-2',
+});
+
+export async function POST(req: Request) {
+  const { modelId, system, messages } = await req.json();
+
+  const command = new ConverseStreamCommand({
+    modelId: modelId || 'us.amazon.nova-pro-v1:0',
+    system,
+    messages,
+  });
+
+  const response = await bedrock.send(command, { abortSignal: req.signal });
+  const encoder = new TextEncoder();
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      try {
+        for await (const event of response.stream ?? []) {
+          const textDelta = event.contentBlockDelta?.delta?.text;
+          if (textDelta) {
+            const ssePayload = JSON.stringify({
+              contentBlockDelta: { delta: { text: textDelta } },
+            });
+            controller.enqueue(encoder.encode(`data: ${ssePayload}\n\n`));
+          }
+        }
+        controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+    },
+  });
+}
+```
+
+#### Step 3: Mount `<AISportello />`
+```tsx
+import React from 'react';
+import { AISportello, Icon } from '@emeraldemperaur/mito-ui';
+
+export const BedrockConsole = () => (
+  <AISportello
+    logo={<Icon color="#ff9900" height="28" name="layers" width="28"/>}
+    provider="aws-bedrock"
+    endpoint="/api/bedrock/converse"
+    modelId="us.amazon.nova-pro-v1:0"
+    systemPrompt="You are an AWS Solutions Architect. Provide concise, zero-trust guidance."
+    design="skeuomorphic"
+    darkMode
+    darkBackgroundColor="#161b26"
+    darkPrimaryColor="#ff9900"
+    bubbleStyle="vanguard"
+    title="AWS Bedrock Converse"
+    statusBadge="BEDROCK"
+  />
+);
+```
+
+<Canvas of={AISportelloStories.PlatformAWSBedrock} />
+
+---
+
+### 4.3 AWS Amplify Gen 2 AI + S3 Uploads (`provider="amplify-ai"`)
+
+If your app runs on **AWS Amplify Gen 2**, `AISportello` pairs `provider="amplify-ai"` with `onUploadFiles` so users can attach large PDFs, CSVs, or images directly to Amplify Storage (S3) before sending the prompt.
+
+#### Step 1: Wire S3 File Staging + Amplify Route
+```tsx
+import React from 'react';
+import { uploadData } from 'aws-amplify/storage';
+import { AISportello, Icon } from '@emeraldemperaur/mito-ui';
+
+const tenantSecrets = { 'x-tenant-pool': 'us-west-enterprise' };
+
+export const AmplifyWorkspaceChat = () => {
+  const handleS3Upload = async (files: File[]) => {
+    return Promise.all(
+      files.map(async (file) => {
+        const s3Path = `chat-context/${Date.now()}-${file.name}`;
+        await uploadData({ path: s3Path, data: file }).result;
+        // Returned URI is automatically injected into <vanguard_system_context> (or custom systemContextTag)
+        return { uri: `s3://my-amplify-bucket/${s3Path}` };
+      })
+    );
+  };
+
+  return (
+    <AISportello
+      logo={<Icon color="#7c3aed" height="28" name="dashboard" width="28"/>}
+      provider="amplify-ai"
+      endpoint="/api/amplify/chat"
+      modelId="us.anthropic.claude-3-7-sonnet-20250219-v1:0"
+      ephemeralSecrets={tenantSecrets}
+      design="material"
+      bubbleStyle="vanguard"
+      primaryColor="#7c3aed"
+      title="Amplify Gen 2 Assistant"
+      statusBadge="S3 ARMED"
+      onUploadFiles={handleS3Upload}
+    />
+  );
+};
+```
+
+#### Step 2: Backend Route Shape (`app/api/amplify/chat/route.ts`)
+When `provider="amplify-ai"` fires, `req.json()` receives `{ prompt, systemPrompt, modelId, chatHistory, ephemeralSecretsJson }`. Return `{ response: "..." }` (or `{ content: "...", contextSources: [...] }`) as JSON, or stream SSE `data: {"delta":"..."}` lines.
+
+<Canvas of={AISportelloStories.PlatformAWSAmplifyAI} />
+
+---
+
+### 4.4 n8n AI Agent Workflows + HITL Approvals (`provider="n8n"`)
+
+`n8n` lets you build visual multi-agent workflows connecting vector stores, Slack, Jira, PagerDuty, and SQL databases without boilerplate code. `AISportello` speaks n8n's **Chat Trigger / Webhook** payload out of the box.
+
+#### Step 1: Configure Your n8n Workflow
+1. Add a **Webhook** node (`POST`, Response Mode: *Respond to Webhook*) or **Chat Trigger** node in n8n.
+2. Read `{{ $json.body.chatInput }}` (enriched with attached files/links), `{{ $json.body.rawInput }}`, and `{{ $json.body.sessionId }}` (wire `sessionId` into n8n's Window Buffer Memory node so your agent remembers conversation history).
+3. Return JSON `{ "output": "{{ $json.output }}" }` from the **Respond to Webhook** node.
+4. **Optional Human-in-the-Loop (HITL) Gating:** If your n8n agent wants operator approval before running a destructive action, include `<vanguard_auth_request>deploy_prod_hotfix</vanguard_auth_request>` in its text output. `AISportello` automatically strips the tag and renders green **Approve** and red **Deny** buttons!
+
+#### Step 2: Mount `<AISportello />` with `onToolApproval`
+```tsx
+import React from 'react';
+import {
+  AISportello,
+  Icon,
+  type SportelloMessageData,
+} from '@emeraldemperaur/mito-ui';
+
+export const N8nSecOpsConsole = () => {
+  const handleHitlDecision = async (
+    toolName: string,
+    approved: boolean,
+    message: SportelloMessageData
+  ) => {
+    await fetch('/api/n8n/resume-approval', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        toolName,
+        approved,
+        messageId: message.id,
+      }),
+    });
+  };
+
+  return (
+    <AISportello
+      logo={<Icon color="#ea4b71" height="28" name="rocket" width="28"/>}
+      provider="n8n"
+      endpoint="/api/n8n/webhook"
+      sessionId="secops-operator-42"
+      design="material"
+      darkMode
+      darkBackgroundColor="#131722"
+      darkPrimaryColor="#ea4b71"
+      bubbleStyle="vanguard"
+      title="n8n SecOps Supervisor"
+      statusBadge="HITL ARMED"
+      onToolApproval={handleHitlDecision}
+    />
+  );
+};
+```
+
+<Canvas of={AISportelloStories.PlatformN8nWorkflowHITL} />
+
+---
+
+## 5. Direct Foundation Model APIs (Via Thin Server Proxies)
+
+For OpenAI, Anthropic, Google Gemini, xAI Grok, and Hugging Face, `AISportello` already builds the exact vendor-specific JSON body on the client. That means your backend route only needs a **15-line passthrough proxy** that attaches your secret API key and pipes `upstream.body` straight back.
+
+---
+
+### 5.1 OpenAI (`provider="openai"`)
+
+#### Step 1: Create SSE Proxy Route (`app/api/openai/chat/route.ts`)
+```ts
+export async function POST(req: Request) {
+  const body = await req.json();
+
+  const upstream = await fetch('[https://api.openai.com/v1/chat/completions](https://api.openai.com/v1/chat/completions)', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+    },
+    body: JSON.stringify(body),
+    signal: req.signal,
+  });
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: {
+      'Content-Type': upstream.headers.get('content-type') || 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+    },
+  });
+}
+```
+
+#### Step 2: Mount `<AISportello />`
+```tsx
+import React from 'react';
+import { AISportello, Icon } from '@emeraldemperaur/mito-ui';
+
+export const OpenAIChat = () => (
+  <AISportello
+    logo={<Icon color="#10a37f" height="28" name="rocket" width="28"/>}
+    provider="openai"
+    endpoint="/api/openai/chat"
+    modelId="gpt-4o"
+    systemPrompt="You are a helpful engineering assistant."
+    primaryColor="#10a37f"
+    title="OpenAI Reasoning Console"
+    statusBadge="GPT-4O"
+  />
+);
+```
+
+<Canvas of={AISportelloStories.PlatformOpenAIChatGPT} />
+
+---
+
+### 5.2 Anthropic Claude (`provider="anthropic"`)
+
+Anthropic's Messages API differs from OpenAI in three ways: `system` must be a top-level field (not a message role), auth uses `x-api-key` + `anthropic-version`, and SSE chunks arrive as `content_block_delta` events. Setting `provider="anthropic"` handles all three automatically.
+
+#### Step 1: Create Anthropic Proxy Route (`app/api/anthropic/messages/route.ts`)
+```ts
+export async function POST(req: Request) {
+  const body = await req.json();
+
+  const upstream = await fetch('[https://api.anthropic.com/v1/messages](https://api.anthropic.com/v1/messages)', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': process.env.ANTHROPIC_API_KEY!,
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify(body),
+    signal: req.signal,
+  });
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: {
+      'Content-Type': upstream.headers.get('content-type') || 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+    },
+  });
+}
+```
+
+#### Step 2: Mount `<AISportello />`
+```tsx
+import React from 'react';
+import { AISportello, Icon } from '@emeraldemperaur/mito-ui';
+
+export const ClaudeWorkbench = () => (
+  <AISportello
+    logo={<Icon color="#c96442" height="28" name="layers" width="28"/>}
+    provider="anthropic"
+    endpoint="/api/anthropic/messages"
+    modelId="claude-sonnet-4-20250514"
+    systemPrompt="Emit clean, runnable HTML or TypeScript code blocks when asked for UI prototypes."
+    primaryColor="#c96442"
+    backgroundColor="#fcfaf7"
+    textColor="#1f1e1b"
+    title="Anthropic Artifacts Workbench"
+    statusBadge="CLAUDE SONNET 4"
+  />
+);
+```
+
+<Canvas of={AISportelloStories.PlatformAnthropicClaude} />
+
+---
+
+### 5.3 Google Gemini (`provider="gemini"`)
+
+When `provider="gemini"`, `AISportello` converts conversation history into Google's `contents` (`role: "user" | "model"`) and `systemInstruction` structure.
+
+> **Pro Tip for Live Gemini Streaming:** Point your server proxy upstream at `:streamGenerateContent?alt=sse` (instead of `:generateContent`). Adding `alt=sse` tells Google's API to stream `data: {"candidates":[...]}` SSE events, which `AISportello` renders token-by-token in real time!
+
+#### Step 1: Create Gemini Streaming Proxy (`app/api/gemini/chat/route.ts`)
+```ts
+export async function POST(req: Request) {
+  const body = await req.json();
+  const model = 'gemini-2.5-flash';
+  const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){model}:streamGenerateContent?alt=sse&key=${process.env.GEMINI_API_KEY}`;
+
+  const upstream = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: req.signal,
+  });
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+    },
+  });
+}
+```
+
+#### Step 2: Mount `<AISportello />`
+```tsx
+import React from 'react';
+import { AISportello, Icon } from '@emeraldemperaur/mito-ui';
+
+export const GeminiConsole = () => (
+  <AISportello
+    logo={<Icon color="#4285f4" height="28" name="dashboard" width="28"/>}
+    provider="gemini"
+    endpoint="/api/gemini/chat"
+    modelId="gemini-2.5-flash"
+    trueGlass
+    darkMode
+    darkBackgroundColor="#101624"
+    darkPrimaryColor="#4285f4"
+    bubbleStyle="vanguard"
+    title="Google Gemini Multimodal"
+    statusBadge="1M CONTEXT"
+  />
+);
+```
+
+<Canvas of={AISportelloStories.PlatformGoogleGemini} />
+
+---
+
+### 5.4 xAI Grok (`provider="grok"`)
+
+xAI's Grok API (`https://api.x.ai/v1/chat/completions`) uses an OpenAI-compatible chat completion and SSE delta contract.
+
+#### Step 1: Create xAI Proxy Route (`app/api/xai/chat/route.ts`)
+```ts
+export async function POST(req: Request) {
+  const body = await req.json();
+
+  const upstream = await fetch('[https://api.x.ai/v1/chat/completions](https://api.x.ai/v1/chat/completions)', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${process.env.XAI_API_KEY}`,
+    },
+    body: JSON.stringify(body),
+    signal: req.signal,
+  });
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: {
+      'Content-Type': upstream.headers.get('content-type') || 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+    },
+  });
+}
+```
+
+#### Step 2: Mount `<AISportello />`
+```tsx
+import React from 'react';
+import { AISportello, Icon } from '@emeraldemperaur/mito-ui';
+
+export const GrokConsole = () => (
+  <AISportello
+    logo={<Icon color="#e11d48" height="28" name="rocket" width="28"/>}
+    provider="grok"
+    endpoint="/api/xai/chat"
+    modelId="grok-3"
+    design="outline"
+    darkMode
+    darkBackgroundColor="#0b0c10"
+    darkPrimaryColor="#e11d48"
+    bubbleStyle="comic"
+    title="xAI Grok Telemetry"
+    statusBadge="GROK-3"
+  />
+);
+```
+
+<Canvas of={AISportelloStories.PlatformXAIGrok} />
+
+---
+
+### 5.5 Hugging Face Inference Providers (`provider="huggingface"`)
+
+> **Important Hugging Face Endpoint Note:** Hugging Face decommissioned the legacy `https://api-inference.huggingface.co/models/...` URL in favor of the unified **Inference Providers Router** (`https://router.huggingface.co/v1/chat/completions`). Always route `provider="huggingface"` through your server proxy targeting `https://router.huggingface.co/v1/chat/completions` (you can even append `:fastest` or `:cheapest` to `modelId`, such as `meta-llama/Llama-3.3-70B-Instruct:fastest`).
+
+#### Step 1: Create Hugging Face Router Proxy (`app/api/hf/chat/route.ts`)
+Create a token at `huggingface.co/settings/tokens` with **Make calls to Inference Providers** enabled and save it as `HF_TOKEN` in `.env.local`:
+
+```ts
+export async function POST(req: Request) {
+  const body = await req.json();
+
+  const upstream = await fetch('[https://router.huggingface.co/v1/chat/completions](https://router.huggingface.co/v1/chat/completions)', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${process.env.HF_TOKEN}`,
+    },
+    body: JSON.stringify(body),
+    signal: req.signal,
+  });
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: {
+      'Content-Type': upstream.headers.get('content-type') || 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+    },
+  });
+}
+```
+
+#### Step 2: Mount `<AISportello />`
+```tsx
+import React from 'react';
+import { AISportello, Icon } from '@emeraldemperaur/mito-ui';
+
+export const HuggingFaceOpenWeights = () => (
+  <AISportello
+    logo={<Icon color="#d97706" height="28" name="layers" width="28"/>}
+    provider="huggingface"
+    endpoint="/api/hf/chat"
+    modelId="meta-llama/Llama-3.3-70B-Instruct:fastest"
+    design="outline"
+    primaryColor="#d97706"
+    backgroundColor="#ffffff"
+    title="Hugging Face Inference Router"
+    statusBadge="OPEN WEIGHTS"
+  />
+);
+```
+
+<Canvas of={AISportelloStories.PlatformHuggingFaceInference} />
+
+---
+
+## 6. Local Inference & Custom Enterprise Backends
+
+### 6.1 Local Llama / Ollama / vLLM (`provider="llama"`)
+
+Want a 100% offline, zero-cost local AI assistant during development or inside an air-gapped enterprise workstation? `provider="llama"` connects directly to `http://localhost:11434/v1/chat/completions` with no backend proxy required.
+
+#### Step 1: Start Ollama with Browser CORS Allowed
+By default, Ollama rejects browser requests from `http://localhost:3000` or `http://localhost:6006` (Storybook) unless `OLLAMA_ORIGINS` is set:
+
+```bash
+# 1. Pull an open-weight model
+ollama pull llama3.3
+
+# 2. Launch Ollama allowing browser origins (macOS / Linux)
+OLLAMA_ORIGINS="*" ollama serve
+```
+*(On Windows PowerShell: `$env:OLLAMA_ORIGINS="*"; ollama serve`)*
+
+#### Step 2: Mount `<AISportello />`
+```tsx
+import React from 'react';
+import { AISportello, Icon } from '@emeraldemperaur/mito-ui';
+
+export const LocalOllamaChat = () => (
+  <AISportello
+    logo={<Icon color="#0284c7" height="28" name="dashboard" width="28"/>}
+    provider="llama"
+    endpoint="http://localhost:11434/v1/chat/completions"
+    modelId="llama3.3"
+    design="skeuomorphic"
+    darkMode
+    darkBackgroundColor="#141821"
+    darkPrimaryColor="#0284c7"
+    title="Local Llama 3.3 (Ollama)"
+    statusBadge="LOCALHOST"
+  />
+);
+```
+
+<Canvas of={AISportelloStories.PlatformLocalLlamaOllama} />
+
+---
+
+### 6.2 Custom Python (FastAPI), Go, or ASP.NET Core Backends (`provider="custom"`)
+
+If your team maintains a custom RAG pipeline (LangGraph, LlamaIndex, Haystack, Semantic Kernel, or custom SQL/pgvector search), pass `onSendMessage` (optionally paired with a custom `systemContextTag`) to map your backend's exact JSON or stream format into `AISportello`.
+
+#### Example A: Returning RAG Citations & Token Telemetry (`SportelloAdapterResponse`)
+Returning `contextSources` automatically renders numbered citation chips at the bottom of the assistant bubble—clicking any chip launches `SportelloFullScreenModal` (`SportelloWebViewer` for HTML/URLs, or `SportelloDocumentViewer` for CSV tables, PDFs, images, and source code):
+
+```tsx
+import React from 'react';
+import {
+  AISportello,
+  Icon,
+  type SportelloSendPayload,
+  type SportelloAdapterResponse,
+} from '@emeraldemperaur/mito-ui';
+
+export const FastApiRagConsole = () => {
+  const handleCustomRag = async (
+    payload: SportelloSendPayload
+  ): Promise<SportelloAdapterResponse> => {
+    const res = await fetch('[https://api.internal.corp/v1/rag-search](https://api.internal.corp/v1/rag-search)', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: payload.signal,
+      body: JSON.stringify({
+        query: payload.prompt,
+        context_xml: payload.hiddenSystemContext,
+        urls: payload.hyperlinks,
+        tool_mode: payload.activeToolId,
+      }),
+    });
+
+    const data = await res.json();
+
+    return {
+      content: data.markdown_answer,
+      agentRole: 'SUPERVISOR',
+      tokenUsage: {
+        inputTokens: data.input_tokens,
+        outputTokens: data.output_tokens,
+        totalTokens: data.input_tokens + data.output_tokens,
+      },
+      contextSources: [
+        {
+          id: 'doc-q4-csv',
+          type: 'document',
+          uri: 's3://corp-lake/q4-metrics.csv',
+          label: 'Q4-Metrics.csv',
+          mimeType: 'text/csv',
+          language: 'csv',
+          score: 0.96,
+          content: data.csv_preview_string, // Auto-renders as a table in FullScreenModal!
+        },
+        {
+          id: 'doc-arch-pdf',
+          type: 'document',
+          uri: '[https://cdn.internal.corp/zero-trust-spec.pdf](https://cdn.internal.corp/zero-trust-spec.pdf)',
+          label: 'Zero-Trust-Spec.pdf',
+          mimeType: 'application/pdf',
+          score: 0.89,
+        },
+      ],
+    };
+  };
+
+  return (
+    <AISportello
+      logo={<Icon color="#800020" height="28" name="layers" width="28"/>}
+      provider="custom"
+      systemContextTag="corp_rag_context"
+      title="FastAPI Vector RAG"
+      statusBadge="PGVECTOR"
+      enableCopy
+      enableFeedback
+      onSendMessage={handleCustomRag}
+    />
+  );
+};
+```
+
+#### Example B: Custom WebSocket / NDJSON Streaming via `AsyncIterable<string>`
+If your custom backend streams via WebSockets, GraphQL Subscriptions, or custom JSON lines, write an `async function*` generator and return it from `onSendMessage`:
+
+```tsx
+import type { SportelloSendPayload } from '@emeraldemperaur/mito-ui';
+
+async function* streamCustomNdjson(payload: SportelloSendPayload): AsyncGenerator<string> {
+  const res = await fetch('/api/custom-ndjson-stream', {
+    method: 'POST',
+    body: JSON.stringify({ prompt: payload.enrichedPrompt }),
+    signal: payload.signal,
+  });
+
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const chunk = decoder.decode(value, { stream: true });
+    for (const line of chunk.split('\n').filter(Boolean)) {
+      const parsed = JSON.parse(line);
+      if (parsed.token) yield parsed.token;
+    }
+  }
+}
+```
+
+---
+
+## 7. Troubleshooting Common Integration Issues
+
+<table>
+  <thead>
+    <tr>
+      <th>Symptom</th>
+      <th>Root Cause</th>
+      <th>How to Fix It</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Backend prompt parser or guardrail expects a custom XML tag instead of <code>&lt;vanguard_system_context&gt;</code></strong></td>
+      <td><code>AISportello</code> defaults <code>systemContextTag</code> to <code>"vanguard_system_context"</code>.</td>
+      <td>Pass <code>systemContextTag="your_custom_tag"</code> on <code>&lt;AISportello /&gt;</code> (or as the 3rd argument to <code>buildHiddenSystemContext(attachments, hyperlinks, "your_custom_tag")</code>).</td>
+    </tr>
+    <tr>
+      <td><strong>Browser Console shows a CORS error</strong></td>
+      <td>Calling Anthropic, Bedrock, or localhost Ollama directly from the browser without CORS headers.</td>
+      <td>Point <code>endpoint</code> to a local API route (e.g., <code>/api/anthropic/messages</code>), or start Ollama with <code>OLLAMA_ORIGINS="*" ollama serve</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Response appears all at once after 5–10s instead of streaming word-by-word</strong></td>
+      <td>Reverse proxy / Next.js / Nginx is buffering the response because streaming headers are missing, or <code>stream=&#123;false&#125;</code> is set.</td>
+      <td>Return <code>Content-Type: text/event-stream; charset=utf-8</code> and <code>Cache-Control: no-cache, no-transform</code> on your API route's <code>Response</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Hugging Face returns HTTP 410 / Permanent Error</strong></td>
+      <td>Using Hugging Face's retired <code>api-inference.huggingface.co</code> URL instead of the Inference Providers Router.</td>
+      <td>Pass <code>endpoint="/api/hf/chat"</code> and forward upstream to <code>https://router.huggingface.co/v1/chat/completions</code> with <code>HF_TOKEN</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Gemini replies in a single block instead of streaming</strong></td>
+      <td>Upstream URL uses <code>:generateContent</code> (JSON) or omits <code>?alt=sse</code> on <code>:streamGenerateContent</code>.</td>
+      <td>Use <code>...:streamGenerateContent?alt=sse&amp;key=...</code> in your backend route so Gemini emits SSE <code>data:</code> chunks.</td>
+    </tr>
+    <tr>
+      <td><strong>Header token counter (<code>1,420 tok</code>) does not appear</strong></td>
+      <td>Streaming SSE APIs often omit token usage by default unless returned in JSON or via <code>SportelloAdapterResponse.tokenUsage</code>.</td>
+      <td>Return <code>usage: &#123; prompt_tokens, completion_tokens, total_tokens &#125;</code> on JSON responses or populate <code>tokenUsage</code> in <code>onSendMessage</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Attached PDF/DOCX binary content isn't readable by the LLM</strong></td>
+      <td>Browser auto-extraction only reads plaintext/code files (<code>&lt;= 256 KB</code>) when <code>onUploadFiles</code> is omitted.</td>
+      <td>Provide <code>onUploadFiles</code> to upload PDFs/DOCX to S3 or an extraction endpoint and return <code>&#123; uri, extractedText &#125;</code>.</td>
+    </tr>
+  </tbody>
+</table>

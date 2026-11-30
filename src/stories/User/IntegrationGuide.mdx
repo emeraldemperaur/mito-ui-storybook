@@ -1,0 +1,320 @@
+import { Meta, Title, Subtitle, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as UserProfileCardStories from './UserProfileCard.stories';
+
+<Meta title="Identity/Integration Guide" />
+
+<Title>UserProfileCard &amp; Billing Integration Guide</Title>
+<Subtitle>
+  Enterprise identity, RBAC permission, and subscription lifecycle widget for Mito UI — built on CSS Container Queries, inherited 3D/<code>trueGlass</code> Card physics, and deterministic asynchronous payment gateway hooks for Stripe, Paddle, or Lemon Squeezy.
+</Subtitle>
+
+---
+
+## Component Overview
+
+`UserProfileCard` is a semantic composite widget built directly atop the **Mito UI `Card`** architecture. It unifies three core SaaS account surfaces into a single responsive container:
+
+1. **Identity & Trust Block (Left / Top):** Displays either `profileImage` or auto-computed two-letter initials (`avatarBackgroundColor` / `avatarTextColor`), the user's `username`, capitalized `role`, and a localized verification pill (`isVerified`).
+2. **RBAC & Account Metadata Grid (Right / Body):** Renders a semantic `<dl>` definition list for the user's `email`, `role`, and frosted permission badges (`permissions`).
+3. **Subscription Protocol & Billing Engine:** Evaluates `subscription.status` (`'none'`, `'active'`, `'canceled'`, `'past_due'`) to automatically compute billing period labels, status pills, loading locks, and contextual CTA buttons wired to async Promises.
+
+### Responsive Container Queries
+Unlike viewport media queries, `UserProfileCard` declares `container-type: inline-size` on `.mito-profile-container`. Whenever the card's **parent wrapper** reaches `>= 640px`, it fluidly shifts from a mobile stacked column into a `35% / 65%` side-by-side split layout—making it safe to drop into narrow drawers, dashboard grids, or full-width settings pages without layout breakage.
+
+---
+
+## Interactive Playground
+
+Use the Controls table below to toggle `subscription.status`, RBAC permissions, `design` variants (`material`, `outline`, `neumorphic`, `skeuomorphic`), `trueGlass`, and custom button color overrides.
+
+<Canvas of={UserProfileCardStories.InteractivePlayground} />
+<Controls of={UserProfileCardStories.InteractivePlayground} />
+
+---
+
+## Subscription State Machine & Callback Mapping
+
+`UserProfileCard` manages an internal `isProcessing` lock whenever an action button is clicked—automatically displaying a loading spinner on the CTA button and preventing double-submissions until your `Promise<void>` resolves (or while `GlobalUIContext.formikContext.isSubmitting` is active).
+
+<table>
+  <thead>
+    <tr>
+      <th><code>subscription.status</code></th>
+      <th>Plan &amp; Badge UI</th>
+      <th>Date Label (<code>currentPeriodEnd</code>)</th>
+      <th>Rendered CTA Button</th>
+      <th>Triggered Async Callback</th>
+      <th>Override Prop</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>'none'</code></td>
+      <td>Renders <code>freeTierText</code> (default <code>"Free Tier"</code>)</td>
+      <td><em>Hidden (unless date passed)</em></td>
+      <td><strong>Subscribe</strong></td>
+      <td><code>onSubscribe()</code></td>
+      <td><code>subscribeButtonOverrides</code></td>
+    </tr>
+    <tr>
+      <td><code>'active'</code></td>
+      <td><code>planName</code> + green <code>active</code> badge</td>
+      <td><code>Renews on: MMM D, YYYY</code></td>
+      <td><strong>Cancel Plan</strong></td>
+      <td><code>onCancelSubscription()</code></td>
+      <td><code>cancelButtonOverrides</code></td>
+    </tr>
+    <tr>
+      <td><code>'canceled'</code></td>
+      <td><code>planName</code> + neutral <code>canceled</code> badge</td>
+      <td><code>Ends on:</code> (future) or <code>Ended on:</code> (past)</td>
+      <td><strong>Renew Plan</strong></td>
+      <td><code>onRenewSubscription()</code></td>
+      <td><code>renewButtonOverrides</code></td>
+    </tr>
+    <tr>
+      <td><code>'past_due'</code></td>
+      <td><code>planName</code> + red <code>past due</code> alert badge</td>
+      <td><code>Billing failed on: MMM D, YYYY</code></td>
+      <td><strong>Update Payment</strong></td>
+      <td><code>onSubscribe()</code> <em>(repurposed)</em></td>
+      <td><code>updatePaymentButtonOverrides</code></td>
+    </tr>
+  </tbody>
+</table>
+
+> **Important Note on `'past_due'`:** Notice that both `'none'` and `'past_due'` invoke `onSubscribe`. In your handler, branch on `subscription.status === 'past_due'` to open a **Stripe Customer Billing Portal** session for payment recovery instead of creating a new Checkout Session.
+
+---
+
+## Step-by-Step Stripe Integration Guide
+
+Integrating `UserProfileCard` with **Stripe Billing** (or similar platforms like Paddle /Chargebee) takes four clean steps:
+
+### Step 1: Normalize Stripe's Subscription Payload
+Map your database or Stripe SDK `Stripe.Subscription` object into Mito UI's `SubscriptionDetails` interface. Note that Stripe returns `current_period_end` in **Unix seconds**, whereas `UserProfileCard` expects an **ISO-8601 string**:
+
+```ts
+import type Stripe from 'stripe';
+import type { SubscriptionDetails, SubscriptionStatus } from '@emeraldemperaur/mito-ui';
+
+export function mapStripeToMitoSubscription(
+  sub?: Stripe.Subscription | null,
+  planNickname = 'Pro Tier'
+): SubscriptionDetails {
+  if (!sub) {
+    return { status: 'none' };
+  }
+
+  // Map Stripe statuses ('active', 'trialing', 'past_due', 'unpaid', 'canceled')
+  let status: SubscriptionStatus = 'none';
+  if (sub.status === 'active' || sub.status === 'trialing') {
+    // If scheduled to cancel at period end, surface the 'canceled' renewal UI
+    status = sub.cancel_at_period_end ? 'canceled' : 'active';
+  } else if (sub.status === 'past_due' || sub.status === 'unpaid') {
+    status = 'past_due';
+  } else if (sub.status === 'canceled') {
+    status = 'canceled';
+  }
+
+  return {
+    status,
+    planName: planNickname,
+    currentPeriodEnd: new Date(sub.current_period_end * 1000).toISOString(),
+  };
+}
+```
+
+### Step 2: Expose Backend Billing Endpoints
+Create four lightweight server routes (Next.js App Router, Express, or ASP.NET Core) using your secret `STRIPE_SECRET_KEY`:
+
+```ts
+// Example: Next.js App Router Billing Actions (/api/billing/[action]/route.ts)
+import Stripe from 'stripe';
+import { NextResponse } from 'next/server';
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+
+// 1. POST /api/billing/checkout -> Used when status === 'none' (or expired 'canceled')
+export async function createCheckout(customerId: string, priceId: string, origin: string) {
+  const session = await stripe.checkout.sessions.create({
+    customer: customerId,
+    mode: 'subscription',
+    line_items: [{ price: priceId, quantity: 1 }],
+    success_url: `${origin}/settings/billing?checkout=success`,
+    cancel_url: `${origin}/settings/billing?checkout=canceled`,
+  });
+  return NextResponse.json({ url: session.url });
+}
+
+// 2. POST /api/billing/portal -> Used when status === 'past_due' to update card
+export async function createCustomerPortal(customerId: string, origin: string) {
+  const portal = await stripe.billingPortal.sessions.create({
+    customer: customerId,
+    return_url: `${origin}/settings/billing`,
+  });
+  return NextResponse.json({ url: portal.url });
+}
+
+// 3. POST /api/billing/cancel -> Used when status === 'active'
+export async function cancelAtPeriodEnd(subscriptionId: string) {
+  await stripe.subscriptions.update(subscriptionId, {
+    cancel_at_period_end: true,
+  });
+  return NextResponse.json({ ok: true });
+}
+
+// 4. POST /api/billing/renew -> Used when status === 'canceled' (still within active period)
+export async function resumeSubscription(subscriptionId: string) {
+  await stripe.subscriptions.update(subscriptionId, {
+    cancel_at_period_end: false,
+  });
+  return NextResponse.json({ ok: true });
+}
+```
+
+### Step 3: Wire `UserProfileCard` Callbacks on the Client
+Connect `onSubscribe`, `onCancelSubscription`, and `onRenewSubscription` to your endpoints. Because `UserProfileCard` awaits the returned `Promise`, the CTA button stays in its `isLoading` state until navigation or state revalidation finishes:
+
+```tsx
+"use client";
+
+import React from 'react';
+import { useRouter } from 'next/navigation';
+import { UserProfileCard, type SubscriptionDetails } from '@emeraldemperaur/mito-ui';
+
+interface AccountBillingCardProps {
+  user: {
+    name: string;
+    email: string;
+    emailVerified: boolean;
+    role: string;
+    permissions: string[];
+    avatarUrl?: string;
+  };
+  subscription: SubscriptionDetails;
+}
+
+export const AccountBillingCard: React.FC<AccountBillingCardProps> = ({
+  user,
+  subscription,
+}) => {
+  const router = useRouter();
+
+  // Handles BOTH 'none' (New Checkout) and 'past_due' (Payment Recovery Portal)
+  const handleSubscribeOrRecover = async () => {
+    const endpoint =
+      subscription.status === 'past_due'
+        ? '/api/billing/portal'
+        : '/api/billing/checkout';
+
+    const res = await fetch(endpoint, { method: 'POST' });
+    const { url } = await res.json();
+    if (url) window.location.assign(url);
+  };
+
+  const handleCancelPlan = async () => {
+    await fetch('/api/billing/cancel', { method: 'POST' });
+    router.refresh(); // Re-fetches server subscription state -> updates badge to 'canceled'
+  };
+
+  const handleRenewPlan = async () => {
+    const isStillWithinPeriod =
+      subscription.currentPeriodEnd &&
+      new Date(subscription.currentPeriodEnd) > new Date();
+
+    if (isStillWithinPeriod) {
+      // Un-cancel existing subscription before period ends
+      await fetch('/api/billing/renew', { method: 'POST' });
+      router.refresh();
+    } else {
+      // Period already ended -> start a fresh Stripe Checkout session
+      await handleSubscribeOrRecover();
+    }
+  };
+
+  return (
+    <UserProfileCard design="material" email="{user.email}" isVerified="{user.emailVerified}" onCancelSubscription="{handleCancelPlan}" onRenewSubscription="{handleRenewPlan}" onSubscribe="{handleSubscribeOrRecover}" permissions="{user.permissions}" profileImage="{user.avatarUrl}" role="{user.role}" subscription="{subscription}" tactile username="{user.name}"/>
+  );
+};
+```
+
+### Step 4: Keep State Synchronized via Stripe Webhooks
+Always treat Stripe Webhooks as your source of truth so asynchronous billing events (card expirations, 3DS authentication, invoice retries) immediately reflect inside `UserProfileCard`:
+
+<table>
+  <thead>
+    <tr>
+      <th>Stripe Webhook Event</th>
+      <th>Database Update</th>
+      <th>Resulting <code>UserProfileCard</code> UI</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>checkout.session.completed</code></td>
+      <td>Set <code>status = 'active'</code>, store <code>planName</code> &amp; <code>currentPeriodEnd</code></td>
+      <td>Shows green <strong>active</strong> pill, <code>Renews on:</code> date, and <strong>Cancel Plan</strong> button</td>
+    </tr>
+    <tr>
+      <td><code>invoice.payment_failed</code></td>
+      <td>Set <code>status = 'past_due'</code></td>
+      <td>Shows red <strong>past due</strong> pill, <code>Billing failed on:</code> date, and <strong>Update Payment</strong> button</td>
+    </tr>
+    <tr>
+      <td><code>customer.subscription.updated</code></td>
+      <td>Sync <code>cancel_at_period_end</code> and <code>current_period_end</code></td>
+      <td>Toggles seamlessly between <strong>Cancel Plan</strong> and <strong>Renew Plan</strong></td>
+    </tr>
+    <tr>
+      <td><code>customer.subscription.deleted</code></td>
+      <td>Set <code>status = 'canceled'</code> (or revert to <code>'none'</code>)</td>
+      <td>Shows <code>Ended on:</code> historical stamp with <strong>Renew Plan</strong> (or <strong>Free Tier</strong>)</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## Live Billing Lifecycle Showcases
+
+### 1. Upgrade Flow (`status: 'none'` → `onSubscribe`)
+<Canvas of={UserProfileCardStories.EventHandlerOnSubscribe} />
+
+### 2. Active Plan & Churn Flow (`status: 'active'` → `onCancelSubscription`)
+<Canvas of={UserProfileCardStories.EventHandlerOnCancel} />
+
+### 3. Reactivation Flow (`status: 'canceled'` → `onRenewSubscription`)
+<Canvas of={UserProfileCardStories.EventHandlerOnRenew} />
+
+### 4. Past-Due Payment Recovery (`status: 'past_due'` → `onSubscribe` Billing Portal)
+<Canvas of={UserProfileCardStories.BillingPortalPastDue} />
+
+---
+
+## Design Architectures, Button Overrides & Headless Composition
+
+### Inherited `Card` Design Architectures
+`UserProfileCard` forwards all surface physics props (`design`, `trueGlass`, `tactile`, `hoverEffect`, `elevation`, `neuIntensity`, `lightSource`, `darkMode`) directly to `Card`. In `neumorphic` mode, the inner `.mito-sub-section` automatically switches to a carved inset shadow well.
+
+<Canvas of={UserProfileCardStories.ArchitecturalVariants} />
+
+### Granular CTA Button Color Overrides
+Each lifecycle state supports its own `ButtonColorOverrides` object (`subscribeButtonOverrides`, `cancelButtonOverrides`, `renewButtonOverrides`, `updatePaymentButtonOverrides`) to customize light/dark backgrounds, text, and hover tokens independently:
+
+<Canvas of={UserProfileCardStories.ActionButtonTheming} />
+
+### Headless Slot & Layout Modifiers
+Need to embed `UserProfileCard` inside an admin user-management drawer without billing controls or without the left avatar column?
+- Set `hideHeader={true}` to detach the left-side avatar/identity panel, or pass `headerNode` (`headerJustify`) to render a custom banner.
+- Set `hideFooter={true}` to suppress all subscription CTAs, or pass `footerNode` (`footerJustify`) to replace inline billing actions with custom administrative controls.
+
+<Canvas of={UserProfileCardStories.CompositeOverrides} />
+
+---
+
+## Localization & Accessibility Reference
+
+- **Zero Hardcoded Copy Lock-In:** Override badge and section strings cleanly for i18n via `verifiedText`, `unverifiedText`, `profileDetails`, `subscriptionProtocol`, and `freeTierText`.
+- **UTC-Safe Date Formatting:** `currentPeriodEnd` timestamps are formatted in `UTC` (`MMM D, YYYY`) to prevent off-by-one-day timezone drift between server SSR and client hydration.
+- **Formik & Async Safety:** Automatically reads `formikContext.isSubmitting` from `GlobalUIContext` to disable billing mutations while parent account forms are saving, and guards state cleanup against unmounted async resolutions.

@@ -1,0 +1,397 @@
+import { Meta, Title, Subtitle, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as AISportelloStories from './AISportello.stories';
+
+<Meta title="AI/Usage Guide" />
+
+<Title>AISportello — Enterprise AI, RAG &amp; Multi-Agent Console</Title>
+<Subtitle>
+  Step-by-step developer reference for <code>AISportello</code> — covering turnkey props, pre-flight empty-state customization (<code>preFlightTitle</code>, <code>preFlightDescription</code>), slot overrides (<code>headerNode</code>, <code>terminalNode</code>), compound composition, hidden RAG context injection, full-screen Web &amp; Document viewers, and production integrations across 11 AI platforms.
+</Subtitle>
+
+---
+
+## 1. Architecture & Mental Model
+
+`AISportello` is an end-to-end conversational AI, Retrieval-Augmented Generation (RAG), and agentic workbench built with **zero external runtime dependencies**.
+
+Instead of wiring separate libraries for streaming SSE parsers, file staging, URL grounding, code block extraction, CSV/HTML artifact modals, and Human-in-the-Loop (HITL) approvals, `AISportello` supports **three progressive levels of customization**:
+
+1. **Turnkey Mode (`<AISportello />`):** Pass declarative props (`provider`, `endpoint`, `modelId`, `preFlightTitle`, `preFlightDescription`, `starterPrompts`, `promptOptions`, `toolOptions`) and the component renders `SportelloHeader`, `SportelloWindow`, `TerminalConsole`, and `SportelloFullScreenModal` automatically.
+2. **Turnkey Slot Overrides (`headerNode` & `terminalNode`):** Keep turnkey `<AISportello />` orchestration while swapping out just the header (`headerNode`) or just the prompt dock (`terminalNode`)—both slots retain full access to `useSportelloContext()`.
+3. **Full Compound Mode (`<AISportello.Root>`):** Compose `<SportelloHeader>`, `<SportelloWindow>`, `<TerminalConsole>`, and custom child widgets directly for bespoke multi-panel layouts.
+
+### Exported Component & Subcomponent Inventory
+
+<table>
+  <thead>
+    <tr>
+      <th>Export / Alias</th>
+      <th>Role in the Architecture</th>
+      <th>Key Capabilities</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>AISportello</code> / <code>AISportello.Root</code></td>
+      <td>Master context provider, streaming adapter engine, and surface container</td>
+      <td>Manages controlled/uncontrolled messages, <code>persistKey</code> storage, 11 provider adapters, <code>AbortController</code> stream cancellation, and 3D / <code>trueGlass</code> theming</td>
+    </tr>
+    <tr>
+      <td><code>SportelloHeader</code> (<code>AISportello.Header</code>)</td>
+      <td>Top session &amp; telemetry bar</td>
+      <td>4-way <code>logoPosition</code>, live <code>statusBadge</code>, auto-computed session token counter, 1-click Markdown export, and <code>headerActions</code> slot</td>
+    </tr>
+    <tr>
+      <td><code>SportelloWindow</code> (<code>AISportello.Window</code>)</td>
+      <td>Scrollable ARIA-live conversation log</td>
+      <td>Configurable pre-flight empty state (<code>preFlightTitle</code>, <code>preFlightDescription</code>, <code>starterPrompts</code>, or custom <code>emptyState</code>), pagination (<code>initialPageSize</code>), and live <code>agentActivity</code> telemetry</td>
+    </tr>
+    <tr>
+      <td><code>SportelloMessage</code> (<code>AISportello.Message</code>)</td>
+      <td>Individual message bubble renderer</td>
+      <td>3 geometries (<code>standard</code>, <code>comic</code>, <code>vanguard</code>), fenced code promotion, RAG citation chips, RLHF feedback, and HITL <code>&lt;vanguard_auth_request&gt;</code> gating</td>
+    </tr>
+    <tr>
+      <td><code>TerminalConsole</code> (<code>AISportello.TerminalConsole</code>)</td>
+      <td>Bottom command dock &amp; prompt form</td>
+      <td>Auto-expanding textarea, drag-and-drop file staging, context status hint, Stop Generation button, and customizable <code>toolbarSlot</code></td>
+    </tr>
+    <tr>
+      <td><code>PromptToolDropdown</code> (<code>AISportello.PromptDropdown</code>)</td>
+      <td>Dock popover menu</td>
+      <td>Operates in <code>mode="prompt"</code> (inserts template text) or <code>mode="tool"</code> (toggles <code>activeToolId</code> in outgoing payloads)</td>
+    </tr>
+    <tr>
+      <td><code>FileAttachButton</code> (<code>AISportello.FileAttach</code>)</td>
+      <td>Multi-file staging trigger</td>
+      <td>Enforces <code>maxFileSizeMB</code>, extracts client text for lightweight code/text files, or delegates to <code>onUploadFiles</code></td>
+    </tr>
+    <tr>
+      <td><code>LinkAttachButton</code> (<code>AISportello.LinkAttach</code>)</td>
+      <td>Session URL manager popover</td>
+      <td>Validates <code>http://</code> and <code>https://</code> URLs up to <code>maxUrlCount</code> for automatic hidden RAG context injection</td>
+    </tr>
+    <tr>
+      <td><code>TerminalActionButton</code> (<code>AISportello.ActionButton</code>)</td>
+      <td>Tactile dock button primitive</td>
+      <td>Supports icon-only or <code>label</code> pill geometry, active accent states, and numeric <code>badgeCount</code> pills</td>
+    </tr>
+    <tr>
+      <td><code>SportelloFullScreenModal</code> (<code>AISportello.FullScreenModal</code>)</td>
+      <td>Full-page artifact &amp; citation inspector</td>
+      <td>Auto-routes HTML/Web artifacts to <code>SportelloWebViewer</code> and CSV/Code/PDF/Media to <code>SportelloDocumentViewer</code></td>
+    </tr>
+    <tr>
+      <td><code>SportelloWebViewer</code> / <code>SportelloDocumentViewer</code></td>
+      <td>Embeddable artifact viewers</td>
+      <td>Sandboxed responsive iframe (<code>Desktop</code> / <code>Tablet</code> / <code>Mobile</code> + Source toggle) and CSV table / PDF / Image / Video / Audio renderer</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 2. Interactive Playground
+
+Click **Clear to Pre-Flight** in the telemetry bar to inspect `preFlightTitle`, `preFlightDescription`, and `starterPrompts`, click **Open Web Viewer** (or any citation chip) to launch the full-page modal, or tweak any prop in the Controls table below.
+
+<Canvas of={AISportelloStories.Playground} />
+<Controls of={AISportelloStories.Playground} />
+
+---
+
+## 3. Customizing the Pre-Flight Empty State & Turnkey Slots
+
+Before the first message is sent (`messages.length === 0`), `SportelloWindow` renders a centered **Pre-Flight Empty State** featuring the Tesseract emblem, a headline, helper copy, and optional `starterPrompts` cards.
+
+### Pre-Flight Empty-State Props & Resolution Priority
+
+<table>
+  <thead>
+    <tr>
+      <th>Prop</th>
+      <th>Available On</th>
+      <th>Default Value</th>
+      <th>Behavior &amp; Tips</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>preFlightTitle</code></td>
+      <td><code>&lt;AISportello /&gt;</code> &amp; <code>&lt;SportelloWindow /&gt;</code></td>
+      <td><code>'Ready to Synthesize'</code></td>
+      <td>Renders the pre-flight <code>&lt;h4&gt;</code> heading. Setting it on <code>&lt;SportelloWindow /&gt;</code> overrides the root context value. Pass <code>""</code> or <code>null</code> to hide the heading cleanly.</td>
+    </tr>
+    <tr>
+      <td><code>preFlightDescription</code></td>
+      <td><code>&lt;AISportello /&gt;</code> &amp; <code>&lt;SportelloWindow /&gt;</code></td>
+      <td><code>'Ask a question, attach documents, or link live web sources to ground responses in context.'</code></td>
+      <td>Renders the muted helper paragraph beneath <code>preFlightTitle</code>. Pass <code>""</code> or <code>null</code> to suppress the paragraph while keeping the orb and <code>starterPrompts</code>.</td>
+    </tr>
+    <tr>
+      <td><code>starterPrompts</code></td>
+      <td><code>&lt;AISportello /&gt;</code></td>
+      <td><code>undefined</code></td>
+      <td>Renders a responsive grid of clickable <code>SportelloPromptOption</code> cards that immediately dispatch <code>option.prompt || option.label</code> on click.</td>
+    </tr>
+    <tr>
+      <td><code>emptyState</code></td>
+      <td><code>&lt;SportelloWindow /&gt;</code></td>
+      <td><code>undefined</code></td>
+      <td>Replaces the entire default pre-flight block (orb, <code>preFlightTitle</code>, <code>preFlightDescription</code>, and <code>starterPrompts</code>) with custom JSX.</td>
+    </tr>
+  </tbody>
+</table>
+
+### Turnkey Slot Overrides (`headerNode` & `terminalNode`)
+Want to customize the header or console toolbar without manually wiring `<AISportello.Root>` and `<SportelloWindow />`? Pass **`headerNode`** and/or **`terminalNode`** directly to `<AISportello />`. Both nodes render inside `SportelloContext.Provider`, so subcomponents like `<SportelloHeader />`, `<TerminalConsole />`, `<FileAttachButton />`, and `<LinkAttachButton />` automatically bind to the active session:
+
+```tsx
+import React from 'react';
+import {
+  AISportello,
+  SportelloHeader,
+  TerminalConsole,
+  FileAttachButton,
+  LinkAttachButton,
+  TerminalActionButton,
+  Icon,
+} from '@emeraldemperaur/mito-ui';
+
+export const CustomPreFlightAndSlots = () => (
+  <AISportello
+    design="skeuomorphic"
+    trueGlass
+    darkMode
+    bubbleStyle="vanguard"
+    provider="aws-bedrock"
+    preFlightTitle="Vanguard Zero-Trust Briefing Room"
+    preFlightDescription="Drop Terraform plans, attach compliance PDFs, or select a security playbook below."
+    headerNode={
+      <SportelloHeader
+        title="Custom Vanguard Command"
+        statusBadge="ZERO-TRUST"
+        logo={<Icon color="#38bdf8" height="28" name="layers" width="28"/>}
+        showTokenCounter={false}
+      />
+    }
+    terminalNode={
+      <TerminalConsole
+        placeholder="Dispatch an encrypted directive..."
+        toolbarSlot={
+          <>
+            <FileAttachButton accept=".pdf,.csv,.json"/>
+            <LinkAttachButton/>
+            <TerminalActionButton label="Vault" onClick="{()"> console.log('Vault')}>
+              🔐
+            </TerminalActionButton>
+          </>
+        }
+      />
+    }
+  />
+);
+```
+
+<Canvas of={AISportelloStories.TurnkeySlotsAndPreFlightState} />
+
+---
+
+## 4. Design Variants, Bubble Geometries & Role Theme Palettes
+
+`AISportello` decouples container architecture (`design` + `trueGlass`) from conversational bubble geometry (`bubbleStyle`):
+
+<table>
+  <thead>
+    <tr>
+      <th><code>bubbleStyle</code></th>
+      <th>Visual Geometry</th>
+      <th>Recommended Context</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>'standard'</code> <em>(default)</em></td>
+      <td>Clean glass-sheen bubbles with asymmetric speaker-side bottom corners (<code>5px</code>)</td>
+      <td>Executive SaaS copilots, documentation assistants, analytics sidebars</td>
+    </tr>
+    <tr>
+      <td><code>'comic'</code></td>
+      <td>Circular avatars paired with rotated <code>45deg</code> speech-callout pointers anchored to the bubble wall</td>
+      <td>Customer support desks, collaborative multi-persona chat logs</td>
+    </tr>
+    <tr>
+      <td><code>'vanguard'</code></td>
+      <td>Fused orbital crest socket overlapping the top-outer bezel with a <code>2px</code> accent top rail</td>
+      <td>Command centers, SecOps terminals, multi-agent supervisor consoles</td>
+    </tr>
+  </tbody>
+</table>
+
+### Material + Standard Bubbles
+<Canvas of={AISportelloStories.MaterialStandardVariant} />
+
+### Outline + Comic Callout Bubbles
+<Canvas of={AISportelloStories.OutlineComicVariant} />
+
+### Neumorphic + Vanguard Crest Bubbles
+<Canvas of={AISportelloStories.NeumorphicVanguardVariant} />
+
+### Skeuomorphic + Apotheosis `trueGlass`
+<Canvas of={AISportelloStories.SkeuomorphicTrueGlassShowcase} />
+
+---
+
+## 5. Full Compound Composition & `useSportelloContext()`
+
+When you need custom wrapper grids around `SportelloWindow`, per-window `preFlightTitle` / `preFlightDescription` overrides, or custom `emptyState` views, compose via `<AISportello.Root>`:
+
+<Canvas of={AISportelloStories.CompositeRootCustomization} />
+
+### `useSportelloContext()` Hook Reference
+Any component mounted inside `<AISportello>` (via `headerNode`, `terminalNode`, `headerActions`, `consoleActions`) or `<AISportello.Root>` can call `useSportelloContext()`:
+
+<table>
+  <thead>
+    <tr>
+      <th>Context Property / Method</th>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>messages</code> / <code>isAiTyping</code></td>
+      <td><code>SportelloMessageData[]</code> / <code>boolean</code></td>
+      <td>Active chronological message array and live streaming/thinking status.</td>
+    </tr>
+    <tr>
+      <td><code>preFlightTitle</code> / <code>preFlightDescription</code></td>
+      <td><code>ReactNode</code> / <code>ReactNode</code></td>
+      <td>Configured pre-flight empty-state heading and description inherited from the root.</td>
+    </tr>
+    <tr>
+      <td><code>inputValue</code> / <code>setInputValue</code></td>
+      <td><code>string</code> / <code>(val: string) =&gt; void</code></td>
+      <td>Reads or updates the prompt draft inside <code>TerminalConsole</code>.</td>
+    </tr>
+    <tr>
+      <td><code>attachments</code> / <code>addFiles</code> / <code>removeAttachment</code></td>
+      <td><code>SportelloAttachment[]</code> / functions</td>
+      <td>Programmatically stage or remove files from the next turn's hidden context.</td>
+    </tr>
+    <tr>
+      <td><code>hyperlinks</code> / <code>setHyperlinks</code></td>
+      <td><code>string[]</code> / <code>(urls: string[]) =&gt; void</code></td>
+      <td>Reads or updates active web URLs injected into the hidden system context.</td>
+    </tr>
+    <tr>
+      <td><code>activeToolId</code> / <code>setActiveToolId</code></td>
+      <td><code>string | undefined</code> / setter</td>
+      <td>Currently selected agent tool ID forwarded in <code>SportelloSendPayload</code>.</td>
+    </tr>
+    <tr>
+      <td><code>submitPrompt</code> / <code>stopGeneration</code></td>
+      <td><code>(override?: string) =&gt; Promise&lt;void&gt;</code> / <code>() =&gt; void</code></td>
+      <td>Dispatches a prompt immediately or aborts an in-flight stream.</td>
+    </tr>
+    <tr>
+      <td><code>openArtifactViewer</code> / <code>exportTranscript</code></td>
+      <td><code>(art: SportelloArtifact) =&gt; void</code> / <code>(fmt?) =&gt; string</code></td>
+      <td>Opens any artifact in the full-screen modal or downloads the session transcript.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 6. Hidden Context Injection (`systemContextTag`), Artifacts & HITL
+
+### 1. Customizing `<vanguard_system_context>` via `systemContextTag`
+When users stage files or URLs, `AISportello` keeps the visible chat bubble clean while prepending an XML block to `payload.enrichedPrompt` (default tag: `<vanguard_system_context>`). Override `systemContextTag` on `<AISportello />` (or pass the 3rd parameter to `buildHiddenSystemContext(attachments, hyperlinks, "custom_tag")`) to match your backend prompt parser:
+
+```tsx
+import React from 'react';
+import {
+  AISportello,
+  Icon,
+  type SportelloSendPayload,
+} from '@emeraldemperaur/mito-ui';
+
+export const CustomContextTagChat = () => {
+  const handleSend = async ({
+    prompt,
+    enrichedPrompt,
+    hiddenSystemContext,
+  }: SportelloSendPayload) => {
+    // prompt: "Summarize Q4 metrics"
+    // hiddenSystemContext: "<mito_rag_context>\n...\n</mito_rag_context>"
+    console.log({ prompt, hiddenSystemContext, enrichedPrompt });
+    return 'Context ingested cleanly.';
+  };
+
+  return (
+    <AISportello
+      logo={<Icon color="#800020" height="28" name="rocket" width="28"/>}
+      systemContextTag="mito_rag_context"
+      onSendMessage={handleSend}
+    />
+  );
+};
+```
+
+### 2. Multimodal Artifacts & `SportelloFullScreenModal`
+- **Explicit `contextSources`:** Rendered as numbered citation chips with relevance scores (`score: 0.98` &rarr; `98%`) and 1-click download (`↓`) triggers.
+- **Automatic Code Fence Promotion:** Fenced `html` / `svg` blocks gain a **Live Preview** button launching `SportelloWebViewer` (`Desktop` / `Tablet` / `Mobile` + `Source` tabs), while `csv`, code, PDF, image, video, and audio assets open in `SportelloDocumentViewer`.
+
+### 3. Human-in-the-Loop (HITL) Tool Approvals (`<vanguard_auth_request>`)
+Including `<vanguard_auth_request>tool_name</vanguard_auth_request>` inside an assistant message strips the raw tag from display and renders interactive **Approve / Deny** buttons wired to `onToolApproval(toolName, approved, message)`.
+
+---
+
+## 7. Imperative Handle (`ref`) & Convenience Utilities
+
+Attach `useRef<AISportelloHandle>(null)` to `<AISportello ref={sportelloRef} />` for programmatic orchestration:
+- **`sendMessage(promptText)`** — Dispatches a prompt through the active pipeline.
+- **`stopGeneration()`** — Aborts an active stream via `AbortController`.
+- **`clearMessages()`** — Resets message history (returning the UI to `preFlightTitle` / `preFlightDescription`) and clears `localStorage[persistKey]`.
+- **`exportTranscript(format?: 'markdown' | 'json')`** — Downloads and returns the serialized transcript.
+- **`openViewer(artifact)` / `closeViewer()`** — Opens or closes `SportelloFullScreenModal`.
+- **`injectHyperlinks(urls)`** — Appends URLs into the active session context.
+- **`getArtifacts()`** — Extracts all explicit `contextSources` and fenced code/HTML blocks across the session.
+
+**Standalone Exported Helpers:** `buildHiddenSystemContext`, `extractMessageArtifacts`, `saveSportelloArtifact`, and `exportSportelloTranscript`.
+
+---
+
+## 8. Supported AI Platform Showcases
+
+### AWS Bedrock (`provider="aws-bedrock"`)
+<Canvas of={AISportelloStories.PlatformAWSBedrock} />
+
+### Vercel AI SDK (`provider="vercel-ai"`)
+<Canvas of={AISportelloStories.PlatformVercelAISDK} />
+
+### AWS Amplify Gen 2 AI (`provider="amplify-ai"`)
+<Canvas of={AISportelloStories.PlatformAWSAmplifyAI} />
+
+### n8n Agentic Workflows (`provider="n8n"`)
+<Canvas of={AISportelloStories.PlatformN8nWorkflowHITL} />
+
+### Hugging Face Inference Providers (`provider="huggingface"`)
+<Canvas of={AISportelloStories.PlatformHuggingFaceInference} />
+
+### OpenAI (`provider="openai"`)
+<Canvas of={AISportelloStories.PlatformOpenAIChatGPT} />
+
+### Anthropic Claude (`provider="anthropic"`)
+<Canvas of={AISportelloStories.PlatformAnthropicClaude} />
+
+### Google Gemini (`provider="gemini"`)
+<Canvas of={AISportelloStories.PlatformGoogleGemini} />
+
+### xAI Grok (`provider="grok"`)
+<Canvas of={AISportelloStories.PlatformXAIGrok} />
+
+### Local Llama / Ollama (`provider="llama"`)
+<Canvas of={AISportelloStories.PlatformLocalLlamaOllama} />
