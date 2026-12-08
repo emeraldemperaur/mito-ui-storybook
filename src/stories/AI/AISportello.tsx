@@ -249,7 +249,7 @@ export interface SportelloAgentActivity {
 export interface SportelloSendPayload {
   /** Clean, user-authored prompt string without hidden XML context wrappers. */
   prompt: string;
-  /** Enriched prompt prefixed with `<vanguard_system_context>...</vanguard_system_context>` when files or links are attached. */
+  /** Enriched prompt prefixed with `<vanguard_system_context>...</vanguard_system_context>` (or `systemContextTag`) when files or links are attached. */
   enrichedPrompt: string;
   /** Raw hidden system context block generated from attached files and hyperlinks (empty string if none). */
   hiddenSystemContext: string;
@@ -327,6 +327,9 @@ export interface AISportelloHandle {
 /* -------------------------------------------------------------------------- */
 /* DOWNSTREAM CONVENIENCE & CONTEXT-INJECTION HELPERS                         */
 /* -------------------------------------------------------------------------- */
+
+const escapeRegExp = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * @function buildHiddenSystemContext
@@ -449,6 +452,7 @@ export const exportSportelloTranscript = (
     modelId?: string;
     format?: "markdown" | "json";
     download?: boolean;
+    systemAuthTag?: string;
   } = {}
 ): string => {
   const {
@@ -457,12 +461,15 @@ export const exportSportelloTranscript = (
     modelId = "default",
     format = "markdown",
     download = true,
+    systemAuthTag = "vanguard_auth_request",
   } = options;
 
   let output = "";
   if (format === "json") {
     output = JSON.stringify({ title, provider, modelId, exportedAt: new Date().toISOString(), messages }, null, 2);
   } else {
+    const safeAuthTag = escapeRegExp(systemAuthTag);
+    const authStripRegex = new RegExp(`<${safeAuthTag}>[\\s\\S]*?<\\/${safeAuthTag}>`, "g");
     const totalTokens = messages.reduce((acc, m) => acc + (m.tokenUsage?.totalTokens || 0), 0);
     output += `# Transcript: ${title}\n\n`;
     output += `- **Export Date:** ${new Date().toLocaleString()}\n`;
@@ -474,9 +481,7 @@ export const exportSportelloTranscript = (
       const speaker =
         msg.senderName || (msg.role === "USER" ? "User" : msg.role === "SYSTEM" ? "System" : "Assistant");
       const ts = new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      const cleanBody = (msg.content || "")
-        .replace(/<vanguard_auth_request>[\s\S]*?<\/vanguard_auth_request>/g, "")
-        .trim();
+      const cleanBody = (msg.content || "").replace(authStripRegex, "").trim();
 
       output += `### ${speaker} _(${ts})_\n\n${cleanBody}\n\n`;
       if (msg.contextSources && msg.contextSources.length > 0) {
@@ -1117,6 +1122,7 @@ interface SportelloContextValue {
     message: SportelloMessageData
   ) => void;
   onToolApproval?: (toolName: string, approved: boolean, message: SportelloMessageData) => void;
+  systemAuthTag: string;
   initialPageSize: number;
 }
 
@@ -1857,6 +1863,7 @@ export const SportelloMessage = forwardRef<HTMLDivElement, SportelloMessageProps
       onMessageCopy,
       onMessageFeedback,
       onToolApproval,
+      systemAuthTag,
     } = useSportelloContext();
 
     const [copied, setCopied] = useState(false);
@@ -1867,15 +1874,17 @@ export const SportelloMessage = forwardRef<HTMLDivElement, SportelloMessageProps
     const isSystem = message.role === "SYSTEM";
     const activeStyle = bubbleOverride || contextBubbleStyle;
 
-    // Parse optional Praimfaya / Vanguard HITL <vanguard_auth_request> tags
+    // Parse optional HITL authorization tags (defaults to <vanguard_auth_request>)
     const rawContent = message.content || "";
-    const hitlMatch = rawContent.match(/<vanguard_auth_request>(.*?)<\/vanguard_auth_request>/);
+    const safeAuthTag = escapeRegExp(systemAuthTag);
+    const hitlMatchRegex = new RegExp(`<${safeAuthTag}>(.*?)<\\/${safeAuthTag}>`);
+    const hitlStripRegex = new RegExp(`<${safeAuthTag}>[\\s\\S]*?<\\/${safeAuthTag}>`, "g");
+
+    const hitlMatch = rawContent.match(hitlMatchRegex);
     const hitlToolRaw = hitlMatch ? hitlMatch[1] : null;
     const isPreApproved = hitlToolRaw?.startsWith("approved_");
     const hitlToolName = isPreApproved ? hitlToolRaw?.slice(9) : hitlToolRaw;
-    const cleanDisplayContent = rawContent
-      .replace(/<vanguard_auth_request>[\s\S]*?<\/vanguard_auth_request>/g, "")
-      .trim();
+    const cleanDisplayContent = rawContent.replace(hitlStripRegex, "").trim();
 
     const resolvedAvatar =
       avatar ??
@@ -1925,7 +1934,7 @@ export const SportelloMessage = forwardRef<HTMLDivElement, SportelloMessageProps
             <div className="mito-sp-turn-context-pills">
               {message.attachedFileNames?.map((fn, i) => (
                 <span key={`f-${i}`} className="mito-sp-mini-pill">
-                  📎 {fn}
+                  🖇️ {fn}
                 </span>
               ))}
               {message.attachedLinks?.map((lnk, i) => (
@@ -2688,7 +2697,7 @@ export const TerminalConsole = forwardRef<HTMLDivElement, TerminalConsoleProps>(
           <div className="mito-sp-staged-files">
             {attachments.map((att) => (
               <div key={att.id} className="mito-sp-file-chip">
-                <span>📎 {att.name}</span>
+                <span>🖇️ {att.name}</span>
                 <button
                   type="button"
                   onClick={() => removeAttachment(att.id)}
@@ -2843,9 +2852,11 @@ export interface AISportelloProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   /** Optional callback fired when the operator halts an active generation via the Stop button. */
   onStopGeneration?: () => void;
 
-  // --- HIDDEN CONTEXT INJECTION (FILES & HYPERLINKS) ---
+  // --- HIDDEN CONTEXT INJECTION & HITL PROTOCOL TAGS ---
   /** XML tag name wrapping attached file references and hyperlinks in `payload.enrichedPrompt`. @default 'vanguard_system_context' */
   systemContextTag?: string;
+  /** XML tag name used to detect, parse, and strip human-in-the-loop (HITL) tool authorization prompts in assistant messages and transcript exports. @default 'vanguard_auth_request' */
+  systemAuthTag?: string;
   /** Async hook for uploading selected files (e.g., AWS Amplify S3 `uploadData`) and returning remote URIs or extracted text. */
   onUploadFiles?: (
     files: File[]
@@ -2946,7 +2957,7 @@ export interface AISportelloProps extends Omit<React.HTMLAttributes<HTMLDivEleme
     feedback: "positive" | "negative",
     message: SportelloMessageData
   ) => void;
-  /** Human-in-the-loop callback fired when an operator approves or denies a `<vanguard_auth_request>` tool prompt. */
+  /** Human-in-the-loop callback fired when an operator approves or denies a tool prompt matching `systemAuthTag` (defaults to `<vanguard_auth_request>`). */
   onToolApproval?: (toolName: string, approved: boolean, message: SportelloMessageData) => void;
 
   // --- MULTI-VARIANT DESIGN, THEME & GLASSMORPHISM ---
@@ -3016,6 +3027,7 @@ const AISportelloBase = forwardRef<AISportelloHandle, AISportelloProps>(
       onSendMessage,
       onStopGeneration,
       systemContextTag = "vanguard_system_context",
+      systemAuthTag = "vanguard_auth_request",
       onUploadFiles,
       hyperlinks: controlledLinks,
       defaultHyperlinks = [],
@@ -3443,11 +3455,12 @@ const AISportelloBase = forwardRef<AISportelloHandle, AISportelloProps>(
           modelId: modelId || "foundation-model",
           format,
           download: true,
+          systemAuthTag,
         });
         onTranscriptExport?.(format, serialized, activeMessages);
         return serialized;
       },
-      [activeMessages, title, provider, modelId, onTranscriptExport]
+      [activeMessages, title, provider, modelId, systemAuthTag, onTranscriptExport]
     );
 
     // Expose imperative convenience handle for downstream agents & parent refs
@@ -3624,6 +3637,7 @@ const AISportelloBase = forwardRef<AISportelloHandle, AISportelloProps>(
       onMessageCopy,
       onMessageFeedback,
       onToolApproval,
+      systemAuthTag,
       initialPageSize,
     };
 

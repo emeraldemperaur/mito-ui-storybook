@@ -1,0 +1,1186 @@
+import { Meta, Title, Subtitle, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as ProductCardStories from './ProductCard.stories';
+
+<Meta title="E-Commerce/Usage Guide" />
+
+<Title>ProductCard — Developer &amp; E-Commerce Integration Guide</Title>
+<Subtitle>
+  End-to-end reference for building, styling, and connecting <code>ProductCard</code> and <code>ProductCard.Carousel</code> to headless storefronts (Shopify, Stripe, Medusa, WooCommerce, and custom marketplaces) — covering turnkey cards, 3D Z-parallax showcases, <code>ProductCardQRCodeConfig</code> schemas, and compound layouts.
+</Subtitle>
+
+---
+
+## 1. Architecture & Mental Model
+
+`ProductCard` is a self-contained merchandising component that manages product imagery, localized `Intl.NumberFormat` pricing, automatic discount badges, color/size variant state, quantity stepping, wishlist toggles, and scannable ISO/IEC 18004 SVG QR codes without external icon packs, QR libraries, or animation runtimes.
+
+You can adopt `ProductCard` across **two progressive levels of control**, plus an optional **3D Coverflow track**:
+
+1. **Turnkey Mode (`<ProductCard />`):** Pass flat merchandising props (`title`, `price`, `compareAtPrice`, `imageSrc`, `swatches`, `sizes`, `qrCode`, `onAddToCart`). `ProductCard` coordinates active variant selection, dynamic swatch image/accent swapping, badge synthesis, QR payload encoding, and cart snapshots internally.
+2. **Compound Mode (`<ProductCard.Root>`):** Compose `<ProductCard.Badges />`, `<ProductCard.QuickActions />`, `<ProductCard.Media />`, `<ProductCard.Body>`, `<ProductCard.Variants />`, `<ProductCard.Price />`, `<ProductCard.Actions />`, and `<ProductCard.QRCode />` in custom orders while reading live SKU state via `useProductCardContext()`.
+3. **3D Coverflow Track (`<ProductCard.Carousel>`):** Wrap multiple `<ProductCard />` items inside `<ProductCard.Carousel coverflow3D>` for a `requestAnimationFrame`-driven horizontal scroll-snap shelf with `rotateY` and Z-depth perspective interpolation.
+
+---
+
+### Choosing the Right `layout`
+
+`ProductCard` decouples **structural layout** (`layout`), **surface material** (`design` + `trueGlass`), and **spatial physics** (`tactile` + `threeDMode`):
+
+<table>
+  <thead>
+    <tr>
+      <th><code>layout</code></th>
+      <th>Default <code>imageFit</code></th>
+      <th>Visual Structure</th>
+      <th>Typical Use Cases</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>'showcase'</code> <em>(default)</em></td>
+      <td><code>'contain'</code></td>
+      <td>Hero stage with radial aura, floor glow, diagonal shine sweep, tilted hover back-plate, and hover-reveal bag CTA.</td>
+      <td>Transparent PNG product cutouts (headphones, footwear, watches, hardware, bottles) and featured drops.</td>
+    </tr>
+    <tr>
+      <td><code>'sleek'</code></td>
+      <td><code>'cover'</code></td>
+      <td>Full-bleed top editorial photo above description, variants, and an inline price + pill CTA row.</td>
+      <td>Multi-column e-commerce category grids, apparel catalogs, and digital goods.</td>
+    </tr>
+    <tr>
+      <td><code>'clay'</code></td>
+      <td><code>'cover'</code></td>
+      <td>Inset tactile bezel frame surrounding rounded matte-contrast photography.</td>
+      <td>Horizontal carousels (<code>&lt;ProductCard.Carousel&gt;</code>), skincare/cosmetics, and lifestyle lookbooks.</td>
+    </tr>
+    <tr>
+      <td><code>'floating'</code></td>
+      <td><code>'cover'</code></td>
+      <td>Compact horizontal card with an overhanging square thumbnail protruding <code>46px</code> past the left edge.</td>
+      <td>Peer-to-peer marketplaces, classified listings, recently viewed strips, and sidebar recommendations.</td>
+    </tr>
+    <tr>
+      <td><code>'horizontal'</code></td>
+      <td><code>'cover'</code></td>
+      <td>Two-column widescreen split pairing a 42% media column with copy, variants, quantity stepper, and CTA.</td>
+      <td>Cart/checkout upsell banners, bundle configurators, B2B wholesale rows, and search result lists.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+### Exported Component, Hook & Utility Inventory
+
+<table>
+  <thead>
+    <tr>
+      <th>Export / Compound Alias</th>
+      <th>Role</th>
+      <th>Key Capabilities</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>ProductCard</code> / <code>ProductCard.Root</code></td>
+      <td>Master context provider, 3D tilt stage &amp; surface shell</td>
+      <td>Manages controlled/uncontrolled swatch, size, wishlist, and quantity state, <code>threeDMode</code> / <code>"3dMode"</code> pointer tracking, and 4 design variants (<code>material</code>, <code>outline</code>, <code>neumorphic</code>, <code>skeuomorphic</code>) + <code>trueGlass</code></td>
+    </tr>
+    <tr>
+      <td><code>ProductCardBadges</code> (<code>ProductCard.Badges</code>)</td>
+      <td>Top-left promotional pill stack</td>
+      <td>Synthesizes <code>New</code> (<code>isNew</code>), <code>-XX%</code> (<code>autoSaleBadge</code>), <code>Sold Out</code> (<code>stockStatus</code>), and custom <code>badges</code></td>
+    </tr>
+    <tr>
+      <td><code>ProductCardQuickActions</code> (<code>ProductCard.QuickActions</code>)</td>
+      <td>Top-right staggered utility buttons</td>
+      <td>Renders Quick View (when <code>onQuickView</code> is supplied), Wishlist heart-pop toggle, Share (Web Share API + clipboard fallback), and QR drawer trigger</td>
+    </tr>
+    <tr>
+      <td><code>ProductCardMedia</code> (<code>ProductCard.Media</code>)</td>
+      <td>Product image &amp; lighting stage</td>
+      <td>Handles <code>contain</code> / <code>cover</code> scaling, circular <code>clip-path</code> dual-image hover swap (<code>hoverImageSrc</code>), 3D Z-pop (<code>translateZ(36px)</code>), and aura/shine layers</td>
+    </tr>
+    <tr>
+      <td><code>ProductCardBody</code> (<code>ProductCard.Body</code>)</td>
+      <td>Merchandising details container</td>
+      <td>Assembles <code>category</code>, <code>title</code>, <code>subtitle</code>, 5-star <code>rating</code> strip, <code>description</code>, <code>metaSubtext</code>, variants, price, actions, and inline QR panels</td>
+    </tr>
+    <tr>
+      <td><code>ProductCardVariants</code> (<code>ProductCard.Variants</code>)</td>
+      <td>Color swatch &amp; size selector</td>
+      <td>Accessible <code>role="radiogroup"</code> color dots (with sold-out <code>disabled</code> support) and size pills</td>
+    </tr>
+    <tr>
+      <td><code>ProductCardPrice</code> (<code>ProductCard.Price</code>)</td>
+      <td>Localized price &amp; stock row</td>
+      <td>Formats <code>price</code> and strikethrough <code>compareAtPrice</code> via <code>Intl.NumberFormat</code> plus low-stock warnings (<code>Only N left</code>)</td>
+    </tr>
+    <tr>
+      <td><code>ProductCardActions</code> (<code>ProductCard.Actions</code>)</td>
+      <td>Add-to-Cart &amp; quantity bar</td>
+      <td>Adapts between the Showcase hover-reveal bag bar and inline pill CTA, optional <code>− / +</code> stepper, and <code>✓ Added</code> confirmation feedback</td>
+    </tr>
+    <tr>
+      <td><code>ProductCardQRCode</code> (<code>ProductCard.QRCode</code>)</td>
+      <td>Scannable merchant / product QR</td>
+      <td>Built-in ISO/IEC 18004 SVG QR generator supporting <code>drawer</code> overlay or <code>inline</code> body display across vCard, Phone, Email, Social, Product, and Custom payloads</td>
+    </tr>
+    <tr>
+      <td><code>ProductCardCarousel</code> (<code>ProductCard.Carousel</code>)</td>
+      <td>3D Coverflow horizontal track</td>
+      <td>Scroll-snap container with RAF-throttled <code>rotateY</code>, scale, and Z-depth interpolation plus optional <code>edgeFade</code> alpha masks</td>
+    </tr>
+    <tr>
+      <td><code>useProductCardContext</code></td>
+      <td>Composite state &amp; action hook</td>
+      <td>Gives custom children inside <code>&lt;ProductCard.Root&gt;</code> direct access to active variants, prices, QR controls, and cart/wishlist triggers</td>
+    </tr>
+    <tr>
+      <td><code>formatProductPrice</code> / <code>calculateDiscountPercent</code></td>
+      <td>Standalone commerce helpers</td>
+      <td>Locale-aware currency formatter and integer discount percentage calculator</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 2. Interactive Playground
+
+Experiment with all 5 `layout` presets, `design` variants, `threeDMode`, `cartButtonBehavior`, color swatches, stock states, and `qrCode.*` controls below, or trigger imperative `ProductCardHandle` actions from the telemetry bar:
+
+<Canvas of={ProductCardStories.Playground} />
+<Controls of={ProductCardStories.Playground} />
+
+---
+
+## 3. Step-by-Step Quickstart
+
+### Step 1: Minimal Turnkey Card
+Pass `productId`, `title`, `price`, `imageSrc`, and `onAddToCart`. When `compareAtPrice` exceeds `price`, `ProductCard` computes and displays the `-XX%` sale badge (`autoSaleBadge` defaults to `true`):
+
+~~~tsx
+import React from 'react';
+import { ProductCard } from '@emeraldemperaur/mito-ui';
+
+export const SimpleProductCard = () => (
+  <ProductCard
+    productId="sku-airmax-270"
+    layout="sleek"
+    design="material"
+    accentColor="#dc2626"
+    isNew
+    category="Running"
+    title="Air Max Pulse"
+    description="Breathable engineered mesh upper with point-loaded Max Air cushioning."
+    price={149.99}
+    compareAtPrice={175}
+    rating={4.8}
+    reviewCount={142}
+    imageSrc="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80"
+    onAddToCart={(snapshot) => {
+      console.log('Add to cart:', snapshot.productId, snapshot.quantity, snapshot.price);
+    }}
+  />
+);
+~~~
+
+---
+
+### Step 2: Interactive Color Swatches, Sizes & Quantity Stepper
+Each `ProductColorSwatch` in `swatches` can define its own `imageSrc`, `hoverImageSrc`, and `accentColor`. Selecting a swatch updates the product photo, hover angle, sale badge color, and Showcase back-plate hue, and emits the selected `selectedSwatch` and `selectedSize` in `ProductSelectionSnapshot`:
+
+~~~tsx
+import React from 'react';
+import { ProductCard, type ProductColorSwatch } from '@emeraldemperaur/mito-ui';
+
+const HEADPHONE_SWATCHES: ProductColorSwatch[] = [
+  {
+    id: 'sage',
+    label: 'Sage Green',
+    color: '#5d7464',
+    accentColor: '#5d7464',
+    imageSrc: '/products/headphones-sage-front.png',
+    hoverImageSrc: '/products/headphones-sage-side.png',
+  },
+  {
+    id: 'copper',
+    label: 'Warm Copper',
+    color: '#ad7442',
+    accentColor: '#ad7442',
+    imageSrc: '/products/headphones-copper-front.png',
+    hoverImageSrc: '/products/headphones-copper-side.png',
+  },
+  {
+    id: 'sand',
+    label: 'Dune Sand (Sold Out)',
+    color: '#d6c7b2',
+    disabled: true,
+  },
+];
+
+export const ConfigurableAudioCard = () => (
+  <ProductCard
+    productId="sku-studio-anc"
+    layout="showcase"
+    design="material"
+    threeDMode
+    isNew
+    category="Audio Collection"
+    title="Studio Wireless"
+    price={179}
+    compareAtPrice={199}
+    swatches={HEADPHONE_SWATCHES}
+    defaultSwatchId="sage"
+    sizes={['Standard', 'Travel Bundle']}
+    defaultSize="Standard"
+    enableQuantityStepper
+    cartButtonBehavior="static"
+    onAddToCart={(snap) => {
+      console.log('Checkout payload:', snap);
+    }}
+    onQuickView={(snap) => {
+      console.log('Open quick-view modal for:', snap.productId);
+    }}
+  />
+);
+~~~
+
+---
+
+### Step 3: Uncontrolled vs. Controlled State (`selectedSwatchId`, `selectedSize`, `wishlisted`)
+
+- **Uncontrolled (Local UI State):** Use `defaultSwatchId`, `defaultSize`, `defaultWishlisted`, and `defaultQuantity`. `ProductCard` updates its UI on click and notifies your app via `onSwatchChange`, `onSizeChange`, `onToggleWishlist`, and `onAddToCart`.
+- **Controlled (Synced with URL Params or Store):** Pass `selectedSwatchId`, `selectedSize`, and/or `wishlisted` when syncing with query params (`?color=copper&size=US+10`) or a shared store:
+
+~~~tsx
+import React, { useState } from 'react';
+import { ProductCard } from '@emeraldemperaur/mito-ui';
+
+export const ControlledVariantCard = () => {
+  const [swatchId, setSwatchId] = useState<string>('sage');
+  const [size, setSize] = useState<string>('US 10');
+  const [isSaved, setIsSaved] = useState<boolean>(false);
+
+  return (
+    <ProductCard
+      productId="sku-runner-01"
+      layout="sleek"
+      title="Trail Runner GTX"
+      price={165}
+      imageSrc="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80"
+      swatches={[
+        { id: 'sage', label: 'Sage', color: '#5d7464', accentColor: '#5d7464' },
+        { id: 'crimson', label: 'Crimson', color: '#dc2626', accentColor: '#dc2626' },
+      ]}
+      selectedSwatchId={swatchId}
+      onSwatchChange={(sw) => setSwatchId(sw.id)}
+      sizes={['US 9', 'US 10', 'US 11']}
+      selectedSize={size}
+      onSizeChange={(nextSize) => setSize(nextSize)}
+      wishlisted={isSaved}
+      onToggleWishlist={(nextSaved) => setIsSaved(nextSaved)}
+    />
+  );
+};
+~~~
+
+---
+
+## 4. Scannable QR Code Engine (`qrCode`, `ProductCardQRCodeConfig` & `ProductMerchantContact`)
+
+`ProductCard` includes a built-in pure-TypeScript **ISO/IEC 18004 SVG QR Code encoder** (Versions 1–6, Byte mode, Reed-Solomon ECC-L, Mask 0, up to 134 UTF-8 bytes) suited for showroom kiosks, concierge inquiries, AR try-on handoffs, and print-to-mobile lookbooks.
+
+### 4.1 Three Ways to Configure `qrCode`
+
+The `qrCode` prop accepts a **`boolean`**, a **`ProductCardQRTarget`** string shorthand, or a full **`ProductCardQRCodeConfig`** object:
+
+~~~tsx
+import React from 'react';
+import { ProductCard, type ProductMerchantContact } from '@emeraldemperaur/mito-ui';
+
+const CONCIERGE_CONTACT: ProductMerchantContact = {
+  name: 'Mito Audio Concierge',
+  company: 'Mito Acoustics Lab',
+  phone: '+1 800-555-0199',
+  email: 'concierge@mitoaudio.com',
+  instagram: '@mitoaudio',
+  linkedin: 'https://linkedin.com/company/mitoaudio',
+};
+
+export const QRConfigurationExamples = () => (
+  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
+    {/* 1. Boolean shorthand -> 'drawer' mode; defaults to 'vcard' if merchantContact is set, else 'product' */}
+    <ProductCard
+      title="Studio Wireless"
+      price={179}
+      productUrl="https://mito.store/p/anc"
+      qrCode
+    />
+
+    {/* 2. Target string shorthand -> 'drawer' mode initialized to a specific channel */}
+    <ProductCard
+      title="Studio Wireless"
+      price={179}
+      merchantContact={CONCIERGE_CONTACT}
+      qrCode="instagram"
+    />
+
+    {/* 3. Full ProductCardQRCodeConfig object -> granular display, color, size, and caption control */}
+    <ProductCard
+      layout="horizontal"
+      title="Linea Micra Espresso"
+      price={3900}
+      productUrl="https://mito.store/p/micra"
+      qrCode={{
+        enabled: true,
+        target: 'product',
+        display: 'inline',
+        allowTargetSwitch: false,
+        size: 116,
+        fgColor: '#111827',
+        bgColor: '#ffffff',
+        caption: 'Scan to preview in mobile AR',
+      }}
+    />
+  </div>
+);
+~~~
+
+---
+
+### 4.2 `ProductCardQRCodeConfig` Schema Reference
+
+<table>
+  <thead>
+    <tr>
+      <th>Property</th>
+      <th>Type</th>
+      <th>Default</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>enabled</code></td>
+      <td><code>boolean</code></td>
+      <td><code>true</code></td>
+      <td>Enables QR code generation and mounts the QR trigger button inside <code>ProductCard.QuickActions</code> (when <code>display === 'drawer'</code>).</td>
+    </tr>
+    <tr>
+      <td><code>target</code></td>
+      <td><code>ProductCardQRTarget</code></td>
+      <td><code>'vcard'</code> <em>or</em> <code>'product'</code></td>
+      <td>Initial channel encoded into the QR matrix (defaults to <code>'vcard'</code> when <code>merchantContact</code> is supplied, otherwise <code>'product'</code>).</td>
+    </tr>
+    <tr>
+      <td><code>value</code></td>
+      <td><code>string</code></td>
+      <td><code>undefined</code></td>
+      <td>Explicit raw payload string (used with <code>target: 'custom'</code> or to override automatic URI synthesis). Supplying <code>value</code> hides target switcher pills.</td>
+    </tr>
+    <tr>
+      <td><code>display</code></td>
+      <td><code>'drawer' | 'inline'</code></td>
+      <td><code>'drawer'</code></td>
+      <td><code>'drawer'</code> opens a frosted-glass overlay over the card when the top-right QR icon is clicked; <code>'inline'</code> embeds the QR block inside <code>ProductCard.Body</code>.</td>
+    </tr>
+    <tr>
+      <td><code>allowTargetSwitch</code></td>
+      <td><code>boolean</code></td>
+      <td><code>true</code></td>
+      <td>Renders interactive tab pills (<code>Contact</code>, <code>Phone</code>, <code>Email</code>, <code>Instagram</code>, <code>Facebook</code>, <code>LinkedIn</code>, <code>Product</code>) whenever multiple targets exist and <code>value</code> is unset.</td>
+    </tr>
+    <tr>
+      <td><code>size</code></td>
+      <td><code>number</code></td>
+      <td><code>144</code></td>
+      <td>Width and height in pixels of the rendered SVG QR code graphic (excluding the surrounding <code>9px</code> frame padding).</td>
+    </tr>
+    <tr>
+      <td><code>caption</code></td>
+      <td><code>string</code></td>
+      <td><code>'Scan for &#123;Label&#125;'</code></td>
+      <td>Helper text displayed directly below the QR frame (updates per active tab when omitted).</td>
+    </tr>
+    <tr>
+      <td><code>fgColor</code></td>
+      <td><code>string</code></td>
+      <td><code>'#111827'</code></td>
+      <td>Foreground CSS color applied to dark QR SVG modules (maintain high contrast against <code>bgColor</code> for reliable camera scanning).</td>
+    </tr>
+    <tr>
+      <td><code>bgColor</code></td>
+      <td><code>string</code></td>
+      <td><code>'#ffffff'</code></td>
+      <td>Background CSS color applied to the 2-module quiet zone and QR frame box.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+### 4.3 `ProductCardQRTarget` & `ProductMerchantContact` Payload Resolution
+
+When you pass `merchantContact` (`ProductMerchantContact`) and/or `productUrl`, `ProductCard` synthesizes standards-compliant URIs for each available target tab:
+
+<table>
+  <thead>
+    <tr>
+      <th><code>target</code></th>
+      <th>Source Prop(s)</th>
+      <th>Synthesized QR Payload Format</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>'vcard'</code></td>
+      <td><code>merchantContact</code></td>
+      <td>RFC 6350 vCard 3.0 (<code>BEGIN:VCARD</code> with <code>FN</code>, <code>ORG</code>, <code>TEL;TYPE=CELL</code>, <code>EMAIL</code>, and <code>URL</code>) — typically opens the native iOS/Android Save Contact sheet.</td>
+    </tr>
+    <tr>
+      <td><code>'product'</code></td>
+      <td><code>productUrl</code> &rarr; <code>merchantContact.website</code> &rarr; <code>window.location.href</code></td>
+      <td>Canonical HTTPS product landing page URL (included as a fallback target).</td>
+    </tr>
+    <tr>
+      <td><code>'phone'</code></td>
+      <td><code>merchantContact.phone</code></td>
+      <td>Sanitized <code>tel:+18005550199</code> URI for voice concierge dialing.</td>
+    </tr>
+    <tr>
+      <td><code>'email'</code></td>
+      <td><code>merchantContact.email</code> + <code>title</code></td>
+      <td><code>mailto:concierge@mitoaudio.com?subject=Studio%20Wireless</code> (pre-fills the product title as the email subject when <code>title</code> is a string).</td>
+    </tr>
+    <tr>
+      <td><code>'instagram'</code></td>
+      <td><code>merchantContact.instagram</code></td>
+      <td>Normalizes <code>@handle</code> or full URL into <code>https://www.instagram.com/handle</code>.</td>
+    </tr>
+    <tr>
+      <td><code>'facebook'</code></td>
+      <td><code>merchantContact.facebook</code></td>
+      <td>Normalizes page slug or full URL into <code>https://www.facebook.com/page</code>.</td>
+    </tr>
+    <tr>
+      <td><code>'linkedin'</code></td>
+      <td><code>merchantContact.linkedin</code></td>
+      <td>Normalizes handle or full URL into <code>https://www.linkedin.com/in/...</code> (or preserves full <code>/company/...</code> URLs).</td>
+    </tr>
+    <tr>
+      <td><code>'custom'</code></td>
+      <td><code>qrCode.value</code></td>
+      <td>Encodes your exact string in <code>qrCode.value</code> (e.g., Stripe Payment Link, WhatsApp <code>https://wa.me/...</code>, Apple App Clip, or coupon code).</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+### 4.4 Custom Payload Recipe (`target: 'custom'` + `value`) & JSON Schema
+
+Use `target: 'custom'` with `value` to encode WhatsApp concierge links, Stripe Payment Links, or in-store POS SKUs directly:
+
+~~~tsx
+import React from 'react';
+import { ProductCard } from '@emeraldemperaur/mito-ui';
+
+export const WhatsAppConciergeProductCard = () => (
+  <ProductCard
+    productId="watch-chronograph-01"
+    layout="showcase"
+    design="skeuomorphic"
+    darkMode
+    category="Private Salon"
+    title="Calibre 09 Tourbillon"
+    price={14800}
+    imageSrc="/products/calibre-09.png"
+    qrCode={{
+      enabled: true,
+      target: 'custom',
+      value: 'https://wa.me/18005550199?text=Inquiry%3A%20Calibre%2009',
+      display: 'drawer',
+      fgColor: '#064e3b',
+      bgColor: '#ecfdf5',
+      caption: 'Scan to message Private Salon on WhatsApp',
+    }}
+  />
+);
+~~~
+
+For headless CMS, MCP tool-calling, or backend API validation, `qrCode` and `merchantContact` follow this JSON Schema structure:
+
+~~~json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProductCardQRSchema",
+  "type": "object",
+  "properties": {
+    "productUrl": { "type": "string", "format": "uri" },
+    "merchantContact": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "company": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "instagram": { "type": "string" },
+        "facebook": { "type": "string" },
+        "linkedin": { "type": "string" },
+        "website": { "type": "string", "format": "uri" }
+      }
+    },
+    "qrCode": {
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "string",
+          "enum": ["vcard", "product", "phone", "email", "instagram", "facebook", "linkedin", "custom"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "target": {
+              "type": "string",
+              "enum": ["vcard", "product", "phone", "email", "instagram", "facebook", "linkedin", "custom"],
+              "default": "vcard"
+            },
+            "value": { "type": "string", "maxLength": 134 },
+            "display": { "type": "string", "enum": ["drawer", "inline"], "default": "drawer" },
+            "allowTargetSwitch": { "type": "boolean", "default": true },
+            "size": { "type": "number", "minimum": 64, "maximum": 320, "default": 144 },
+            "caption": { "type": "string" },
+            "fgColor": { "type": "string", "default": "#111827" },
+            "bgColor": { "type": "string", "default": "#ffffff" }
+          }
+        }
+      ]
+    }
+  }
+}
+~~~
+
+<Canvas of={ProductCardStories.MaterialShowcase3DAudio} />
+
+---
+
+## 5. Layout Gallery & `<ProductCard.Carousel>`
+
+### 5.1 3D Coverflow Carousel (`layout="clay"` + `<ProductCard.Carousel>`)
+Wrap a list of `<ProductCard />` elements in `<ProductCard.Carousel>` to create a horizontal scroll-snap Coverflow shelf:
+
+~~~tsx
+import React from 'react';
+import { ProductCard } from '@emeraldemperaur/mito-ui';
+
+export const SkincareCoverflowCarousel = () => (
+  <ProductCard.Carousel coverflow3D maxRotationDeg={38} itemWidth={315} gap="2.25rem" edgeFade>
+    <ProductCard
+      layout="clay"
+      design="neumorphic"
+      trueGlass
+      accentColor="#0f766e"
+      isNew
+      title="Barrier Serum"
+      category="Clinical Series"
+      price={64}
+      imageSrc="https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=700&q=80"
+    />
+    <ProductCard
+      layout="clay"
+      design="neumorphic"
+      trueGlass
+      accentColor="#d97706"
+      title="SPF 50 Mineral"
+      category="Daily Defense"
+      price={42}
+      compareAtPrice={52}
+      imageSrc="https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=700&q=80"
+    />
+    <ProductCard
+      layout="clay"
+      design="neumorphic"
+      trueGlass
+      accentColor="#6d28d9"
+      title="Renewal Cream"
+      category="Night Recovery"
+      price={78}
+      imageSrc="https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=700&q=80"
+    />
+  </ProductCard.Carousel>
+);
+~~~
+
+<Canvas of={ProductCardStories.NeumorphicClayCoverflowCarousel} />
+
+---
+
+### 5.2 Protruding Marketplace & Localized Currency Cards (`layout="floating"`)
+Format international currencies (`CAD`, `EUR`, `GBP`, `JPY`) natively by pairing ISO 4217 `currency` codes with BCP-47 `locale` tags:
+
+<Canvas of={ProductCardStories.SkeuomorphicFloatingMarketplace} />
+
+---
+
+### 5.3 Widescreen Upsell, Inline QR & Inventory States (`layout="horizontal"` + `stockStatus`)
+Combine `layout="horizontal"` with `qrCode={{ display: 'inline', target: 'product' }}` for scannable AR/spec links inside the card body, and use `stockStatus` (`'low-stock'` or `'out-of-stock'`) to manage scarcity indicators and CTA disablement:
+
+<Canvas of={ProductCardStories.HorizontalUpsellAndStockStates} />
+
+---
+
+## 6. Compound Composition (`<ProductCard.Root>`) & `useProductCardContext()`
+
+When you need custom merchandising blocks—such as live subtotal readouts, BNPL installment calculators, sustainability badges, or reordered sections—compose with `<ProductCard.Root>` and read live context state via `useProductCardContext()`:
+
+~~~tsx
+import React from 'react';
+import {
+  ProductCard,
+  useProductCardContext,
+  formatProductPrice,
+} from '@emeraldemperaur/mito-ui';
+
+const LiveSubtotalBanner = () => {
+  const { activeSwatch, activeSize, quantity, price, currency, locale } = useProductCardContext();
+  const subtotal = price !== undefined ? price * quantity : undefined;
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        fontSize: '0.72rem',
+        fontFamily: 'ui-monospace, monospace',
+        padding: '0.35rem 0.6rem',
+        borderRadius: 8,
+        background: 'rgba(128, 128, 128, 0.08)',
+      }}
+    >
+      <span>
+        SKU: {activeSwatch?.id.toUpperCase() || 'STD'} • {activeSize || 'OS'}
+      </span>
+      {subtotal !== undefined && (
+        <strong>Subtotal: {formatProductPrice(subtotal, currency, locale)}</strong>
+      )}
+    </div>
+  );
+};
+
+export const CompositeSneakerCard = () => (
+  <ProductCard.Root
+    productId="nike-airmax-red"
+    layout="sleek"
+    design="outline"
+    threeDMode
+    accentColor="#dc2626"
+    isNew
+    title="Nike Air Max Red"
+    price={149.99}
+    compareAtPrice={175}
+    enableQuantityStepper
+    swatches={[
+      { id: 'crimson', label: 'University Red', color: '#dc2626', accentColor: '#dc2626' },
+      { id: 'obsidian', label: 'Obsidian', color: '#0f172a', accentColor: '#0f172a' },
+    ]}
+    sizes={['US 8', 'US 9', 'US 10', 'US 11']}
+    defaultSize="US 10"
+    imageSrc="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80"
+    qrCode="product"
+    onAddToCart={(snap) => console.log('Composite checkout:', snap)}
+  >
+    <ProductCard.Badges />
+    <ProductCard.QuickActions />
+    <ProductCard.Media />
+    <ProductCard.Body>
+      <span className="mito-prodcard-category">Performance Running</span>
+      <h3 className="mito-prodcard-title mito-prodcard-3d-mid">Nike Air Max Red</h3>
+      <p className="mito-prodcard-desc">
+        Engineered breathable mesh upper with responsive Max Air heel cushioning.
+      </p>
+      <ProductCard.Variants />
+      <LiveSubtotalBanner />
+      <ProductCard.Actions />
+    </ProductCard.Body>
+    {/* Include <ProductCard.QRCode /> inside Root when qrCode.display === 'drawer' */}
+    <ProductCard.QRCode />
+  </ProductCard.Root>
+);
+~~~
+
+> **Compound QR Tip:** When passing custom `children` to `<ProductCard.Root>` with `qrCode` enabled, place `<ProductCard.QRCode />` as the last child inside `<ProductCard.Root>` for `'drawer'` overlays, or inside `<ProductCard.Body>` for `'inline'` QR blocks.
+
+---
+
+### `useProductCardContext()` Reference
+
+<table>
+  <thead>
+    <tr>
+      <th>Context Property / Dispatcher</th>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>productId</code> / <code>title</code> / <code>category</code></td>
+      <td><code>string</code> / <code>ReactNode</code></td>
+      <td>Resolved SKU identifier and primary display labels.</td>
+    </tr>
+    <tr>
+      <td><code>price</code> / <code>compareAtPrice</code> / <code>currency</code> / <code>locale</code></td>
+      <td>Pricing tokens</td>
+      <td>Active numeric price fields and <code>Intl.NumberFormat</code> currency/locale settings.</td>
+    </tr>
+    <tr>
+      <td><code>activeSwatch</code> / <code>setActiveSwatchId(id)</code></td>
+      <td><code>ProductColorSwatch | undefined</code> / <code>(id: string) =&gt; void</code></td>
+      <td>Currently selected color swatch object and setter (triggers <code>onSwatchChange</code>).</td>
+    </tr>
+    <tr>
+      <td><code>activeSize</code> / <code>setActiveSize(size)</code></td>
+      <td><code>string | undefined</code> / <code>(sz: string) =&gt; void</code></td>
+      <td>Currently selected size value and setter (triggers <code>onSizeChange</code>).</td>
+    </tr>
+    <tr>
+      <td><code>quantity</code> / <code>setQuantity</code></td>
+      <td><code>number</code> / <code>Dispatch&lt;SetStateAction&lt;number&gt;&gt;</code></td>
+      <td>Selected item count included in <code>ProductSelectionSnapshot</code>.</td>
+    </tr>
+    <tr>
+      <td><code>wishlisted</code> / <code>justAdded</code> / <code>stockStatus</code></td>
+      <td><code>boolean</code> / <code>boolean</code> / <code>ProductStockStatus</code></td>
+      <td>Active wishlist flag, transient 1.6s <code>"✓ Added"</code> feedback state, and inventory availability.</td>
+    </tr>
+    <tr>
+      <td><code>qrEnabled</code> / <code>qrDisplay</code> / <code>qrOpen</code> / <code>setQrOpen</code></td>
+      <td>QR visibility controls</td>
+      <td>Whether QR is enabled, active presentation mode (<code>'drawer' | 'inline'</code>), and open/close state setter.</td>
+    </tr>
+    <tr>
+      <td><code>activeQrTarget</code> / <code>setActiveQrTarget</code> / <code>availableQrTargets</code></td>
+      <td>QR target state</td>
+      <td>Active <code>ProductCardQRTarget</code> tab, target switcher function, and synthesized target payload list.</td>
+    </tr>
+    <tr>
+      <td><code>triggerAddToCart</code> / <code>triggerToggleWishlist</code> / <code>triggerQuickView</code> / <code>triggerShare</code></td>
+      <td>Action dispatchers</td>
+      <td>Fires the respective e-commerce workflow and downstream callback with a fresh <code>ProductSelectionSnapshot</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<Canvas of={ProductCardStories.OutlineCompositeFootwearCard} />
+
+---
+
+## 7. Downstream E-Commerce Platform Integrations
+
+Cart, wishlist, quick-view, and share callbacks emit a standardized **`ProductSelectionSnapshot`**:
+
+~~~ts
+import type { ProductColorSwatch } from '@emeraldemperaur/mito-ui';
+
+export interface ProductSelectionSnapshot {
+  productId: string;
+  title: string;
+  price?: number;
+  currency: string;
+  quantity: number;
+  selectedSwatch?: ProductColorSwatch;
+  selectedSize?: string;
+  wishlisted: boolean;
+  activeImageSrc?: string;
+}
+~~~
+
+### A. Shopify Storefront API (Headless Hydrogen / Next.js)
+
+Shopify's Storefront GraphQL API returns prices as strings (`amount`, `currencyCode`) and variant combinations as `ProductVariant` nodes (`gid://shopify/ProductVariant/...`). Map color options into `swatches`, resolve the matching `variant.id` inside `onAddToCart`, and pass it to Shopify's `cartLinesAdd` mutation:
+
+~~~tsx
+import React, { useMemo } from 'react';
+import { ProductCard, type ProductColorSwatch } from '@emeraldemperaur/mito-ui';
+
+interface ShopifyVariantNode {
+  id: string; // e.g., "gid://shopify/ProductVariant/441928374"
+  availableForSale: boolean;
+  price: { amount: string; currencyCode: string };
+  compareAtPrice?: { amount: string; currencyCode: string } | null;
+  image?: { url: string } | null;
+  selectedOptions: Array<{ name: string; value: string }>;
+}
+
+interface ShopifyProductNode {
+  id: string;
+  handle: string;
+  title: string;
+  productType?: string;
+  description?: string;
+  featuredImage?: { url: string; altText?: string | null } | null;
+  variants: { nodes: ShopifyVariantNode[] };
+}
+
+export const ShopifyProductCard = ({
+  product,
+  colorHexMap,
+  onAddShopifyLine,
+}: {
+  product: ShopifyProductNode;
+  colorHexMap: Record<string, string>;
+  onAddShopifyLine: (merchandiseId: string, quantity: number) => Promise<void>;
+}) => {
+  const variants = product.variants.nodes;
+  const firstAvailable = variants.find((v) => v.availableForSale) ?? variants[0];
+
+  const { swatches, sizes } = useMemo(() => {
+    const colorMap = new Map<string, ProductColorSwatch>();
+    const sizeSet = new Set<string>();
+
+    for (const v of variants) {
+      const colorOpt = v.selectedOptions.find((o) => o.name.toLowerCase() === 'color')?.value;
+      const sizeOpt = v.selectedOptions.find((o) => o.name.toLowerCase() === 'size')?.value;
+
+      if (sizeOpt) sizeSet.add(sizeOpt);
+      if (colorOpt && !colorMap.has(colorOpt)) {
+        const hex = colorHexMap[colorOpt] || '#18181b';
+        colorMap.set(colorOpt, {
+          id: colorOpt,
+          label: colorOpt,
+          color: hex,
+          accentColor: hex,
+          imageSrc: v.image?.url,
+        });
+      }
+    }
+    return {
+      swatches: Array.from(colorMap.values()),
+      sizes: Array.from(sizeSet),
+    };
+  }, [variants, colorHexMap]);
+
+  const anyAvailable = variants.some((v) => v.availableForSale);
+  const price = firstAvailable ? Number(firstAvailable.price.amount) : undefined;
+  const compareAt = firstAvailable?.compareAtPrice
+    ? Number(firstAvailable.compareAtPrice.amount)
+    : undefined;
+
+  return (
+    <ProductCard
+      productId={product.id}
+      layout="sleek"
+      design="material"
+      category={product.productType}
+      title={product.title}
+      description={product.description}
+      price={price}
+      compareAtPrice={compareAt}
+      currency={firstAvailable?.price.currencyCode || 'USD'}
+      stockStatus={anyAvailable ? 'in-stock' : 'out-of-stock'}
+      imageSrc={product.featuredImage?.url}
+      imageAlt={product.featuredImage?.altText || product.title}
+      productUrl={`https://store.example.com/products/${product.handle}`}
+      qrCode="product"
+      swatches={swatches.length > 0 ? swatches : undefined}
+      sizes={sizes.length > 0 ? sizes : undefined}
+      enableQuantityStepper
+      onAddToCart={async (snap) => {
+        const matchedVariant =
+          variants.find((v) => {
+            const matchesColor =
+              !snap.selectedSwatch ||
+              v.selectedOptions.some((o) => o.value === snap.selectedSwatch?.id);
+            const matchesSize =
+              !snap.selectedSize ||
+              v.selectedOptions.some((o) => o.value === snap.selectedSize);
+            return matchesColor && matchesSize;
+          }) ?? firstAvailable;
+
+        if (matchedVariant) {
+          await onAddShopifyLine(matchedVariant.id, snap.quantity);
+        }
+      }}
+    />
+  );
+};
+~~~
+
+---
+
+### B. Stripe Products, Prices & Hosted Checkout
+
+Stripe typically stores `unit_amount` in minor currency units (cents for `usd`/`eur`/`cad`, whole units for zero-decimal currencies such as `jpy`). Convert `unit_amount` before passing `price` to `ProductCard`, and forward `snap.productId` (mapped to a Stripe `price_...` ID) + `snap.quantity` to your Checkout Session endpoint:
+
+~~~tsx
+import React from 'react';
+import { ProductCard } from '@emeraldemperaur/mito-ui';
+
+const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'VND', 'CLP']);
+
+const fromStripeUnitAmount = (unitAmount: number, currency: string): number =>
+  ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase()) ? unitAmount : unitAmount / 100;
+
+export const StripeCheckoutProductCard = ({
+  stripePriceId,
+  paymentLinkUrl,
+  unitAmount,
+  currency = 'USD',
+  title,
+  imageSrc,
+}: {
+  stripePriceId: string;    // e.g., "price_1Q9xYz..."
+  paymentLinkUrl?: string;  // Optional Stripe Payment Link for mobile QR scan-to-pay
+  unitAmount: number;       // e.g., 17900 -> $179
+  currency?: string;
+  title: string;
+  imageSrc: string;
+}) => (
+  <ProductCard
+    productId={stripePriceId}
+    layout="showcase"
+    design="material"
+    threeDMode
+    title={title}
+    price={fromStripeUnitAmount(unitAmount, currency)}
+    currency={currency.toUpperCase()}
+    imageSrc={imageSrc}
+    enableQuantityStepper
+    addToCartLabel="Buy now"
+    qrCode={
+      paymentLinkUrl
+        ? {
+            enabled: true,
+            target: 'custom',
+            value: paymentLinkUrl,
+            caption: 'Scan to pay with Apple / Google Pay',
+          }
+        : false
+    }
+    onAddToCart={async (snap) => {
+      const res = await fetch('/api/stripe/create-checkout-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          priceId: snap.productId,
+          quantity: snap.quantity,
+          metadata: {
+            color: snap.selectedSwatch?.id ?? '',
+            size: snap.selectedSize ?? '',
+          },
+        }),
+      });
+      const data = (await res.json()) as { checkoutUrl?: string };
+      if (data.checkoutUrl) {
+        window.location.assign(data.checkoutUrl);
+      }
+    }}
+  />
+);
+~~~
+
+---
+
+### C. Headless Cart Store & Quick-View Modal Handoff (Medusa / WooCommerce / Zustand)
+
+Supplying an `onQuickView` handler reveals the Quick View eye button inside `ProductCard.QuickActions`. Combine controlled `wishlisted` props with your state store so heart states stay synchronized across shelves, carousels, and modals:
+
+~~~tsx
+import React, { useState } from 'react';
+import {
+  ProductCard,
+  type ProductSelectionSnapshot,
+} from '@emeraldemperaur/mito-ui';
+
+export const StorefrontShelfItem = ({
+  sku,
+  title,
+  price,
+  imageSrc,
+  savedSkus,
+  onToggleSavedSku,
+  onPushCartItem,
+}: {
+  sku: string;
+  title: string;
+  price: number;
+  imageSrc: string;
+  savedSkus: Set<string>;
+  onToggleSavedSku: (sku: string) => void;
+  onPushCartItem: (item: ProductSelectionSnapshot) => void;
+}) => {
+  const [quickViewItem, setQuickViewItem] = useState<ProductSelectionSnapshot | null>(null);
+
+  return (
+    <>
+      <ProductCard
+        productId={sku}
+        layout="sleek"
+        design="neumorphic"
+        title={title}
+        price={price}
+        imageSrc={imageSrc}
+        wishlisted={savedSkus.has(sku)}
+        onToggleWishlist={() => onToggleSavedSku(sku)}
+        onAddToCart={(snapshot) => onPushCartItem(snapshot)}
+        onQuickView={(snapshot) => setQuickViewItem(snapshot)}
+      />
+
+      {quickViewItem && (
+        <dialog open style={{ borderRadius: 16, padding: 24 }}>
+          <h4>{quickViewItem.title}</h4>
+          <p>SKU: {quickViewItem.productId}</p>
+          <button type="button" onClick={() => setQuickViewItem(null)}>
+            Close Quick View
+          </button>
+        </dialog>
+      )}
+    </>
+  );
+};
+~~~
+
+---
+
+## 8. Imperative Handle (`ref` / `ProductCardHandle`) & Commerce Helpers
+
+Attach `useRef<ProductCardHandle>(null)` to `<ProductCard ref={cardRef} />` when triggering cart or QR actions from keyboard shortcuts, POS barcode scanners, or external sticky toolbars:
+
+~~~tsx
+import React, { useRef } from 'react';
+import { ProductCard, type ProductCardHandle } from '@emeraldemperaur/mito-ui';
+
+export const ImperativeControlledProductCard = () => {
+  const cardRef = useRef<ProductCardHandle>(null);
+
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+        <button type="button" onClick={() => cardRef.current?.addToCart()}>
+          External Add to Cart
+        </button>
+        <button type="button" onClick={() => cardRef.current?.toggleQRCode(true)}>
+          Open QR Drawer
+        </button>
+        <button
+          type="button"
+          onClick={() => console.log(cardRef.current?.getSelectionSnapshot())}
+        >
+          Inspect Snapshot
+        </button>
+      </div>
+
+      <ProductCard
+        ref={cardRef}
+        productId="sku-studio-anc"
+        title="Studio Wireless"
+        price={179}
+        productUrl="https://mito.store/p/anc"
+        qrCode
+      />
+    </div>
+  );
+};
+~~~
+
+<table>
+  <thead>
+    <tr>
+      <th>Method / Helper</th>
+      <th>Signature</th>
+      <th>Behavior</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>ref.current.addToCart</code></td>
+      <td><code>() =&gt; void</code></td>
+      <td>Triggers the Add-to-Cart confirmation state (<code>✓ Added</code>) and fires <code>onAddToCart(snapshot)</code> unless <code>stockStatus === 'out-of-stock'</code>.</td>
+    </tr>
+    <tr>
+      <td><code>ref.current.toggleWishlist</code></td>
+      <td><code>() =&gt; void</code></td>
+      <td>Toggles the wishlist heart state (with pop animation) and fires <code>onToggleWishlist</code>.</td>
+    </tr>
+    <tr>
+      <td><code>ref.current.toggleQRCode</code></td>
+      <td><code>(open?: boolean) =&gt; void</code></td>
+      <td>Opens, closes, or toggles the scannable QR code drawer overlay.</td>
+    </tr>
+    <tr>
+      <td><code>ref.current.reset3DTilt</code></td>
+      <td><code>() =&gt; void</code></td>
+      <td>Resets active <code>threeDMode</code> CSS rotation and glare custom properties back to neutral <code>0deg</code>.</td>
+    </tr>
+    <tr>
+      <td><code>ref.current.getSelectionSnapshot</code></td>
+      <td><code>() =&gt; ProductSelectionSnapshot</code></td>
+      <td>Returns a synchronous snapshot of current SKU, price, quantity, active swatch/size, and wishlist state.</td>
+    </tr>
+    <tr>
+      <td><code>formatProductPrice</code></td>
+      <td><code>(amount?, currency?, locale?) =&gt; string</code></td>
+      <td>Standalone currency formatter (strips trailing <code>.00</code> on whole integers while preserving cents on decimals like <code>149.99</code>).</td>
+    </tr>
+    <tr>
+      <td><code>calculateDiscountPercent</code></td>
+      <td><code>(price?, compareAtPrice?) =&gt; number</code></td>
+      <td>Returns the rounded integer percentage saved between <code>price</code> and <code>compareAtPrice</code> (e.g., <code>179</code> vs <code>199</code> &rarr; <code>10</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 9. Troubleshooting & Merchandising Tips
+
+*(Probable causes below reflect common configuration mismatches across layout defaults, controlled props, and QR payload length.)*
+
+<table>
+  <thead>
+    <tr>
+      <th>Symptom</th>
+      <th>Probable Cause</th>
+      <th>Resolution</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Product photo has whitespace around it in <code>layout="showcase"</code> (or gets cropped in <code>layout="sleek"</code>)</strong></td>
+      <td><code>imageFit</code> defaults to <code>'contain'</code> in <code>'showcase'</code> (suited for transparent PNG cutouts) and <code>'cover'</code> in other layouts.</td>
+      <td>Pass <code>imageFit="cover"</code> when using rectangular lifestyle photos in <code>'showcase'</code>, or adjust <code>imageScalePercent</code> (<code>50</code>–<code>100</code>, default <code>76</code>) to tune cutout sizing.</td>
+    </tr>
+    <tr>
+      <td><strong>QR button does not appear in top-right quick actions when <code>qrCode</code> is enabled</strong></td>
+      <td><code>qrCode.display</code> is set to <code>'inline'</code>, <code>layout="floating"</code> is active (which omits floating quick actions), or <code>showQuickActions</code> is <code>false</code>.</td>
+      <td>Use <code>display: 'drawer'</code> with <code>showQuickActions=&#123;true&#125;</code> for the top-right QR icon, or call <code>ref.current?.toggleQRCode(true)</code> externally.</td>
+    </tr>
+    <tr>
+      <td><strong>QR target switcher tabs do not appear inside the QR view</strong></td>
+      <td>Either <code>qrCode.value</code> is explicitly hardcoded, <code>allowTargetSwitch</code> is <code>false</code>, or <code>merchantContact</code> is omitted (leaving only the single <code>'product'</code> target).</td>
+      <td>Provide <code>merchantContact</code> with two or more channels (or <code>merchantContact</code> + <code>productUrl</code>), leave <code>qrCode.value</code> unset, and keep <code>allowTargetSwitch: true</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>QR payload truncates very long URLs with tracking parameters</strong></td>
+      <td>The built-in QR encoder targets ISO/IEC 18004 Versions 1–6 (clamping payloads at <code>134</code> UTF-8 bytes) so SVG modules stay crisp at compact card sizes.</td>
+      <td>Use concise canonical <code>productUrl</code> / <code>qrCode.value</code> links (e.g., <code>https://store.io/p/anc-01</code>) rather than long UTM query strings.</td>
+    </tr>
+    <tr>
+      <td><strong>Quick View eye icon does not appear in top-right quick actions</strong></td>
+      <td><code>ProductCard.QuickActions</code> renders the eye trigger conditionally when an <code>onQuickView</code> handler is supplied.</td>
+      <td>Pass <code>onQuickView=&#123;(snap) =&gt; ...&#125;</code> to enable the Quick View button.</td>
+    </tr>
+    <tr>
+      <td><strong>Clicking color swatches or size pills does not update the selection</strong></td>
+      <td><code>selectedSwatchId</code> or <code>selectedSize</code> is likely passed as a static value without updating state in <code>onSwatchChange</code> / <code>onSizeChange</code>.</td>
+      <td>Use <code>defaultSwatchId</code> / <code>defaultSize</code> for uncontrolled mode, or wire <code>selectedSwatchId</code> + <code>onSwatchChange</code> to React state.</td>
+    </tr>
+  </tbody>
+</table>

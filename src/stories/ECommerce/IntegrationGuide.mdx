@@ -1,0 +1,1437 @@
+import { Meta, Title, Subtitle, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as IntercomStories from './Intercom.stories';
+
+<Meta title="E-Commerce/Integration Guide" />
+
+<Title>Intercom — Complete Usage &amp; Platform Integration Guide</Title>
+<Subtitle>
+  Developer reference for building smart-building lobby consoles, Electron desktop dispatch stations, hospitality guest panels, CRM VoIP softphones, and store PA pagers with <code>Intercom</code> — covering the <code>contactsBook</code> schema, ButterflyMX, Twilio Voice, SIP/WebRTC, LiveKit video feeds, SMTP-free HTTP/Email audio paging, SQLite/IndexedDB persistence, Electron IPC bridges, and compound layouts.
+</Subtitle>
+
+---
+
+## 1. Architecture & Mental Model
+
+`Intercom` combines a Web Audio **ITU-T Q.23 DTMF synthesizer**, a **T9 + unit searchable directory**, a **building alerts & voicemail inbox**, a **Push-to-Talk (`MediaRecorder`) & audio-file pager**, an **animated video/voice call overlay**, and a **zero-dependency ISO/IEC 18004 SVG QR generator** in a single scoped React component.
+
+### Modes (`mode`) & Layouts (`layout`)
+
+<table>
+  <thead>
+    <tr>
+      <th>Configuration</th>
+      <th>Visual Structure</th>
+      <th>Typical Applications</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>mode="intercom"</code> + <code>layout="console"</code> <em>(default)</em></td>
+      <td>Two-pane widescreen split (44% searchable directory / alerts drawer on left, 56% digital readout + DTMF keypad + pager on right).</td>
+      <td>Apartment lobby consoles, Electron desktop dispatch apps, concierge desks.</td>
+    </tr>
+    <tr>
+      <td><code>mode="intercom"</code> + <code>layout="kiosk"</code></td>
+      <td>Directory-prominent split (<code>1.25fr</code> resident/room cards on left, <code>0.9fr</code> dialpad on right).</td>
+      <td>Touchscreen hotel/residential vestibule kiosks and visitor check-in PCs.</td>
+    </tr>
+    <tr>
+      <td><code>mode="intercom"</code> + <code>layout="handset"</code></td>
+      <td>Vertical <code>385px</code> handset column stacking a compact scrollable directory above the keypad and Push-to-Talk bar.</td>
+      <td>Retail floor PA handsets, warehouse zone pagers, wall-mounted smart-home panels.</td>
+    </tr>
+    <tr>
+      <td><code>mode="intercom"</code> + <code>layout="compact"</code></td>
+      <td>Low-profile <code>385px</code> vertical softphone widget.</td>
+      <td>Electron system-tray popovers, CRM agent sidebars, bedside hospitality tablets.</td>
+    </tr>
+    <tr>
+      <td><code>mode="dialpad"</code></td>
+      <td>Standalone digital screen + 4x3 DTMF keypad + Call/Backspace dock (hides directory, alerts, and pager).</td>
+      <td>PBX extension dialers, PIN/access keypads, IVR dual-tone testers.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+### Exported Component, Hook & Utility Inventory
+
+<table>
+  <thead>
+    <tr>
+      <th>Export / Alias</th>
+      <th>Role</th>
+      <th>Key Capabilities</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>Intercom</code> / <code>Intercom.Root</code></td>
+      <td>Master orchestrator &amp; context provider</td>
+      <td>Coordinates dial state, keyboard shortcuts, DTMF audio, provider dispatch, persistence adapters, and 4 design variants (<code>material</code>, <code>outline</code>, <code>neumorphic</code>, <code>skeuomorphic</code>) + <code>trueGlass</code></td>
+    </tr>
+    <tr>
+      <td><code>IntercomHeader</code> (<code>Intercom.Header</code>)</td>
+      <td>Station identity &amp; tab bar</td>
+      <td>Displays <code>logo</code> (or glowing presence dot), <code>stationTitle</code>, <code>stationSubtitle</code>, <code>Directory</code> / <code>Alerts</code> badge pills, and <code>QR</code> trigger</td>
+    </tr>
+    <tr>
+      <td><code>IntercomContacts</code> (<code>Intercom.Contacts</code>)</td>
+      <td>T9 &amp; text searchable directory</td>
+      <td>Filters residents/zones by name, unit, phone digits, or T9 keypad spelling (e.g., <code>227</code> &rarr; <code>Carolyn</code>) with live digit highlighting</td>
+    </tr>
+    <tr>
+      <td><code>IntercomNotifications</code> (<code>Intercom.Notifications</code>)</td>
+      <td>Alerts &amp; playable voicemail inbox</td>
+      <td>Renders unread indicators, 1-tap callbacks (<code>✆</code>), and HTML5 <code>&lt;audio&gt;</code> players for voice pages</td>
+    </tr>
+    <tr>
+      <td><code>IntercomDialPad</code> (<code>Intercom.DialPad</code>)</td>
+      <td>Screen, 4x3 DTMF matrix &amp; dock</td>
+      <td>Supports click and physical keyboard input, hold-Backspace-to-clear (<code>650ms</code>), Door Unlock (<code>🔑</code>), and <code>IntercomPager</code></td>
+    </tr>
+    <tr>
+      <td><code>IntercomPager</code> (<code>Intercom.Pager</code>)</td>
+      <td>Push-to-Talk &amp; file broadcast bar</td>
+      <td>Captures live microphone clips via <code>MediaRecorder</code> or uploads pre-recorded audio files (<code>audio/*</code>)</td>
+    </tr>
+    <tr>
+      <td><code>IntercomActiveCall</code> (<code>Intercom.ActiveCall</code>)</td>
+      <td>Voice &amp; video call overlay</td>
+      <td>Displays elapsed call timer, live camera video/image (or custom <code>videoSlot</code>), Mute, Speaker, Video toggle, Door Release, and Hangup</td>
+    </tr>
+    <tr>
+      <td><code>IntercomQRCode</code> (<code>Intercom.QRCode</code>)</td>
+      <td>Scannable contact / station QR modal</td>
+      <td>Encodes vCard, Phone, Email, Instagram, Facebook, LinkedIn, or custom payloads into crisp SVG QR modules</td>
+    </tr>
+    <tr>
+      <td><code>useIntercomContext</code></td>
+      <td>Composite state &amp; telephony hook</td>
+      <td>Exposes live call status, dial buffer, unread counts, and action methods to custom children inside <code>&lt;Intercom.Root&gt;</code></td>
+    </tr>
+    <tr>
+      <td><code>createBrowserStorageIntercomAdapter</code> / <code>createIndexedDBIntercomAdapter</code> / <code>createSQLiteBridgeIntercomAdapter</code></td>
+      <td>Persistence adapters</td>
+      <td>Ready-made storage bridges plus <code>INTERCOM_SQLITE_SCHEMA_SQL</code> DDL for persisting alerts and call audit logs</td>
+    </tr>
+    <tr>
+      <td><code>playDtmfTone</code> / <code>DTMF_FREQUENCIES</code> / <code>filterContactsByQuery</code></td>
+      <td>Standalone telephony helpers</td>
+      <td>ITU-T Q.23 dual-oscillator synthesizer and T9 contact matcher usable anywhere in your app</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 2. Interactive Playground
+
+Test `mode`, `layout`, `design`, `trueGlass`, DTMF volume, T9 directory filtering, camera feeds, alerts, and QR codes directly in the Controls table below:
+
+<Canvas of={IntercomStories.Playground} />
+<Controls of={IntercomStories.Playground} />
+
+---
+
+## 3. The `contactsBook` Directory Contract & Schema Reference
+
+The `contactsBook` prop accepts either a flat **`IntercomContact[]`** array or a structured **`IntercomContactsBookSchema`** root object (`{ title, defaultPrefix, contacts }`). Only **`id`**, **`name`**, and **`phone`** are required on each entry—all hospitality badges, SIP URIs, ButterflyMX panel mappings, camera streams, presence indicators, and QR social handles degrade cleanly when omitted.
+
+### 3.1 `IntercomContactsBookSchema` Root Wrapper Properties
+
+<table>
+  <thead>
+    <tr>
+      <th>Property</th>
+      <th>Type</th>
+      <th>Required?</th>
+      <th>Default</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>title</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>Human-readable directory heading (e.g., <code>'The Vanguard Resident Directory'</code> or <code>'Hotel Guest Services'</code>).</td>
+    </tr>
+    <tr>
+      <td><code>defaultPrefix</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>Country or PBX trunk prefix metadata associated with short dial codes (e.g., <code>'+1'</code>).</td>
+    </tr>
+    <tr>
+      <td><code>contacts</code></td>
+      <td><code>IntercomContact[]</code></td>
+      <td><strong>Yes</strong></td>
+      <td><code>[]</code></td>
+      <td>Ordered collection of resident, concierge desk, office extension, or zone entries populating <code>Intercom.Contacts</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+### 3.2 `IntercomContact` Item Properties (All 16 Fields)
+
+<table>
+  <thead>
+    <tr>
+      <th>Property</th>
+      <th>Type</th>
+      <th>Required?</th>
+      <th>Default</th>
+      <th>UI &amp; Provider Integration Behavior</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>id</code></td>
+      <td><code>string</code></td>
+      <td><strong>Yes</strong></td>
+      <td>—</td>
+      <td>Unique directory record or unit ID (forwarded as <code>contactId</code> in provider webhook payloads).</td>
+    </tr>
+    <tr>
+      <td><code>name</code></td>
+      <td><code>string</code></td>
+      <td><strong>Yes</strong></td>
+      <td>—</td>
+      <td>Display name rendered in the directory, active call screen, and vCard QR. Indexed for text and T9 keypad search (e.g., typing <code>227</code> matches <code>"Carolyn"</code>).</td>
+    </tr>
+    <tr>
+      <td><code>phone</code></td>
+      <td><code>string</code></td>
+      <td><strong>Yes</strong></td>
+      <td>—</td>
+      <td>Primary E.164 phone number, PBX extension, or unit code (e.g., <code>'+1 604-555-0144'</code> or <code>'100'</code>). Highlights matching digits live as the user types or dials.</td>
+    </tr>
+    <tr>
+      <td><code>avatarUrl</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>Circular headshot URL displayed in the directory row and active call screen (falls back to 2-letter monogram initials when omitted).</td>
+    </tr>
+    <tr>
+      <td><code>unit</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>Apartment unit, hotel suite, or zone pill badge (e.g., <code>'PH 4B'</code>, <code>'Lobby'</code>). Searchable and forwarded in ButterflyMX/SIP call and door-release payloads.</td>
+    </tr>
+    <tr>
+      <td><code>role</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>Secondary subtitle prefix displayed beside the phone number (e.g., <code>'Resident'</code>, <code>'24/7 Concierge'</code>) and indexed by directory search.</td>
+    </tr>
+    <tr>
+      <td><code>sipUri</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>SIP or WebRTC target URI (e.g., <code>'sip:100@pbx.vanguard.local'</code>). Dialed instead of <code>phone</code> when <code>providerConfig.type === 'sip-webrtc'</code> or webhook calls are dispatched.</td>
+    </tr>
+    <tr>
+      <td><code>email</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>Used as the priority recipient when dispatching <code>email-pager</code> / <code>http-pager</code> clips to this unit, and unlocks <code>Email</code> + <code>vCard</code> QR targets.</td>
+    </tr>
+    <tr>
+      <td><code>instagram</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>Instagram <code>@handle</code> or URL—adds an interactive <code>Instagram</code> QR tab when clicking <code>⊞</code> on this contact.</td>
+    </tr>
+    <tr>
+      <td><code>facebook</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>Facebook profile/page slug or URL—adds a <code>Facebook</code> QR tab when clicking <code>⊞</code> on this contact.</td>
+    </tr>
+    <tr>
+      <td><code>linkedin</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>LinkedIn profile handle or URL—adds a <code>LinkedIn</code> QR tab when clicking <code>⊞</code> on this contact.</td>
+    </tr>
+    <tr>
+      <td><code>presence</code></td>
+      <td><code>'online' | 'busy' | 'away' | 'offline'</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>Renders a status indicator dot on the bottom-right rim of the contact avatar (emerald, crimson, amber, or slate).</td>
+    </tr>
+    <tr>
+      <td><code>canUnlockDoor</code></td>
+      <td><code>boolean</code></td>
+      <td>Optional</td>
+      <td><code>false</code></td>
+      <td>Authorization flag inspected inside <code>onDoorUnlock(contact, dialInput)</code> to govern whether this station/contact permits relay release.</td>
+    </tr>
+    <tr>
+      <td><code>panelId</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>Hardware panel or relay identifier (e.g., <code>'bmx-lobby-north'</code>) forwarded to ButterflyMX / access-control call and <code>door_release</code> webhooks.</td>
+    </tr>
+    <tr>
+      <td><code>videoFeedUrl</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td><code>undefined</code></td>
+      <td>Contact-specific camera feed URL (<code>.mp4</code>, <code>.webm</code>, <code>.m3u8</code>, or MJPEG/image snapshot) that overrides the global <code>liveVideoUrl</code> during calls with this station.</td>
+    </tr>
+    <tr>
+      <td><code>favorite</code></td>
+      <td><code>boolean</code></td>
+      <td>Optional</td>
+      <td><code>false</code></td>
+      <td>Marks pinned speed-dial entries and persists inside <code>IntercomPersistedState.contacts</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+### 3.3 Complete Valid `contactsBook` Example (TypeScript / JSON)
+
+~~~tsx
+import React from 'react';
+import { Intercom, type IntercomContactsBookSchema } from '@emeraldemperaur/mito-ui';
+
+export const VANGUARD_CONTACTS_BOOK: IntercomContactsBookSchema = {
+  title: 'The Vanguard Residences & Retail Plaza',
+  defaultPrefix: '+1',
+  contacts: [
+    {
+      id: 'res-ph4b',
+      name: 'Carolyn Statingham',
+      phone: '+1 604-555-0144',
+      avatarUrl: 'https://images.unsplash.com/photo-1553514029-1318c9127859?w=240&q=80',
+      unit: 'PH 4B',
+      role: 'Penthouse Resident',
+      sipUri: 'sip:ph4b@pbx.vanguardliving.ca',
+      email: 'carolyn@vanguardliving.ca',
+      instagram: '@carolyn.statingham',
+      facebook: 'https://facebook.com/carolyn.statingham',
+      linkedin: 'https://linkedin.com/in/carolynstatingham',
+      presence: 'online',
+      canUnlockDoor: true,
+      panelId: 'bmx-vestibule-north',
+      videoFeedUrl: 'https://cams.vanguardliving.ca/streams/vestibule-north.mp4',
+      favorite: true,
+    },
+    {
+      id: 'desk-concierge',
+      name: 'Concierge & Valet Desk',
+      phone: '100',
+      unit: 'Lobby',
+      role: '24/7 Guest Services',
+      sipUri: 'sip:100@pbx.vanguardliving.ca',
+      email: 'concierge@vanguardliving.ca',
+      instagram: '@vanguardresidences',
+      linkedin: 'https://linkedin.com/company/vanguardresidences',
+      presence: 'online',
+      canUnlockDoor: true,
+      panelId: 'bmx-valet-b2',
+      videoFeedUrl: 'https://cams.vanguardliving.ca/streams/valet-b2.mjpeg',
+      favorite: true,
+    },
+  ],
+};
+
+export const DirectoryConfiguredIntercom = () => (
+  <Intercom
+    mode="intercom"
+    layout="console"
+    design="skeuomorphic"
+    trueGlass
+    darkMode
+    stationTitle="The Vanguard Residences"
+    stationSubtitle="North Lobby Console"
+    contactsBook={VANGUARD_CONTACTS_BOOK}
+    qrCode={{ enabled: true, target: 'vcard', allowTargetSwitch: true }}
+  />
+);
+~~~
+
+---
+
+### 3.4 Formal JSON Schema (`contactsBook.schema.json`)
+
+~~~json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mito-ui.dev/schemas/intercom-contacts-book.schema.json",
+  "title": "IntercomContactsBookProp",
+  "description": "Validates either a flat IntercomContact[] array or an IntercomContactsBookSchema object.",
+  "oneOf": [
+    {
+      "type": "array",
+      "items": { "$ref": "#/$defs/IntercomContact" }
+    },
+    {
+      "$ref": "#/$defs/IntercomContactsBookSchema"
+    }
+  ],
+  "$defs": {
+    "IntercomContactsBookSchema": {
+      "type": "object",
+      "required": ["contacts"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "defaultPrefix": { "type": "string" },
+        "contacts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/IntercomContact" }
+        }
+      }
+    },
+    "IntercomContact": {
+      "type": "object",
+      "required": ["id", "name", "phone"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "phone": { "type": "string", "minLength": 1 },
+        "avatarUrl": { "type": "string", "format": "uri-reference" },
+        "unit": { "type": "string" },
+        "role": { "type": "string" },
+        "sipUri": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "instagram": { "type": "string" },
+        "facebook": { "type": "string" },
+        "linkedin": { "type": "string" },
+        "presence": {
+          "type": "string",
+          "enum": ["online", "busy", "away", "offline"]
+        },
+        "canUnlockDoor": { "type": "boolean", "default": false },
+        "panelId": { "type": "string" },
+        "videoFeedUrl": { "type": "string", "format": "uri-reference" },
+        "favorite": { "type": "boolean", "default": false }
+      }
+    }
+  }
+}
+~~~
+
+---
+
+## 4. Telephony, Smart-Access & Audio Pager Integrations (`providerConfig`)
+
+`Intercom` decouples its UI from vendor SDKs through `providerConfig` (`IntercomProviderConfig`), supporting **REST webhook proxying** (`endpoint` / `doorUnlockEndpoint`), **in-browser WebRTC SDK bridges** (`sdkClient`), and **multipart/JSON audio paging**.
+
+### 4.1 ButterflyMX & Smart-Building Access Panels (`type: 'butterflymx'`)
+
+In residential or commercial lobbies, pair `providerConfig.type = 'butterflymx'` with `endpoint` and `doorUnlockEndpoint` routes on your server (keeping OAuth client secrets server-side). When an operator or concierge clicks `🔑`, `Intercom` POSTs a `door_release` payload containing `panelId`, `unit`, and `pinCode`:
+
+~~~tsx
+import React from 'react';
+import { Intercom } from '@emeraldemperaur/mito-ui';
+
+export const ButterflyMXLobbyPanel = () => (
+  <Intercom
+    mode="intercom"
+    layout="console"
+    design="skeuomorphic"
+    trueGlass
+    darkMode
+    stationTitle="The Vanguard Residences"
+    stationSubtitle="Main Lobby • ButterflyMX Panel"
+    persistKey="vanguard_lobby_01"
+    providerConfig={{
+      type: 'butterflymx',
+      endpoint: '/api/butterflymx/call',
+      doorUnlockEndpoint: '/api/butterflymx/door-release',
+      headers: { 'X-Station-Id': 'lobby-north-01' },
+    }}
+    contactsBook={[
+      {
+        id: 'res-4b',
+        name: 'Carolyn Statingham',
+        unit: 'PH 4B',
+        role: 'Resident',
+        phone: '+1 604-555-0144',
+        panelId: 'bmx-panel-north',
+        canUnlockDoor: true,
+        presence: 'online',
+        videoFeedUrl: 'https://cams.building.internal/vestibule-01.mjpeg',
+      },
+    ]}
+    onDoorUnlock={async (contact, pinCode) => {
+      if (contact && !contact.canUnlockDoor && !pinCode) return false;
+      return true;
+    }}
+  />
+);
+~~~
+
+<Canvas of={IntercomStories.SkeuomorphicButterflyMXLobbyConsole} />
+
+---
+
+### 4.2 Twilio Voice JS SDK (`@twilio/voice-sdk`) & SIP.js WebRTC (`sdkClient`)
+
+When using live browser-to-PSTN or browser-to-PBX audio via `@twilio/voice-sdk` or `sip.js`, pass an `sdkClient` adapter inside `providerConfig`. `Intercom` routes outbound calls, hangup events, and in-call DTMF digits through your initialized WebRTC client:
+
+~~~tsx
+import React, { useMemo } from 'react';
+import { Intercom, type IntercomProviderConfig } from '@emeraldemperaur/mito-ui';
+
+export const TwilioVoiceDeskConsole = ({ twilioDevice }: { twilioDevice: any }) => {
+  const providerConfig = useMemo<IntercomProviderConfig>(
+    () => ({
+      type: 'twilio',
+      sdkClient: {
+        connect: async (target, params) => {
+          await twilioDevice.connect({
+            params: {
+              To: target,
+              Unit: params?.Unit ?? '',
+            },
+          });
+        },
+        disconnectAll: () => {
+          twilioDevice.disconnectAll();
+        },
+        sendDigits: (digits) => {
+          twilioDevice.activeCall?.sendDigits(digits);
+        },
+      },
+    }),
+    [twilioDevice]
+  );
+
+  return (
+    <Intercom
+      mode="intercom"
+      layout="compact"
+      design="material"
+      darkMode={false}
+      accentColor="#e11d48"
+      stationTitle="VIP Concierge Desk"
+      enableDoorUnlock={false}
+      enableAudioPager={false}
+      providerConfig={providerConfig}
+    />
+  );
+};
+~~~
+
+> **SIP URI Priority (`type: 'sip-webrtc'`):** When `providerConfig.type` is `'sip-webrtc'` and a directory contact includes a `sipUri` (for example, `'sip:100@pbx.building.local'`), `dispatchProviderCall` dials `contact.sipUri` instead of `contact.phone`.
+
+---
+
+### 4.3 LiveKit / WebRTC Custom Video Feeds (`videoSlot` vs. `liveVideoUrl`)
+
+`Intercom.ActiveCall` supports two ways to render live video during a call:
+1. **Declarative URL (`liveVideoUrl` or `contact.videoFeedUrl`):** `.mp4`, `.webm`, and `.m3u8` URLs mount an auto-playing `<video>` tag; MJPEG or snapshot URLs mount an `<img>` stream.
+2. **Custom SDK Track (`videoSlot`):** Pass any React element—such as a `<VideoTrack />` from `@livekit/components-react` or a custom `<canvas>` overlay—via `videoSlot`:
+
+~~~tsx
+import React from 'react';
+import { Intercom } from '@emeraldemperaur/mito-ui';
+
+export const LiveKitVideoIntercom = ({ remoteVideoTrack }: { remoteVideoTrack: React.ReactNode }) => (
+  <Intercom
+    layout="kiosk"
+    design="outline"
+    darkMode
+    stationTitle="North Gate Video Station"
+    providerConfig={{ type: 'livekit', endpoint: '/api/livekit/dispatch-room' }}
+    videoSlot={remoteVideoTrack}
+  />
+);
+~~~
+
+---
+
+### 4.4 Audio & Email Pager Architecture (`email-pager` & `http-pager` — With or Without SMTP)
+
+When `enableAudioPager={true}`, `Intercom.Pager` renders two broadcast inputs at the bottom of the dialpad:
+- **`🎙 Voice Page (PTT)`:** Captures live microphone audio into a `Blob` (`audio/webm` in Chromium/Electron/Firefox, `audio/mp4` in Safari) via `MediaRecorder` (generally requires HTTPS, `http://localhost`, or Electron).
+- **`↑ Audio File`:** Lets operators select a pre-recorded `.mp3`, `.wav`, `.m4a`, or `.ogg` announcement file.
+
+**Does `email-pager` require an SMTP sender email?** **No.** `Intercom` does not ask for SMTP credentials in the browser, and you can deploy audio paging across **four progressive architectures**—none of which require managing an SMTP server:
+
+<table>
+  <thead>
+    <tr>
+      <th>Architecture Pattern</th>
+      <th><code>providerConfig</code> Setup</th>
+      <th>Needs SMTP Sender Email?</th>
+      <th>How the Audio Clip Is Delivered</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Transactional Email API Relay</strong> <em>(Recommended for Email)</em></td>
+      <td><code>type: 'email-pager'</code> + <code>endpoint: '/api/pager'</code></td>
+      <td><strong>No SMTP server</strong> (uses HTTP API key; Resend provides a sandbox <code>onboarding@resend.dev</code> sender for dev/testing)</td>
+      <td><code>Intercom</code> POSTs Base64 JSON to your route; your route forwards the audio attachment via Resend, Postmark, or SendGrid HTTP APIs.</td>
+    </tr>
+    <tr>
+      <td><strong>2. Chat / Ops Channel Webhook</strong> <em>(Zero Email Infrastructure)</em></td>
+      <td><code>type: 'http-pager'</code> <em>or</em> <code>'email-pager'</code> + <code>endpoint: '/api/pager-webhook'</code></td>
+      <td><strong>No sender or recipient email needed</strong></td>
+      <td>Your serverless route forwards the uploaded audio clip directly into a <strong>Slack</strong>, <strong>Discord</strong>, <strong>Microsoft Teams</strong>, or <strong>Telegram</strong> operations channel.</td>
+    </tr>
+    <tr>
+      <td><strong>3. Direct PA Hardware / Storage Upload</strong></td>
+      <td><code>type: 'http-pager'</code> + <code>endpoint: '/api/pa/broadcast'</code></td>
+      <td><strong>No email needed</strong></td>
+      <td><code>Intercom</code> POSTs <code>multipart/form-data</code> (<code>audio</code> binary file + <code>target</code> zone) to an IP speaker gateway (Axis/Barix/Asterisk) or S3/Supabase bucket.</td>
+    </tr>
+    <tr>
+      <td><strong>4. Zero-Backend Client <code>mailto:</code> Fallback</strong></td>
+      <td><code>type: 'email-pager'</code> + <code>pagerRecipientEmail</code> (omit <code>endpoint</code>)</td>
+      <td><strong>No server or SMTP config</strong> (uses the operator's local mail app)</td>
+      <td><code>dispatchAudioPage</code> automatically downloads the recorded <code>.webm</code> clip locally and opens a pre-addressed <code>mailto:</code> draft so the operator can drag-and-drop the clip.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+#### Recipient & Target Resolution Order
+
+1. **Zone / Extension Target (`payload.target`):** Uses the current dial-screen string (`dialInput.trim()`), or defaults to `'ALL_ZONES'` when the dial screen is empty.
+2. **Matched Contact Email (`contact.email`):** If `payload.target` matches a directory entry's `unit` (e.g., `'FL-04'`) or `phone` (e.g., `'410'`), `Intercom` routes the page to that contact's `email` first.
+3. **Fallback Station Recipient (`providerConfig.pagerRecipientEmail`):** If no specific contact is dialed (or the matched contact has no `email`), `Intercom` falls back to `providerConfig.pagerRecipientEmail`.
+
+---
+
+#### Recipe A: SMTP-Free Email Pager via Next.js App Router + Resend HTTP API (`type: 'email-pager'`)
+
+~~~tsx
+// 1. Frontend Component (e.g., app/concierge/page.tsx)
+import React from 'react';
+import { Intercom } from '@emeraldemperaur/mito-ui';
+
+export const HospitalityEmailPager = () => (
+  <Intercom
+    mode="intercom"
+    layout="compact"
+    design="skeuomorphic"
+    darkMode
+    darkBackgroundColor="#171b24"
+    darkAccentColor="#f59e0b"
+    stationTitle="Hospitality Night Pager"
+    stationSubtitle="Instant Audio Dispatch"
+    enableAudioPager
+    contactsBook={[
+      {
+        id: 'hk-1',
+        name: 'Housekeeping Lead',
+        unit: 'FL-04',
+        phone: '410',
+        email: 'housekeeping@hotel.example',
+        presence: 'online',
+      },
+    ]}
+    providerConfig={{
+      type: 'email-pager',
+      endpoint: '/api/intercom/email-page',
+      pagerRecipientEmail: 'ops-dispatch@hotel.example',
+      pagerSubject: 'Urgent Floor Audio Dispatch',
+    }}
+  />
+);
+~~~
+
+~~~ts
+// 2. Backend Route (e.g., app/api/intercom/email-page/route.ts) — Zero SMTP Config!
+import { NextResponse } from 'next/server';
+
+interface EmailPagerRequestBody {
+  to: string;
+  subject: string;
+  note: string;
+  filename: string;
+  mimeType: string;
+  audioBase64: string;
+  timestamp: string;
+}
+
+export async function POST(req: Request) {
+  const body = (await req.json()) as EmailPagerRequestBody;
+
+  const resendRes = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: process.env.PAGER_FROM_ADDRESS || 'Intercom Pager <onboarding@resend.dev>',
+      to: [body.to],
+      subject: body.subject,
+      text: `${body.note}\nRecorded at: ${body.timestamp}`,
+      attachments: [
+        {
+          filename: body.filename,
+          content: body.audioBase64,
+        },
+      ],
+    }),
+  });
+
+  if (!resendRes.ok) {
+    return NextResponse.json({ error: 'Audio email relay failed' }, { status: 502 });
+  }
+
+  return NextResponse.json({ ok: true });
+}
+~~~
+
+---
+
+#### Recipe B: Zero-Email Audio Paging to Discord / Slack Channels (`type: 'http-pager'`)
+
+~~~ts
+// app/api/pa-system/discord-relay/route.ts
+import { NextResponse } from 'next/server';
+
+export async function POST(req: Request) {
+  const incoming = await req.formData();
+  const target = String(incoming.get('target') || 'ALL_ZONES');
+  const audioFile = incoming.get('audio') as File | null;
+
+  if (!audioFile) {
+    return NextResponse.json({ error: 'Missing audio clip' }, { status: 400 });
+  }
+
+  const outbound = new FormData();
+  outbound.append(
+    'payload_json',
+    JSON.stringify({ content: `📢 **Intercom Audio Page** → Zone: \`${target}\`` })
+  );
+  outbound.append('files[0]', audioFile, audioFile.name);
+
+  const webhookRes = await fetch(process.env.DISCORD_PA_WEBHOOK_URL!, {
+    method: 'POST',
+    body: outbound,
+  });
+
+  return NextResponse.json({ ok: webhookRes.ok }, { status: webhookRes.ok ? 200 : 502 });
+}
+~~~
+
+---
+
+#### Recipe C: Pure Client-Only `mailto:` Mode (Built-In Auto-Download + Draft Window)
+
+When `endpoint` is omitted under `type: 'email-pager'`, `dispatchAudioPage` automatically saves the recorded `.webm` clip to the user's Downloads folder and opens a pre-addressed `mailto:` window:
+
+~~~tsx
+import React from 'react';
+import { Intercom } from '@emeraldemperaur/mito-ui';
+
+export const StaticClientOnlyEmailPager = () => (
+  <Intercom
+    layout="compact"
+    design="material"
+    darkMode={false}
+    stationTitle="Front Desk Pager"
+    enableAudioPager
+    providerConfig={{
+      type: 'email-pager',
+      pagerRecipientEmail: 'facilities@building.example',
+      pagerSubject: 'Front Desk Voice Note',
+    }}
+  />
+);
+~~~
+
+<Canvas of={IntercomStories.CompactSoftphoneAndEmailPager} />
+
+---
+
+## 5. Persistence Adapters (`localStorage`, `IndexedDB` & `SQLite`)
+
+`Intercom` can persist read/unread notifications, call audit history (`IntercomCallLogEntry[]`), and the last dialed extension across reloads or across native/edge databases:
+
+<table>
+  <thead>
+    <tr>
+      <th>Persistence Option</th>
+      <th>Setup</th>
+      <th>Best Suited For</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Zero-Config Browser Storage</strong></td>
+      <td>Pass <code>persistKey="lobby_intercom_01"</code></td>
+      <td>Standard web dashboards storing state in <code>window.localStorage</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Session Storage</strong></td>
+      <td><code>createBrowserStorageIntercomAdapter('key', 'session')</code></td>
+      <td>Shared kiosk browsers that reset state when the tab closes.</td>
+    </tr>
+    <tr>
+      <td><strong>Asynchronous IndexedDB</strong></td>
+      <td><code>createIndexedDBIntercomAdapter('MitoIntercomDB')</code></td>
+      <td>Large directories and call logs without blocking the main thread.</td>
+    </tr>
+    <tr>
+      <td><strong>SQLite / libSQL / D1 Bridge</strong></td>
+      <td><code>createSQLiteBridgeIntercomAdapter(driver, 'namespace')</code></td>
+      <td>Electron (<code>better-sqlite3</code>), Turso (<code>@libsql/client</code>), Cloudflare D1, Expo/Capacitor SQLite, or WASM <code>sql.js</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+### Wiring `createSQLiteBridgeIntercomAdapter` (Turso / libSQL Cloud Example)
+
+~~~tsx
+import React, { useMemo } from 'react';
+import {
+  Intercom,
+  createSQLiteBridgeIntercomAdapter,
+  type SQLiteQueryDriver,
+} from '@emeraldemperaur/mito-ui';
+
+const createLibSqlDriver = (client: {
+  execute: (stmt: { sql: string; args: any[] }) => Promise<{ rows: any[] }>;
+}): SQLiteQueryDriver => ({
+  async execute(sql, params = []) {
+    const result = await client.execute({ sql, args: params });
+    return result.rows as Array<Record<string, unknown>>;
+  },
+});
+
+export const AuditedStoreIntercom = ({ libsqlClient }: { libsqlClient: any }) => {
+  const persistenceAdapter = useMemo(
+    () => createSQLiteBridgeIntercomAdapter(createLibSqlDriver(libsqlClient), 'store_pa_01'),
+    [libsqlClient]
+  );
+
+  return (
+    <Intercom
+      layout="handset"
+      design="material"
+      persistenceAdapter={persistenceAdapter}
+      providerConfig={{
+        type: 'http-pager',
+        endpoint: '/api/pa-system/broadcast',
+        pagerRecipientEmail: 'store-floor@retail.local',
+      }}
+      stationTitle="Smart Store PA & VoIP"
+      enableAudioPager
+    />
+  );
+};
+~~~
+
+<Canvas of={IntercomStories.MaterialHandsetSQLiteAudioPager} />
+
+---
+
+## 6. Electron Desktop Application Integration Guide (Step-by-Step)
+
+When building a desktop concierge console, lobby touchscreen kiosk, or security dispatch app in **Electron** (with Vite, `electron-vite`, or Electron Forge), **React runs inside the sandboxed Renderer process** while **native SQLite (`better-sqlite3`), serial/USB door relays, and file-system writes run inside the Node.js Main process**.
+
+Never enable `nodeIntegration: true` in the Renderer. Instead, connect `Intercom` across Electron's standard 3-file boundary:
+
+~~~text
+┌────────────────────────────────────┐        ipcRenderer.invoke()        ┌─────────────────────────────────────────┐
+│  Renderer Process (React UI)       │ ─────────────────────────────────► │  Main Process (Node.js)                 │
+│  <Intercom />                      │                                    │  • better-sqlite3 (userData/intercom.db)│
+│  • createSQLiteBridgeIntercomAdapter ◄───────────────────────────────── │  • Serial/GPIO Door Relay               │
+│  • Web Audio DTMF & MediaRecorder  │        contextBridge (preload.ts)  │  • OS Mic/Camera Permission Handler     │
+└────────────────────────────────────┘                                    └─────────────────────────────────────────┘
+~~~
+
+---
+
+### Step 1: Install `better-sqlite3` & Rebuild for Electron's Node ABI
+
+Install `better-sqlite3` and `@electron/rebuild` so the native C++ SQLite binary matches your installed Electron version rather than your system Node.js version:
+
+~~~bash
+npm install better-sqlite3
+npm install -D @types/better-sqlite3 @electron/rebuild
+
+# Rebuild native modules against Electron's ABI (add this to package.json "postinstall" if desired):
+npx electron-rebuild -f -w better-sqlite3
+~~~
+
+---
+
+### Step 2: Configure the Electron Main Process (`electron/main.ts`)
+
+This main-process setup handles **four essential desktop tasks** in one place:
+1. Opens an on-disk SQLite database inside `app.getPath('userData')` and exposes a parameterized `intercom:sql-exec` IPC handler (`SELECT` uses `.all()`, mutations use `.run()`).
+2. Auto-approves `media` permissions (`microphone` for Push-to-Talk & VoIP, `camera` for video calls) and prompts macOS TCC (`systemPreferences.askForMediaAccess`) if needed.
+3. Exposes an `intercom:unlock-door` IPC handler where you can trigger local RS-232/USB relays or authenticated ButterflyMX APIs without exposing secrets in the Renderer.
+4. Saves Push-to-Talk `.webm` audio recordings to disk (or local PA directories) via `intercom:save-audio-page`, plus registers a global shortcut (`CommandOrControl+Shift+I`) to summon or dial from the console.
+
+~~~ts
+// electron/main.ts
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  session,
+  systemPreferences,
+  globalShortcut,
+} from 'electron';
+import path from 'node:path';
+import fs from 'node:fs/promises';
+import Database from 'better-sqlite3';
+
+let mainWindow: BrowserWindow | null = null;
+let db: Database.Database | null = null;
+
+function initIntercomDatabase(): Database.Database {
+  if (db) return db;
+  const dbPath = path.join(app.getPath('userData'), 'mito-intercom.sqlite');
+  db = new Database(dbPath);
+  // WAL mode significantly improves concurrent read/write responsiveness for call logs
+  db.pragma('journal_mode = WAL');
+  return db;
+}
+
+async function ensureMacMediaPermissions() {
+  if (process.platform === 'darwin') {
+    await systemPreferences.askForMediaAccess('microphone');
+    await systemPreferences.askForMediaAccess('camera');
+  }
+}
+
+function registerIntercomIpcHandlers() {
+  // 1. SQLite query bridge for createSQLiteBridgeIntercomAdapter()
+  ipcMain.handle('intercom:sql-exec', (_event, sql: string, params: unknown[] = []) => {
+    const sqlite = initIntercomDatabase();
+    const stmt = sqlite.prepare(sql);
+    // stmt.reader is true for SELECT / PRAGMA statements that return rows, false for INSERT / UPDATE / DELETE / CREATE
+    if (stmt.reader) {
+      return stmt.all(...params) as Array<Record<string, unknown>>;
+    }
+    stmt.run(...params);
+    return [];
+  });
+
+  // 2. Native Hardware / ButterflyMX Door-Strike Relay
+  ipcMain.handle(
+    'intercom:unlock-door',
+    async (_event, payload: { panelId?: string; unit?: string; pinCode?: string }) => {
+      // Example: Trigger a USB/RS-232 relay or call ButterflyMX with a secret stored only in Main
+      console.log('[Main] Releasing door strike:', payload);
+      return true;
+    }
+  );
+
+  // 3. Save Push-to-Talk or uploaded PA audio clips to a local announcements folder
+  ipcMain.handle(
+    'intercom:save-audio-page',
+    async (_event, payload: { target: string; filename: string; bytes: ArrayBuffer }) => {
+      const pagesDir = path.join(app.getPath('userData'), 'audio-pages');
+      await fs.mkdir(pagesDir, { recursive: true });
+      const safeName = path.basename(payload.filename);
+      const fullPath = path.join(pagesDir, safeName);
+      await fs.writeFile(fullPath, Buffer.from(payload.bytes));
+      return { savedPath: fullPath };
+    }
+  );
+}
+
+app.whenReady().then(async () => {
+  await ensureMacMediaPermissions();
+  registerIntercomIpcHandlers();
+
+  // Grant Web Audio / MediaRecorder / WebRTC permissions to the local app window
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    const allowed = permission === 'media' || permission === 'notifications';
+    callback(allowed);
+  });
+
+  mainWindow = new BrowserWindow({
+    width: 960,
+    height: 700,
+    backgroundColor: '#090d16',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true, // Keep enabled for security
+      nodeIntegration: false, // Keep disabled
+      sandbox: true,
+    },
+  });
+
+  if (process.env.VITE_DEV_SERVER_URL) {
+    await mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
+  } else {
+    await mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+  }
+
+  // Optional global hotkey: focus the intercom window & dial Front Desk ('100')
+  globalShortcut.register('CommandOrControl+Shift+I', () => {
+    if (!mainWindow) return;
+    mainWindow.show();
+    mainWindow.focus();
+    mainWindow.webContents.send('intercom:quick-dial', '100');
+  });
+});
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+  db?.close();
+});
+~~~
+
+> **macOS Packaging Note (`electron-builder`):** When packaging a signed `.app` or `.dmg` for macOS, add `NSMicrophoneUsageDescription` and `NSCameraUsageDescription` inside `build.mac.extendInfo` in `electron-builder.yml` (alongside `com.apple.security.device.audio-input` in your entitlements plist), otherwise macOS blocks `MediaRecorder` Push-to-Talk in production builds.
+
+---
+
+### Step 3: Expose a Typed Preload Bridge (`electron/preload.ts` + `env.d.ts`)
+
+Expose only the narrow `intercomDesktop` methods to `window` via `contextBridge`:
+
+~~~ts
+// electron/preload.ts
+import { contextBridge, ipcRenderer } from 'electron';
+
+const intercomDesktop = {
+  executeSql: (sql: string, params?: unknown[]): Promise<Array<Record<string, unknown>>> =>
+    ipcRenderer.invoke('intercom:sql-exec', sql, params),
+
+  unlockDoorRelay: (payload: {
+    panelId?: string;
+    unit?: string;
+    pinCode?: string;
+  }): Promise<boolean> => ipcRenderer.invoke('intercom:unlock-door', payload),
+
+  saveAudioPage: (payload: {
+    target: string;
+    filename: string;
+    bytes: ArrayBuffer;
+  }): Promise<{ savedPath: string }> => ipcRenderer.invoke('intercom:save-audio-page', payload),
+
+  onQuickDial: (listener: (extension: string) => void): (() => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, ext: string) => listener(ext);
+    ipcRenderer.on('intercom:quick-dial', handler);
+    return () => ipcRenderer.removeListener('intercom:quick-dial', handler);
+  },
+};
+
+contextBridge.exposeInMainWorld('intercomDesktop', intercomDesktop);
+~~~
+
+Add the matching ambient TypeScript declaration in your Renderer `src/electron.d.ts` so `window.intercomDesktop` is strictly typed everywhere in React:
+
+~~~ts
+// src/electron.d.ts
+export interface IntercomDesktopBridge {
+  executeSql: (sql: string, params?: unknown[]) => Promise<Array<Record<string, unknown>>>;
+  unlockDoorRelay: (payload: {
+    panelId?: string;
+    unit?: string;
+    pinCode?: string;
+  }) => Promise<boolean>;
+  saveAudioPage: (payload: {
+    target: string;
+    filename: string;
+    bytes: ArrayBuffer;
+  }) => Promise<{ savedPath: string }>;
+  onQuickDial: (listener: (extension: string) => void) => () => void;
+}
+
+declare global {
+  interface Window {
+    intercomDesktop?: IntercomDesktopBridge;
+  }
+}
+~~~
+
+---
+
+### Step 4: Mount `<Intercom />` in the React Renderer (`src/App.tsx`)
+
+Now connect `window.intercomDesktop` to `createSQLiteBridgeIntercomAdapter`, `onDoorUnlock`, `onSendAudioPage`, and `IntercomHandle`. Notice how `typeof window.intercomDesktop` is checked first so the exact same React component also runs cleanly in a regular browser tab (`npm run dev`) using `createBrowserStorageIntercomAdapter` as a fallback:
+
+~~~tsx
+// src/App.tsx
+import React, { useEffect, useMemo, useRef } from 'react';
+import {
+  Intercom,
+  createSQLiteBridgeIntercomAdapter,
+  createBrowserStorageIntercomAdapter,
+  type IntercomHandle,
+  type SQLiteQueryDriver,
+} from '@emeraldemperaur/mito-ui';
+
+export function DesktopDispatchConsole() {
+  const intercomRef = useRef<IntercomHandle>(null);
+
+  // Uses native Electron SQLite when running in Electron, or localStorage in a standard browser
+  const persistenceAdapter = useMemo(() => {
+    if (typeof window !== 'undefined' && window.intercomDesktop) {
+      const ipcSqliteDriver: SQLiteQueryDriver = {
+        execute: (sql, params) => window.intercomDesktop!.executeSql(sql, params),
+      };
+      return createSQLiteBridgeIntercomAdapter(ipcSqliteDriver, 'lobby_desk_01');
+    }
+    return createBrowserStorageIntercomAdapter('lobby_desk_01_web_fallback');
+  }, []);
+
+  // Listen for Main-process global hotkey (Cmd/Ctrl + Shift + I)
+  useEffect(() => {
+    if (!window.intercomDesktop) return;
+    return window.intercomDesktop.onQuickDial((extension) => {
+      void intercomRef.current?.startCall(extension);
+    });
+  }, []);
+
+  return (
+    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#090d16', padding: 24 }}>
+      <Intercom
+        ref={intercomRef}
+        mode="intercom"
+        layout="console"
+        design="skeuomorphic"
+        trueGlass
+        darkMode
+        stationTitle="Vanguard Security Desk"
+        stationSubtitle="Electron Desktop • SQLite WAL"
+        persistenceAdapter={persistenceAdapter}
+        enableAudioPager
+        enableDoorUnlock
+        providerConfig={{ type: 'custom' }}
+        contactsBook={[
+          {
+            id: 'desk-100',
+            name: 'Main Vestibule Panel',
+            unit: 'Lobby',
+            phone: '100',
+            panelId: 'relay-com3-north',
+            canUnlockDoor: true,
+            presence: 'online',
+          },
+          {
+            id: 'res-4b',
+            name: 'Carolyn Statingham',
+            unit: 'PH 4B',
+            phone: '+1 604-555-0144',
+            panelId: 'relay-com3-elevator',
+            canUnlockDoor: true,
+            presence: 'online',
+          },
+        ]}
+        onDoorUnlock={async (contact, pinCode) => {
+          if (!window.intercomDesktop) return true;
+          return window.intercomDesktop.unlockDoorRelay({
+            panelId: contact?.panelId ?? 'relay-com3-north',
+            unit: contact?.unit,
+            pinCode,
+          });
+        }}
+        onSendAudioPage={async ({ target, audioBlob, filename }) => {
+          if (!window.intercomDesktop) return;
+          const bytes = await audioBlob.arrayBuffer();
+          const { savedPath } = await window.intercomDesktop.saveAudioPage({
+            target,
+            filename,
+            bytes,
+          });
+          console.log('Saved PA clip via Electron Main:', savedPath);
+        }}
+      />
+    </main>
+  );
+}
+~~~
+
+---
+
+### Step 5: Electron-Specific Gotchas Checklist
+
+<table>
+  <thead>
+    <tr>
+      <th>Desktop Gotcha</th>
+      <th>Why It Happens in Electron</th>
+      <th>Fix</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong><code>NODE_MODULE_VERSION</code> mismatch error on startup</strong></td>
+      <td><code>better-sqlite3</code> was compiled for your local Node.js version rather than Electron's bundled Node runtime.</td>
+      <td>Run <code>npx electron-rebuild -f -w better-sqlite3</code> (and configure <code>npmRebuild: true</code> in <code>electron-builder</code>).</td>
+    </tr>
+    <tr>
+      <td><strong><code>file://</code> production build blocks external camera feeds or webhooks</strong></td>
+      <td>Strict Content-Security-Policy (<code>CSP</code>) headers block <code>media-src</code>, <code>img-src</code>, or <code>connect-src</code> streams in packaged builds.</td>
+      <td>Include <code>media-src 'self' https: blob: data:;</code> and your PBX/API host in <code>connect-src</code> inside your HTML <code>Content-Security-Policy</code> meta tag.</td>
+    </tr>
+    <tr>
+      <td><strong>Sending raw <code>Blob</code> over <code>ipcRenderer.invoke</code> fails or arrives empty</strong></td>
+      <td>Electron's Structured Clone serializer across IPC does not serialize browser <code>Blob</code> instances reliably across all versions.</td>
+      <td>Convert the audio clip with <code>await audioBlob.arrayBuffer()</code> in the Renderer before passing it to <code>ipcRenderer.invoke</code> (as shown in Step 4).</td>
+    </tr>
+    <tr>
+      <td><strong>Local RTSP IP cameras do not play directly in <code>&lt;video&gt;</code></strong></td>
+      <td>Chromium's <code>&lt;video&gt;</code> element supports WebRTC, HLS/MP4/WebM, and MJPEG (<code>&lt;img&gt;</code>), not raw <code>rtsp://</code> sockets.</td>
+      <td>Transmux local cameras with lightweight <code>mediamtx</code> / <code>go2rtc</code> (or an MJPEG HTTP stream) and pass the local HTTP/WebRTC URL to <code>videoFeedUrl</code> or <code>videoSlot</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 7. Standalone DTMF Dialpad (`mode="dialpad"`) & Keyboard Shortcuts
+
+Set `mode="dialpad"` when you only need a clean numeric/DTMF extension pad without the directory, inbox, or pager bar. When `enableKeyboardInput={true}` (default) and the component has focus:
+
+- **`0–9`, `*`, `#`:** Appends the symbol to the digital readout, plays its ITU-T Q.23 dual-sine tone (`697–941 Hz` low group + `1209–1633 Hz` high group), and forwards the digit to `providerConfig.sdkClient.sendDigits`.
+- **`Backspace` (or clicking `⌫`):** Deletes the last character (holding `⌫` for `650ms` clears the entire readout).
+- **`Enter`:** Places a call to the current readout string when `callStatus === 'idle'`.
+- **`Escape`:** Closes the QR modal if open, or terminates an active call.
+
+<Canvas of={IntercomStories.NeumorphicStandaloneDialpad} />
+
+---
+
+## 8. Scannable QR Code Configuration (`qrCode` & `IntercomQRCodeConfig`)
+
+Enabling `qrCode` adds both a station-level **`QR`** pill in `Intercom.Header` (encoding `qrCode.stationProfile`) and per-contact **`⊞`** icons in `Intercom.Contacts` (encoding that specific resident or desk's contact card).
+
+~~~tsx
+<Intercom
+  stationTitle="The Vanguard Residences"
+  qrCode={{
+    enabled: true,
+    target: 'vcard', // 'vcard' | 'phone' | 'email' | 'instagram' | 'facebook' | 'linkedin' | 'custom'
+    allowTargetSwitch: true,
+    size: 156,
+    stationProfile: {
+      name: 'Vanguard Concierge Desk',
+      company: 'Vanguard Living',
+      phone: '+1 604-555-0100',
+      email: 'concierge@vanguardliving.ca',
+      instagram: '@vanguardresidences',
+      linkedin: 'https://linkedin.com/company/vanguardresidences',
+    },
+  }}
+/>
+~~~
+
+---
+
+## 9. Compound Composition (`<Intercom.Root>`) & `useIntercomContext()`
+
+For bespoke security consoles or multi-pane NOC dashboards, compose `<Intercom.Root>` with `<Intercom.Header />`, `<Intercom.Contacts />`, `<Intercom.Notifications />`, `<Intercom.DialPad />`, `<Intercom.Pager />`, `<Intercom.ActiveCall />`, and `<Intercom.QRCode />`.
+
+### Internal Turnkey Anatomy
+
+~~~tsx
+<Intercom.Root {...props}>
+  <Intercom.Header />
+
+  <div className="mito-ic-body">
+    {mode === 'intercom' && (
+      <div className="mito-ic-left-pane">
+        {activeTab === 'notifications' ? <Intercom.Notifications /> : <Intercom.Contacts />}
+      </div>
+    )}
+
+    {/* Includes digital screen, 4x3 keypad, Door/Call/Backspace row, and <Intercom.Pager /> */}
+    <Intercom.DialPad />
+  </div>
+
+  {/* Full-bleed overlays mounted inside Root */}
+  <Intercom.ActiveCall />
+  <Intercom.QRCode />
+</Intercom.Root>
+~~~
+
+### `useIntercomContext()` Hook Reference
+
+<table>
+  <thead>
+    <tr>
+      <th>Property / Method</th>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>dialInput</code> / <code>setDialInput(val)</code></td>
+      <td><code>string</code> / <code>(val: string) =&gt; void</code></td>
+      <td>Current dial-screen string (clamped to <code>maxDialLength</code>).</td>
+    </tr>
+    <tr>
+      <td><code>searchQuery</code> / <code>setSearchQuery(val)</code></td>
+      <td><code>string</code> / <code>(val: string) =&gt; void</code></td>
+      <td>Active search filter inside <code>Intercom.Contacts</code>.</td>
+    </tr>
+    <tr>
+      <td><code>contacts</code> / <code>filteredContacts</code></td>
+      <td><code>IntercomContact[]</code></td>
+      <td>Full directory list and live T9/text-filtered matches.</td>
+    </tr>
+    <tr>
+      <td><code>notifications</code> / <code>unreadCount</code> / <code>markNotificationRead(id)</code></td>
+      <td>Inbox state &amp; dispatcher</td>
+      <td>Notification list, unread badge count, and read-state updater.</td>
+    </tr>
+    <tr>
+      <td><code>callStatus</code> / <code>callSeconds</code> / <code>activeCallee</code></td>
+      <td>Call session telemetry</td>
+      <td>Lifecycle state (<code>'idle' | 'dialing' | 'ringing' | 'connected' | 'ended'</code>), elapsed seconds, and matched callee metadata.</td>
+    </tr>
+    <tr>
+      <td><code>micMuted</code> / <code>speakerOn</code> / <code>videoEnabled</code> / <code>doorUnlocked</code></td>
+      <td><code>boolean</code> flags (+ setters)</td>
+      <td>In-call hardware toggle states and 2.8s door-unlock relay confirmation flag.</td>
+    </tr>
+    <tr>
+      <td><code>pressKey(key)</code> / <code>backspaceDial()</code> / <code>clearDial()</code></td>
+      <td>Keypad dispatchers</td>
+      <td>Triggers DTMF tone synthesis, SDK digit forwarding, and dial-buffer edits.</td>
+    </tr>
+    <tr>
+      <td><code>startCall(target?)</code> / <code>endCall()</code> / <code>triggerDoorUnlock()</code></td>
+      <td>Async session actions</td>
+      <td>Starts/ends calls or triggers door release across configured providers.</td>
+    </tr>
+    <tr>
+      <td><code>openQrFor(contact?)</code> / <code>sendAudioPageClip(blob, name)</code></td>
+      <td>QR &amp; Pager actions</td>
+      <td>Opens the QR modal for the station (<code>null</code>) or a specific contact, or dispatches an audio page.</td>
+    </tr>
+  </tbody>
+</table>
+
+<Canvas of={IntercomStories.OutlineCompoundTwilioLiveKitKiosk} />
+
+---
+
+## 10. Imperative Handle (`ref` / `IntercomHandle`)
+
+Attach `useRef<IntercomHandle>(null)` to `<Intercom ref={intercomRef} />` when integrating physical GPIO kiosk buttons, RFID keyfob readers, Electron global shortcuts, or external dashboard triggers:
+
+~~~tsx
+import React, { useRef } from 'react';
+import { Intercom, type IntercomHandle } from '@emeraldemperaur/mito-ui';
+
+export const HardwareTriggeredIntercom = () => {
+  const intercomRef = useRef<IntercomHandle>(null);
+
+  return (
+    <div>
+      <button type="button" onClick={() => void intercomRef.current?.startCall('100')}>
+        Physical Lobby Help Button (Call Concierge)
+      </button>
+      <button type="button" onClick={() => void intercomRef.current?.unlockDoor('8841')}>
+        Keyfob Relay Override
+      </button>
+
+      <Intercom ref={intercomRef} stationTitle="South Entrance" />
+    </div>
+  );
+};
+~~~
+
+<table>
+  <thead>
+    <tr>
+      <th>Method Signature</th>
+      <th>Behavior</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>startCall(target?: string | IntercomContact): Promise&lt;void&gt;</code></td>
+      <td>Places a call to an explicit phone/extension/contact, or dials the current screen value if omitted.</td>
+    </tr>
+    <tr>
+      <td><code>endCall(): Promise&lt;void&gt;</code></td>
+      <td>Disconnects the active call, appends an <code>IntercomCallLogEntry</code>, and persists state.</td>
+    </tr>
+    <tr>
+      <td><code>pressDigit(key: IntercomDtmfKey): void</code></td>
+      <td>Appends a DTMF key (<code>0–9</code>, <code>*</code>, <code>#</code>, <code>A–D</code>), plays its tone, and forwards to <code>sdkClient.sendDigits</code>.</td>
+    </tr>
+    <tr>
+      <td><code>clearDialInput(): void</code></td>
+      <td>Clears the digital dial-screen readout.</td>
+    </tr>
+    <tr>
+      <td><code>unlockDoor(pinCode?: string): Promise&lt;boolean&gt;</code></td>
+      <td>Runs <code>onDoorUnlock</code> and <code>dispatchProviderDoorUnlock</code>, illuminating the unlocked state when successful.</td>
+    </tr>
+    <tr>
+      <td><code>toggleQRCode(open?: boolean, contact?: IntercomContact): void</code></td>
+      <td>Opens, closes, or toggles the QR overlay for the station or a specific resident contact.</td>
+    </tr>
+    <tr>
+      <td><code>getPersistedState(): IntercomPersistedState</code></td>
+      <td>Returns a snapshot of <code>&#123; contacts, notifications, callHistory, lastDialed &#125;</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 11. Troubleshooting Common Integration Issues
+
+*(Probable causes below address typical browser/Electron security policies and provider configuration nuances.)*
+
+<table>
+  <thead>
+    <tr>
+      <th>Symptom</th>
+      <th>Probable Cause</th>
+      <th>Resolution</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Clicking <code>🎙 Voice Page (PTT)</code> does not start recording</strong></td>
+      <td><code>navigator.mediaDevices.getUserMedia</code> generally requires a secure context (<code>https://</code>, <code>http://localhost</code>, or Electron with media permissions approved).</td>
+      <td>Serve web apps over HTTPS / <code>localhost</code>, or verify <code>setPermissionRequestHandler</code> and macOS microphone entitlements in Electron (Section 6, Step 2).</td>
+    </tr>
+    <tr>
+      <td><strong><code>email-pager</code> opens an email draft without the audio file attached in email body</strong></td>
+      <td><code>providerConfig.endpoint</code> is omitted, triggering the zero-backend <code>mailto:</code> fallback (browsers disallow <code>mailto:</code> links from auto-attaching binary files).</td>
+      <td>Attach the audio clip that <code>dispatchAudioPage</code> automatically downloaded to your computer, or point <code>providerConfig.endpoint</code> at a serverless API route (Section 4.4 Recipe A) for automatic server-side attachments.</td>
+    </tr>
+    <tr>
+      <td><strong>Call overlay flashes briefly and returns to <code>idle</code></strong></td>
+      <td><code>providerConfig.endpoint</code> is likely set to a relative or unreachable URL that returns a <code>4xx</code>/<code>5xx</code> error, causing <code>dispatchProviderCall</code> to reject.</td>
+      <td>Verify your backend webhook returns a <code>2xx</code> status, or use <code>providerConfig.type = 'custom'</code> / <code>sdkClient</code> during local UI prototyping.</td>
+    </tr>
+    <tr>
+      <td><strong>DTMF keypad tones are silent on the very first keypress</strong></td>
+      <td>Strict autoplay policies may keep <code>AudioContext</code> suspended prior to a direct user gesture.</td>
+      <td><code>playDtmfTone</code> calls <code>AudioContext.resume()</code> on click; verify <code>enableDtmfTones=&#123;true&#125;</code> and <code>dtmfVolume &gt; 0</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Physical keyboard digits do not dial</strong></td>
+      <td>Focus is likely inside the directory <code>&lt;input type="search"&gt;</code> box (where typing filters contacts) or outside the <code>Intercom</code> container.</td>
+      <td>Click anywhere on the <code>Intercom</code> chassis or dialpad to focus the console, then type <code>0–9</code>, <code>*</code>, <code>#</code>, or <code>Enter</code>.</td>
+    </tr>
+  </tbody>
+</table>

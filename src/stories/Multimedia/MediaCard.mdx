@@ -1,0 +1,566 @@
+import { Meta, Title, Subtitle, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as MediaCardStories from './MediaCard.stories';
+import * as MediaControlsStories from './MediaControls.stories';
+import * as MediaPlayerStories from './MediaPlayer.stories';
+
+<Meta title="Multimedia/Usage Guide" />
+
+<Title>Mito Multimedia Suite — Usage Guide</Title>
+<Subtitle>
+  Developer reference for the Mito UI Multimedia ecosystem — featuring a complete guide to <code>MediaCard</code> alongside compact architectural overviews and handoff patterns for <code>MediaControls</code> and <code>MediaPlayer</code>.
+</Subtitle>
+
+---
+
+## 1. Multimedia Suite Overview & `MediaCard` Architecture
+
+Mito UI organizes media experiences into three composable layers that share the same four architectural `design` variants (`material`, `outline`, `neumorphic`, and `skeuomorphic`), `trueGlass` optics, and zero-bloat philosophy:
+
+<table>
+  <thead>
+    <tr>
+      <th>Component</th>
+      <th>Primary Role</th>
+      <th>Key Capabilities &amp; When to Use</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>MediaCard</code></td>
+      <td><strong>Catalog &amp; Discovery Surface</strong></td>
+      <td>Browsing grids, hero spotlights, Continue Watching pills, hover video trailers, 4K/HDR/Atmos badges, and built-in normalizers for <strong>Jellyfin / Emby</strong>, <strong>Plex</strong>, and <strong>TMDB</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>MediaControls</code></td>
+      <td><strong>Transport &amp; Timeline Deck</strong></td>
+      <td>Standalone or custom player transport bar (<code>stacked</code>, <code>inline</code>, <code>minimal</code>) with two-way HTML5 <code>mediaRef</code> sync, chapter scrub tooltips, volume/speed controls, and dual-wave neumorphic Play/Pause rings.</td>
+    </tr>
+    <tr>
+      <td><code>MediaPlayer</code></td>
+      <td><strong>Full Playback &amp; Queue Stage</strong></td>
+      <td>Complete <code>video</code>, <code>audio</code>, <code>stream</code>, and JSON <code>playlist</code> player featuring dynamic Color Checker lighting, WebVTT <code>[CC]</code> captions, YouTube/Vimeo/Spotify/SoundCloud embeds, HLS/DASH hooks, and the <code>ⓘ Info</code> modal.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+### `MediaCard` Progressive Customization Tiers
+
+`MediaCard` renders movies, TV episodes, series, music albums, audiobooks, and live streams without external icon packs or third-party color-extraction libraries. Interactive actions inside the card use Mito UI's `<Button />` primitive so controls match your active `design` variant:
+
+1. **Turnkey Mode (`<MediaCard />`):** Pass flat props (`title`, `posterUrl`, `backdropUrl`, `rating`, `streamInfo`, `onPlay`) or a normalized `media` object. `MediaCard` orchestrates the backdrop artwork, alpha-mask dissolve, floating mini-poster (`locandina`), star rating, cast strip, stateful CTA button, and bottom resume bar.
+2. **Turnkey Slot Overrides (`headerNode`, `contentNode`, `footerNode`, `extraActions`):** Keep turnkey `<MediaCard />` state management while replacing or extending a single region with full access to `useMediaCardContext()`.
+3. **Full Compound Mode (`<MediaCard.Root>`):** Compose `<MediaCard.Header>`, `<MediaCard.Content>`, `<MediaCard.Footer>`, `<MediaCard.Badges>`, `<MediaCard.Cast>`, `<MediaCard.Actions>`, and `<MediaCard.Progress>` directly for custom card hierarchies.
+
+### Exported `MediaCard` Inventory
+
+<table>
+  <thead>
+    <tr>
+      <th>Export / Alias</th>
+      <th>Role in the Architecture</th>
+      <th>Key Capabilities</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>MediaCard</code> / <code>MediaCard.Root</code></td>
+      <td>Master context provider, surface container, and backdrop/trailer stage</td>
+      <td>Manages controlled/uncontrolled watched, favorite, and watchlist states, ambient glow sampling, hover video trailers, and 3D / <code>trueGlass</code> theming</td>
+    </tr>
+    <tr>
+      <td><code>MediaCardHeader</code> (<code>MediaCard.Header</code>)</td>
+      <td>Top metadata block</td>
+      <td>Renders floating mini-poster (<code>locandina</code>), title, watched indicator, <code>year • creator • subtitle</code> line, 5-star SVG rating strip, and <code>MediaCardBadges</code></td>
+    </tr>
+    <tr>
+      <td><code>MediaCardBadges</code> (<code>MediaCard.Badges</code>)</td>
+      <td>Technical &amp; genre pill strip</td>
+      <td>Displays <code>seasonEpisode</code> (<code>S03 • E08</code>), maturity rating (<code>PG-13</code>), formatted runtime, 4K/HDR/Atmos/Direct Play server tags, and clickable colored genre pills</td>
+    </tr>
+    <tr>
+      <td><code>MediaCardContent</code> (<code>MediaCard.Content</code>)</td>
+      <td>Body synopsis &amp; cast slot</td>
+      <td>Line-clamped plot summary (<code>maxLines</code>) paired with the circular <code>MediaCardCast</code> strip</td>
+    </tr>
+    <tr>
+      <td><code>MediaCardCast</code> (<code>MediaCard.Cast</code>)</td>
+      <td>Actor / crew avatar strip</td>
+      <td>Renders circular headshots (with monogram initials fallback), character tooltips, <code>+N</code> overflow counter, and <code>onCastClick</code> filtering</td>
+    </tr>
+    <tr>
+      <td><code>MediaCardFooter</code> (<code>MediaCard.Footer</code>)</td>
+      <td>Bottom action bar wrapper</td>
+      <td>Houses <code>MediaCardActions</code> and optional <code>extraActions</code> server metadata</td>
+    </tr>
+    <tr>
+      <td><code>MediaCardActions</code> (<code>MediaCard.Actions</code>)</td>
+      <td>Mito <code>&lt;Button /&gt;</code> CTA &amp; utility toolbar</td>
+      <td>Stateful <code>Watch Movie</code> / <code>Resume • MM:SS</code> / <code>Watch Again</code> CTA (with optional <code>bubble</code> or <code>prism</code> animations) plus Favorite, Watchlist, Mark-Watched, Share, and Details buttons</td>
+    </tr>
+    <tr>
+      <td><code>MediaCardProgress</code> (<code>MediaCard.Progress</code>)</td>
+      <td>Bottom continuation bar</td>
+      <td>Accessible <code>role="progressbar"</code> strip computed from <code>resumePositionSeconds / durationSeconds</code> or explicit <code>progressPercent</code></td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 2. Interactive `MediaCard` Playground
+
+Experiment with `layout`, `shape`, `design`, `trueGlass`, `buttonAnimation`, `ambientGlowColor`, and `streamInfo` presets in the Controls table below, or trigger playback and state changes via the `MediaCardHandle` buttons in the telemetry bar.
+
+<Canvas of={MediaCardStories.Playground} />
+<Controls of={MediaCardStories.Playground} />
+
+---
+
+## 3. Step-by-Step `MediaCard` Quickstart
+
+### Step 1: Minimal Turnkey Card
+Pass `title`, artwork (`posterUrl` / `backdropUrl`), and an `onPlay` callback. Optional metadata, badges, and social toggles degrade cleanly when omitted:
+
+```tsx
+import React from 'react';
+import { MediaCard } from '@emeraldemperaur/mito-ui';
+
+export const SimpleMovieCard = () => (
+  <MediaCard backdropUrl="[https://image.tmdb.org/t/p/w1280/b6ZJZHUdMEFECvGiDpJjlfUWela.jpg](https://image.tmdb.org/t/p/w1280/b6ZJZHUdMEFECvGiDpJjlfUWela.jpg)" creator="Ryan Coogler" darkMode onPlay="{(media)" posterUrl="[https://image.tmdb.org/t/p/w500/uxzzxijgPIY7slzFvMotPv8wjKA.jpg](https://image.tmdb.org/t/p/w500/uxzzxijgPIY7slzFvMotPv8wjKA.jpg)" rating="{4.5}" runtimeMinutes="{134}" synopsis="T'Challa, heir to the hidden but advanced kingdom of Wakanda, must step forward to lead his people into a new future." title="Black Panther" year="{2018}"> console.log('Launching player for:', media.title)}
+  />
+);
+```
+
+### Step 2: Add "Continue Watching" Progress & Home Media Server Telemetry
+Supplying `streamInfo`, `resumePositionSeconds`, and `durationSeconds` turns a card into a media-server continuation tile, computing the bottom progress bar and updating the CTA label from `"Watch Movie"` to `"Resume • 42:15"`:
+
+```tsx
+import React from 'react';
+import { MediaCard } from '@emeraldemperaur/mito-ui';
+
+export const ContinueWatchingCard = () => (
+  <MediaCard '4K', 'Adventure', 'Direct 'Dolby 'Sci-Fi']} Atmos', Play', Vision', ambientGlowColor="rgba(199, 147, 75, 0.55)" audioCodec: backdropUrl="[https://image.tmdb.org/t/p/w1280/b6ZJZHUdMEFECvGiDpJjlfUWela.jpg](https://image.tmdb.org/t/p/w1280/b6ZJZHUdMEFECvGiDpJjlfUWela.jpg)" contentRating="PG-13" creator="Ryan Coogler" darkAccentColor="#f59e0b" darkMode deliveryMode: design="skeuomorphic" durationSeconds="{8040}" genres="{['Action'," hdrFormat: layout="cinematic" onPlay="{(media," posterUrl="[https://image.tmdb.org/t/p/w500/uxzzxijgPIY7slzFvMotPv8wjKA.jpg](https://image.tmdb.org/t/p/w500/uxzzxijgPIY7slzFvMotPv8wjKA.jpg)" rating="{4.5}" resolution: resumePositionSeconds="{2535}" runtimeFormat="hm" runtimeMinutes="{134}" streamInfo="{{" title="Black Panther" trueGlass year="{2018}" }}> console.log('Seek player to:', resumeSec, media.id)}
+    onShare={() => navigator.clipboard?.writeText(window.location.href)}
+  />
+);
+```
+
+### Step 3: Uncontrolled vs. Controlled State (`hasWatched`, `isFavorite`, `inWatchlist`)
+- **Uncontrolled:** Pass `defaultWatched`, `defaultFavorite`, or `defaultInWatchlist`. Clicking the heart, bookmark, or checkmark button updates internal UI state and fires `onToggleFavorite`, `onToggleWatchlist`, or `onToggleWatched`.
+- **Controlled:** Bind `hasWatched`, `isFavorite`, and `inWatchlist` to React state, Redux, Zustand, or TanStack Query:
+
+```tsx
+import React, { useState } from 'react';
+import { MediaCard } from '@emeraldemperaur/mito-ui';
+
+export const SyncedWatchlistCard = () => {
+  const [inWatchlist, setInWatchlist] = useState(false);
+  const [hasWatched, setHasWatched] = useState(false);
+
+  return (
+    <MediaCard (nextState, creator="Martin Campbell" darkMode hasWatched="{hasWatched}" inWatchlist="{inWatchlist}" onToggleWatchlist="{async" title="Casino Royale" year="{2006}"> {
+        setInWatchlist(nextState);
+        await fetch(`/api/library/${media.id}/watchlist`, {
+          method: 'PUT',
+          body: JSON.stringify({ inWatchlist: nextState }),
+        });
+      }}
+      onToggleWatched={(nextWatched) => setHasWatched(nextWatched)}
+    />
+  );
+};
+```
+
+### Step 4: Primary CTA Micro-Animations (`buttonAnimate` & `buttonAnimation`)
+When `design` is `'material'` or `'outline'`, enable Mito `<Button />` hover animations on the primary Watch/Resume CTA:
+
+```tsx
+<MediaCard 'bubble' 'none' 'prism' // buttonAnimate buttonAnimation="prism" design="material" title="Avengers: Age of Ultron" |/>
+```
+
+---
+
+## 4. The `MediaItemData` Contract & Override Precedence
+
+Pass a standardized **`media`** object (`MediaItemData`) when mapping catalog arrays. If you supply **both** `media={item}` and an explicit prop (such as `title="Director's Cut"` or `rating={4.9}`), the explicit prop overrides that field on `media`.
+
+<table>
+  <thead>
+    <tr>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Required?</th>
+      <th>What It Controls in the UI</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>id</code>, <code>title</code></td>
+      <td><code>string</code></td>
+      <td><strong>Yes</strong></td>
+      <td>Unique library/database identifier (preserved in callbacks) and primary card title.</td>
+    </tr>
+    <tr>
+      <td><code>subtitle</code>, <code>year</code>, <code>creator</code></td>
+      <td><code>string</code> / <code>string | number</code></td>
+      <td>Optional</td>
+      <td>Combined with <code>•</code> separators in the header metadata line (e.g., <code>2018 • Ryan Coogler • Long live the king.</code>).</td>
+    </tr>
+    <tr>
+      <td><code>runtimeMinutes</code></td>
+      <td><code>number</code></td>
+      <td>Optional</td>
+      <td>Formatted via <code>runtimeFormat</code> as <code>'134 min'</code> (<code>'minutes'</code>) or <code>'2h 14m'</code> (<code>'hm'</code>).</td>
+    </tr>
+    <tr>
+      <td><code>rating</code> / <code>maxRating</code></td>
+      <td><code>number</code> / <code>5 | 10</code></td>
+      <td>Optional</td>
+      <td>Renders the 5-star SVG strip with half-star precision (scales 10-point ratings like <code>8.4/10</code> onto 5 stars).</td>
+    </tr>
+    <tr>
+      <td><code>contentRating</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td>Maturity certification badge (e.g., <code>'PG-13'</code>, <code>'R'</code>, <code>'TV-14'</code>, <code>'TV-MA'</code>).</td>
+    </tr>
+    <tr>
+      <td><code>posterUrl</code> / <code>backdropUrl</code> / <code>trailerUrl</code></td>
+      <td><code>string</code></td>
+      <td>Optional</td>
+      <td>Vertical 2:3 poster art, widescreen 16:9 fanart, and optional muted MP4/WebM hover trailer preview.</td>
+    </tr>
+    <tr>
+      <td><code>genres</code></td>
+      <td><code>Array&lt;string | MediaGenreTag&gt;</code></td>
+      <td>Optional</td>
+      <td>Plain strings or colored tags (<code>&#123; label: 'Sci-Fi', color: '#38bdf8' &#125;</code>). Interactive when <code>onGenreClick</code> is provided.</td>
+    </tr>
+    <tr>
+      <td><code>cast</code></td>
+      <td><code>MediaCastMember[]</code></td>
+      <td>Optional</td>
+      <td><code>&#123; id?, name, character?, avatarUrl? &#125;</code> rendered in the circular cast strip (falls back to initials when <code>avatarUrl</code> is omitted).</td>
+    </tr>
+    <tr>
+      <td><code>mediaType</code> / <code>seasonEpisode</code></td>
+      <td><code>MediaContentType</code> / <code>string</code></td>
+      <td>Optional</td>
+      <td>Modality (<code>'movie' | 'series' | 'episode' | 'music' | 'audiobook' | 'live'</code>) and episode code pill (e.g., <code>'S03 • E08'</code>).</td>
+    </tr>
+    <tr>
+      <td><code>resumePositionSeconds</code> / <code>durationSeconds</code> / <code>progressPercent</code></td>
+      <td><code>number</code></td>
+      <td>Optional</td>
+      <td>Drives <code>MediaCardProgress</code> along the bottom edge and formats the resume timestamp on the primary CTA.</td>
+    </tr>
+    <tr>
+      <td><code>streamInfo</code></td>
+      <td><code>MediaStreamMetadata</code></td>
+      <td>Optional</td>
+      <td><code>&#123; resolution, hdrFormat, audioCodec, videoCodec, deliveryMode, serverName &#125;</code> technical pills.</td>
+    </tr>
+    <tr>
+      <td><code>rawSource</code></td>
+      <td><code>Record&lt;string, unknown&gt;</code></td>
+      <td>Optional</td>
+      <td>Preserves the original upstream API payload from Jellyfin, Plex, or TMDB for downstream callbacks.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 5. Layouts, Shapes, Surface Variants & Ambient Glow
+
+`MediaCard` decouples **layout structure** (`layout`), **container geometry** (`shape`), and **surface material** (`design` + `trueGlass`).
+
+<table>
+  <thead>
+    <tr>
+      <th><code>layout</code></th>
+      <th>Visual Structure</th>
+      <th>Recommended Use Cases</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>'cinematic'</code> <em>(default)</em></td>
+      <td>Widescreen card with a floating mini-poster (<code>locandina</code>) on the left and alpha-masked backdrop art on the right.</td>
+      <td>Featured hero spotlights, home media server dashboards, episode detail headers.</td>
+    </tr>
+    <tr>
+      <td><code>'poster'</code></td>
+      <td>Vertical 2:3 theatrical card where synopsis, cast avatars, and actions expand inside a CSS Grid hover/focus drawer.</td>
+      <td>Dense movie/TV browse grids, discovery shelves, actor filmographies.</td>
+    </tr>
+    <tr>
+      <td><code>'banner'</code></td>
+      <td>Widescreen full-bleed backdrop with a directional dark scrim, star rating, line-clamped synopsis, and action footer.</td>
+      <td>Collection banners, curated editorial rows, widescreen watchlist cards.</td>
+    </tr>
+    <tr>
+      <td><code>'compact'</code></td>
+      <td>Streamlined horizontal media row with condensed thumbnail and compact actions (auto-activated when <code>shape="pill"</code>).</td>
+      <td>Up-Next queues, Continue Watching pills, soundtrack &amp; audiobook playlists.</td>
+    </tr>
+  </tbody>
+</table>
+
+### Ambient Halo Lighting (`ambientGlowColor` vs. `autoAmbientGlow`)
+- **Explicit Halo (`ambientGlowColor`):** Pass any CSS color string (e.g., `"rgba(199, 147, 75, 0.55)"` or `"#e11d48"`) for deterministic glow shadows on `material`, `skeuomorphic`, and `trueGlass` surfaces.
+- **Automatic Canvas Sampling (`autoAmbientGlow={true}`):** Samples the dominant RGB tone from `posterUrl` or `backdropUrl` via an offscreen `16x16` HTML5 `<canvas>` when the image host sends permissive `Access-Control-Allow-Origin` headers, falling back gracefully to standard variant shadows if blocked by CORS.
+
+### Skeuomorphic + Apotheosis `trueGlass` (Cinematic Showcase)
+<Canvas of={MediaCardStories.SkeuomorphicTrueGlassCinematic} />
+
+### Material Theatrical Poster + `prism` CTA (Sliding Hover Drawer)
+<Canvas of={MediaCardStories.MaterialTheatricalPoster} />
+
+### Circle Medallion & Compact Queue Modalities (Music & Audiobooks)
+<Canvas of={MediaCardStories.ShapeAndMediaTypeMatrix} />
+
+---
+
+## 6. Home Media Server & Catalog Adapters (Jellyfin, Plex & TMDB)
+
+`MediaCard` exports three payload normalizers and three formatting utilities (`formatMediaRuntime`, `formatPlaybackTimestamp`, and `calculatePlaybackProgress`):
+
+### A. Jellyfin & Emby (`normalizeJellyfinMedia`)
+Converts a Jellyfin or Emby `BaseItemDto` (`RunTimeTicks`, `PlaybackPositionTicks`, `UserData`, `People` headshots, episode indices, and `MediaStreams` 4K/HDR/audio codecs) into `MediaItemData`:
+
+```tsx
+import React from 'react';
+import { MediaCard, normalizeJellyfinMedia } from '@emeraldemperaur/mito-ui';
+
+export const JellyfinContinueWatchingTile = ({
+  itemDto,
+}: {
+  itemDto: Record<string, unknown>;
+}) => {
+  const mediaItem = normalizeJellyfinMedia(itemDto, '[https://jellyfin.home.lan](https://jellyfin.home.lan)');
+
+  return (
+    <MediaCard darkAccentColor="#10b981" darkMode design="neumorphic" media="{mediaItem}" onPlay="{(item," shape="pill"> {
+        console.log(`Start Jellyfin HLS stream for ${item.id} at ${resumeSeconds ?? 0}s`);
+      }}
+    />
+  );
+};
+```
+
+<Canvas of={MediaCardStories.PlatformJellyfinContinueWatching} />
+
+### B. Plex Media Server (`normalizePlexMedia`)
+Converts a Plex `Metadata` item (`ratingKey`, millisecond `duration` and `viewOffset`, `grandparentTitle` + `parentIndex`/`index`, `Role` cast, `Media` codecs, and optional `X-Plex-Token` auth) into `MediaItemData`:
+
+```tsx
+import React from 'react';
+import { MediaCard, normalizePlexMedia } from '@emeraldemperaur/mito-ui';
+
+export const PlexEpisodeCard = ({
+  plexMetadata,
+  plexToken,
+}: {
+  plexMetadata: Record<string, unknown>;
+  plexToken?: string;
+}) => {
+  const mediaItem = normalizePlexMedia(
+    plexMetadata,
+    '[https://plex.home.lan:32400](https://plex.home.lan:32400)',
+    plexToken
+  );
+
+  return (
+    <MediaCard buttonAnimate buttonAnimation="bubble" darkAccentColor="#e5a00d" darkMode design="material" layout="cinematic" media="{mediaItem}" onPlay="{(item,"> {
+        console.log(`Resume Plex ratingKey=${item.id} at ${resumeSec ?? 0}s`);
+      }}
+    />
+  );
+};
+```
+
+<Canvas of={MediaCardStories.PlatformPlexMediaServer} />
+
+### C. TMDB Discovery & Search API (`normalizeTMDBMedia`)
+Converts a TMDB movie or TV payload (`poster_path`, `backdrop_path`, `release_date` / `first_air_date`, 10-point `vote_average`, and numeric `genre_ids`) into `MediaItemData`:
+
+```tsx
+import React from 'react';
+import { MediaCard, normalizeTMDBMedia } from '@emeraldemperaur/mito-ui';
+
+const TMDB_GENRE_MAP: Record<number, string> = {
+  16: 'Animation',
+  28: 'Action',
+  878: 'Sci-Fi',
+  10759: 'Action & Adventure',
+  10765: 'Sci-Fi & Fantasy',
+};
+
+export const TMDBSeriesCard = ({ tmdbPayload }: { tmdbPayload: Record<string, unknown> }) => {
+  const mediaItem = normalizeTMDBMedia(tmdbPayload, {
+    imageBaseUrl: '[https://image.tmdb.org/t/p](https://image.tmdb.org/t/p)',
+    posterSize: 'w500',
+    backdropSize: 'w1280',
+    genreMap: TMDB_GENRE_MAP,
+  });
+
+  return (
+    <MediaCard accentColor="#2563eb" backgroundColor="#e6ebf2" design="neumorphic" layout="cinematic" media="{mediaItem}" onGenreClick="{(genre)" shape="squircle" watchText="Watch Series"> console.log('Filter catalog by genre:', genre)}
+    />
+  );
+};
+```
+
+<Canvas of={MediaCardStories.PlatformTMDBCatalog} />
+
+---
+
+## 7. Slot Overrides, Compound Composition & `useMediaCardContext()`
+
+Use `extraActions`, `headerNode`, `contentNode`, or `footerNode` for targeted slot tweaks, or compose `<MediaCard.Root>` with `<MediaCard.Header>`, `<MediaCard.Content>`, and `<MediaCard.Footer>` for custom layouts. Custom child components can read live card state (`media`, `watched`, `favorite`, `watchlist`, `computedProgress`, `triggerPlay`) via **`useMediaCardContext()`**:
+
+```tsx
+import React from 'react';
+import { MediaCard, useMediaCardContext } from '@emeraldemperaur/mito-ui';
+
+const CustomStreamPill = () => {
+  const { media, computedProgress } = useMediaCardContext();
+  return (
+    <span style={{ fontSize: '0.72rem', fontFamily: 'monospace', opacity: 0.85 }}>
+      {media.streamInfo?.videoCodec || 'HEVC'} • {computedProgress}% Played
+    </span>
+  );
+};
+
+export const ContextExtendedCard = () => (
+  <MediaCard
+    darkMode
+    title="Fringe"
+    seasonEpisode="S03 • E08"
+    progressPercent={50}
+    extraActions={<CustomStreamPill/>}
+  />
+);
+```
+
+<Canvas of={MediaCardStories.OutlineCompositeBanner} />
+
+---
+
+## 8. Imperative Handle (`ref` / `MediaCardHandle`)
+
+Attach `useRef<MediaCardHandle>(null)` to `<MediaCard ref={cardRef} />` for TV D-pad spatial navigation or external hotkeys:
+
+<table>
+  <thead>
+    <tr>
+      <th>Method Signature</th>
+      <th>Behavior</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>play(): void</code></td>
+      <td>Invokes <code>onPlay(media, resumePositionSeconds)</code> for the active media item.</td>
+    </tr>
+    <tr>
+      <td><code>toggleWatched()</code> / <code>toggleFavorite()</code> / <code>toggleWatchlist()</code></td>
+      <td>Toggles the corresponding state and invokes its callback with the updated <code>MediaItemData</code>.</td>
+    </tr>
+    <tr>
+      <td><code>getMediaData(): MediaItemData</code></td>
+      <td>Returns the merged <code>MediaItemData</code> snapshot including live toggle states.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 9. Hover Trailer Previews, Responsive Behavior & Accessibility
+
+- **Hover Video Trailers (`trailerUrl`):** Passing an MP4/WebM `trailerUrl` mounts a muted `<video playsInline preload="none">` layer that fetches and plays on hover and resets to `0:00` on mouse leave.
+- **Responsive Breakpoints:** Below `768px`, `cinematic` cards stack artwork vertically and `poster` cards keep their drawer expanded for touch interaction.
+- **Semantic Accessibility:** Renders inside an `<article>` landmark with `aria-pressed` states on toggle buttons and `role="progressbar"` (`aria-valuenow`, `aria-label`) on `MediaCardProgress`.
+
+---
+
+## 10. Companion Playback Components (`MediaControls` & `MediaPlayer`)
+
+Once a user selects a title on `MediaCard`, hand playback off to either **`MediaControls`** (when driving your own custom `<audio>`/`<video>` layout) or **`MediaPlayer`** (for a turnkey theater, music stage, or multi-track queue).
+
+### 10.1 `MediaControls` — Standalone & Bindable Transport Deck
+
+`MediaControls` provides the tactile transport engine used across Mito UI, supporting three deck layouts (`'stacked'`, `'inline'`, `'minimal'`), two-way HTML5 `<audio>`/`<video>` synchronization via `mediaRef`, chapter ticks with hover scrub tooltips, click-to-toggle remaining time (`MediaCurrentTime`), long-press fast-seeking (`onActionLongClick`), and an imperative `MediaControlsHandle` (`play`, `pause`, `seek`, `setPlaybackRate`, `getTelemetry`).
+
+Every subcomponent—including `<MediaPlayPauseButton />` (with dual concentric neumorphic wave rings), `<MediaStopButton />`, `<MediaProgressTrack />`, `<MediaVolumeControl />`, and `<MediaSpeedButton />`—can also mount **completely standalone** outside `<MediaControls />`:
+
+```tsx
+import React, { useRef } from 'react';
+import { MediaControls, type MediaControlsHandle } from '@emeraldemperaur/mito-ui';
+
+export const CustomVideoDeck = ({ src }: { src: string }) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const controlsRef = useRef<MediaControlsHandle>(null);
+
+  return (
+    <div>
+      <video ref={videoRef} src={src} playsInline style={{ width: '100%', borderRadius: 16 }} />
+      <MediaControls design="neumorphic" layout="inline" mediaRef="{videoRef}" ref="{controlsRef}" showSpeed showVolume/>
+    </div>
+  );
+};
+```
+
+<Canvas of={MediaControlsStories.NeumorphicJellyfinLosslessDeck} />
+
+---
+
+### 10.2 `MediaPlayer` — Unified Audio, 4K Video, Live Stream & Playlist Stage
+
+`MediaPlayer` combines `MediaControls`, a 16:9 cinema viewport, an Apple/YouTube Music style album stage, a collapsible playlist drawer, and the `MediaPlayerInfoModal` into one component:
+
+- **4 Modes (`mode`):** `'video'` (16:9 stage + `'hover-slide'` / `'auto-hide'` glass controls), `'audio'` (cover art + dynamic `enableColorChecker` aura), `'stream'` (live broadcast lock + `onAttachStreamEngine` for `hls.js` / `dashjs`), and `'playlist'` (JSON `MediaPlaylistSchema` queue that morphs between audio and video per track).
+- **Platform Auto-Embeds & OS Sync:** Automatically detects and embeds **YouTube**, **Vimeo**, **Spotify**, and **SoundCloud** URLs via `detectMediaSourceInfo()`, cycles WebVTT `<track>` captions via the `[CC]` pill, and syncs hardware media keys via `navigator.mediaSession`.
+- **Slot & Compound Extensibility:** Inject a branded logo header via `headerNode` or compose custom layouts with `<MediaPlayer.Root>` and `useMediaPlayerContext()`. *(See **Multimedia &rarr; Integration Guide** for full JSON schemas, HLS/DASH wiring, and custom header recipes.)*
+
+<Canvas of={MediaPlayerStories.SkeuomorphicCinemaVideoSubtitles} />
+
+---
+
+### 10.3 End-to-End Handoff: `MediaCard` &rarr; `MediaPlayer`
+
+Wire `MediaCard`'s `onPlay(media, resumeAtSeconds)` callback to `MediaPlayer` (and `MediaPlayerHandle.seek`) for seamless home-media-server continuation:
+
+```tsx
+import React, { useRef, useState } from 'react';
+import {
+  MediaCard,
+  MediaPlayer,
+  type MediaItemData,
+  type MediaPlayerHandle,
+} from '@emeraldemperaur/mito-ui';
+
+export const CinemaBrowseAndPlay = ({ item, streamUrl }: { item: MediaItemData; streamUrl: string }) => {
+  const playerRef = useRef<MediaPlayerHandle>(null);
+  const [activeMedia, setActiveMedia] = useState<{ item: MediaItemData; resumeAt: number } | null>(null);
+
+  if (!activeMedia) {
+    return (
+      <MediaCard darkMode design="skeuomorphic" media="{item}" onPlay="{(selected," resumeSec="0)" trueGlass> setActiveMedia({ item: selected, resumeAt: resumeSec })}
+      />
+    );
+  }
+
+  return (
+    <MediaPlayer artist="{activeMedia.item.creator}" autoPlay backdropUrl="{activeMedia.item.backdropUrl}" contentRating="{activeMedia.item.contentRating}" coverArt="{activeMedia.item.posterUrl}" darkMode design="skeuomorphic" mode="video" onPlay="{()" rating="{activeMedia.item.rating}" ref="{playerRef}" src="{streamUrl}" synopsis="{activeMedia.item.synopsis}" title="{activeMedia.item.title}" year="{activeMedia.item.year}"> {
+        if (activeMedia.resumeAt > 0) {
+          playerRef.current?.seek(activeMedia.resumeAt);
+        }
+      }}
+    />
+  );
+};
+```

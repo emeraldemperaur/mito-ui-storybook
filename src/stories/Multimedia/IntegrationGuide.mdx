@@ -1,0 +1,950 @@
+import { Meta, Title, Subtitle, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as MediaPlayerStories from './MediaPlayer.stories';
+
+<Meta title="Multimedia/Integration Guide" />
+
+<Title>MediaPlayer — Complete Usage &amp; Platform Integration Guide</Title>
+<Subtitle>
+  Beginner-to-intermediate developer reference for integrating and customizing <code>MediaPlayer</code> — covering turnkey props, slot overrides (<code>headerNode</code>, <code>controlsNode</code>, <code>playlistNode</code>), full compound composition (<code>MediaPlayer.Root</code>), JSON playlists, studio audio, 4K subtitled home-cinema servers (Jellyfin, Emby, Plex), live HLS/DASH streams, and external web embeds.
+</Subtitle>
+
+---
+
+## 1. Architecture & Mental Model
+
+`MediaPlayer` is a unified multimedia orchestrator built atop Mito UI's `MediaControls` transport engine and `MediaPlayerInfoModal` metadata drawer with **zero third-party runtime dependencies**.
+
+Instead of maintaining separate components for music players, 4K video theaters, YouTube/Spotify embeds, and multi-track queues, `MediaPlayer` adapts through **4 operational modes** and **3 progressive customization tiers**:
+
+### Four Operational Modes (`mode`)
+
+<table>
+  <thead>
+    <tr>
+      <th><code>mode</code></th>
+      <th>Rendered Stage</th>
+      <th>Default Controls Dock</th>
+      <th>Primary Use Cases</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>'video'</code> <em>(default)</em></td>
+      <td>16:9 <code>MediaPlayerViewport</code> with <code>&lt;video&gt;</code>, WebVTT <code>&lt;track&gt;</code> captions, or web <code>&lt;iframe&gt;</code></td>
+      <td><code>'hover-slide'</code> + translucent glass overlay</td>
+      <td>Movies, TV episodes, Jellyfin/Plex cinema playback, YouTube/Vimeo embeds</td>
+    </tr>
+    <tr>
+      <td><code>'audio'</code></td>
+      <td><code>MediaPlayerAudioStage</code> with album cover, radial Color-Checker aura, and hidden <code>&lt;audio&gt;</code></td>
+      <td><code>'static'</code> stacked 2-tier deck</td>
+      <td>Apple/YouTube Music style FLAC/MP3 players, podcasts, audiobooks, Spotify/SoundCloud</td>
+    </tr>
+    <tr>
+      <td><code>'stream'</code></td>
+      <td><code>MediaPlayerViewport</code> locked to live broadcast telemetry (<code>LIVE</code> pill, non-scrubbable bar)</td>
+      <td><code>'hover-slide'</code> or <code>'static'</code></td>
+      <td>HLS (<code>.m3u8</code>) / DASH (<code>.mpd</code>) broadcasts, Live TV DVR, SGC/IoT camera feeds</td>
+    </tr>
+    <tr>
+      <td><code>'playlist'</code></td>
+      <td>Split grid pairing <code>AudioStage</code> or <code>Viewport</code> (auto-switched per track) with <code>MediaPlayerPlaylist</code></td>
+      <td>Adapts dynamically per track's <code>mediaType</code></td>
+      <td>Mixed audio/video queues, course curricula, album tracklists, watch-party queues</td>
+    </tr>
+  </tbody>
+</table>
+
+### Exported Component & Utility Inventory
+
+<table>
+  <thead>
+    <tr>
+      <th>Export / Compound Alias</th>
+      <th>Role</th>
+      <th>Key Capabilities</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>MediaPlayer</code> / <code>MediaPlayer.Root</code></td>
+      <td>Master orchestrator &amp; context provider</td>
+      <td>Manages playlist state, Color Checker extraction, Web Media Session sync, Fullscreen/PiP, and 4 design variants (<code>material</code>, <code>outline</code>, <code>neumorphic</code>, <code>skeuomorphic</code>) + <code>trueGlass</code></td>
+    </tr>
+    <tr>
+      <td><code>MediaPlayerHeader</code> (<code>MediaPlayer.Header</code>)</td>
+      <td>Top bar &amp; utility pill strip</td>
+      <td>Renders track/movie titles, <code>[CC]</code> subtitle switcher, <code>☰</code> playlist drawer toggle, <code>⧉</code> PiP, <code>ⓘ Info</code> modal button, and <code>⤢</code> Fullscreen with automatic slide-hide transitions</td>
+    </tr>
+    <tr>
+      <td><code>MediaPlayerViewport</code> (<code>MediaPlayer.Viewport</code>)</td>
+      <td>Cinema video &amp; web-embed stage</td>
+      <td>Renders native HTML5 <code>&lt;video&gt;</code> with WebVTT <code>&lt;track&gt;</code> elements or sandboxed YouTube/Vimeo embeds (click toggles Play/Pause; double-click toggles Fullscreen)</td>
+    </tr>
+    <tr>
+      <td><code>MediaPlayerAudioStage</code> (<code>MediaPlayer.AudioStage</code>)</td>
+      <td>Album &amp; Color-Checker audio stage</td>
+      <td>Renders animated cover art, radial ambient glow, album/codec header, and hidden HTML5 <code>&lt;audio&gt;</code> (or Spotify/SoundCloud embed)</td>
+    </tr>
+    <tr>
+      <td><code>MediaPlayerControlsOverlay</code> (<code>MediaPlayer.ControlsOverlay</code>)</td>
+      <td><code>MediaControls</code> dock adapter</td>
+      <td>Wraps <code>&lt;MediaControls /&gt;</code> with <code>'static'</code>, <code>'hover-slide'</code>, or <code>'auto-hide'</code> choreography and translucent glass styling</td>
+    </tr>
+    <tr>
+      <td><code>MediaPlayerPlaylist</code> (<code>MediaPlayer.Playlist</code>)</td>
+      <td>Interactive queue sidebar</td>
+      <td>Accessible <code>role="listbox"</code> drawer displaying cover thumbnails, titles, artists/shows, and durations</td>
+    </tr>
+    <tr>
+      <td><code>MediaPlayerInfoModal</code> (<code>MediaPlayer.InfoModal</code>)</td>
+      <td>Vanguard metadata &amp; credits modal</td>
+      <td>Automatically mounted by <code>MediaPlayer</code>; displays synopsis, cast credits, stream specs, ratings, and clickable chapter jump-points</td>
+    </tr>
+    <tr>
+      <td><code>useMediaPlayerContext</code></td>
+      <td>Internal state &amp; action hook</td>
+      <td>Exposes live track metadata, <code>ambientColor</code>, <code>sourceInfo</code>, playback state, and player actions to any custom child or slot node</td>
+    </tr>
+    <tr>
+      <td><code>detectMediaSourceInfo</code> / <code>createMediaPlaylist</code> / <code>useDominantColor</code></td>
+      <td>Standalone utilities &amp; hooks</td>
+      <td>Source/MIME/embed detector, playlist normalizer, and Canvas RGB dominant-color hook</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 2. Interactive Playground
+
+Test every `MediaPlayer` prop, switch `controlsBehavior` (`hover-slide`, `auto-hide`, `static`), toggle `[CC]` captions, open the `ⓘ Info` modal, or switch into `playlist` / `audio` modes directly in the Controls table below:
+
+<Canvas of={MediaPlayerStories.Playground} />
+<Controls of={MediaPlayerStories.Playground} />
+
+---
+
+## 3. Customization Quick Reference (Cheat Sheet)
+
+Use the lightest customization tier that solves your UI requirement so you write minimal boilerplate while keeping built-in keyboard, fullscreen, and `hover-slide` behaviors intact:
+
+<table>
+  <thead>
+    <tr>
+      <th>Goal</th>
+      <th>Recommended Approach</th>
+      <th>Props / API to Use</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Toggle built-in header buttons or dock behavior</strong></td>
+      <td><strong>Tier 1:</strong> Declarative Props</td>
+      <td><code>showInfoButton</code>, <code>showFullscreenButton</code>, <code>showPiPButton</code>, <code>showPlaylistDrawer</code>, <code>controlsBehavior</code>, <code>transparentControls</code></td>
+    </tr>
+    <tr>
+      <td><strong>Override brand colors or disable dynamic cover sampling</strong></td>
+      <td><strong>Tier 1:</strong> Theme Props</td>
+      <td><code>design</code>, <code>trueGlass</code>, <code>darkMode</code>, <code>accentColor</code>, <code>darkAccentColor</code>, <code>enableColorChecker=&#123;false&#125;</code></td>
+    </tr>
+    <tr>
+      <td><strong>Add a custom studio logo, network badge, or custom header layout</strong></td>
+      <td><strong>Tier 2:</strong> Turnkey Slot Override</td>
+      <td>Pass <code>headerNode=&#123;&lt;MyCustomHeader /&gt;&#125;</code> on <code>&lt;MediaPlayer /&gt;</code> (wrap inside <code>&lt;MediaPlayer.Header&gt;</code> to keep <code>hover-slide</code> motion!)</td>
+    </tr>
+    <tr>
+      <td><strong>Customize transport buttons or replace the queue sidebar</strong></td>
+      <td><strong>Tier 2:</strong> Turnkey Slot Override</td>
+      <td>Pass <code>controlsNode=&#123;...&#125;</code> or <code>playlistNode=&#123;...&#125;</code> on <code>&lt;MediaPlayer /&gt;</code></td>
+    </tr>
+    <tr>
+      <td><strong>Rearrange the player grid, place playlist on the left/bottom, or inject custom overlays</strong></td>
+      <td><strong>Tier 3:</strong> Compound Root</td>
+      <td>Compose <code>&lt;MediaPlayer.Root&gt;</code> with <code>Header</code>, <code>Viewport</code>, <code>AudioStage</code>, <code>ControlsOverlay</code>, and <code>Playlist</code></td>
+    </tr>
+    <tr>
+      <td><strong>Control playback from external buttons, hotkeys, or TV remotes</strong></td>
+      <td>Imperative Ref Handle</td>
+      <td><code>const ref = useRef&lt;MediaPlayerHandle&gt;(null)</code> &rarr; <code>ref.current?.togglePlay()</code>, <code>seek(120)</code>, <code>openInfoModal()</code></td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+### Quick Recipe: Custom Metadata Header w/ Logo (`headerNode`)
+
+The `headerNode` prop is the cleanest way to inject a studio logo, live viewership counter, or custom stream badges without rebuilding the entire player layout:
+
+1. **Wrap your custom header in `<MediaPlayer.Header>`:** When you pass `children` to `<MediaPlayer.Header>`, it replaces the default title/buttons while **preserving** the top gradient scrim and automatic `hover-slide` / `auto-hide` slide-out transitions during video playback.
+2. **Read live state via `useMediaPlayerContext()`:** Because `headerNode` renders inside `MediaPlayerContext.Provider`, your custom header component can read `activeTrack`, `ambientColor` (from the Color Checker!), `activeSubtitleId`, and action dispatchers (`cycleSubtitles`, `openInfoModal`, `toggleFullscreen`) with zero prop drilling:
+
+```tsx
+import React from 'react';
+import {
+  MediaPlayer,
+  useMediaPlayerContext,
+  Icon,
+} from '@emeraldemperaur/mito-ui';
+
+const BrandedMediaHeader: React.FC<{
+  logo: React.ReactNode;
+  networkLabel: string;
+}> = ({ logo, networkLabel }) => {
+  const {
+    activeTrack,
+    ambientColor,
+    activeSubtitleId,
+    isFullscreen,
+    cycleSubtitles,
+    openInfoModal,
+    toggleFullscreen,
+  } = useMediaPlayerContext();
+
+  return (
+    <MediaPlayer.Header '1rem 'flex-start' 1.35rem', alignItems: padding: style="{{" }}>
+      {/* Left: Studio Logo + Multi-Tier Title & Stream Metadata */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', minWidth: 0 }}>
+        <div
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 12,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'rgba(15, 23, 42, 0.72)',
+            border: `1px solid ${ambientColor}`,
+          }}
+        >
+          {logo}
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', minWidth: 0 }}>
+          <span style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', color: ambientColor }}>
+            {networkLabel} {activeTrack.seasonEpisode ? `• ${activeTrack.seasonEpisode}` : ''}
+          </span>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <h4 className="mito-mplayer-top-title">{activeTrack.title}</h4>
+            {activeTrack.contentRating && <span>{activeTrack.contentRating}</span>}
+            {activeTrack.rating && <span style={{ color: '#fbbf24' }}>★ {activeTrack.rating}</span>}
+          </div>
+
+          <span className="mito-mplayer-top-sub">
+            {[
+              activeTrack.year,
+              activeTrack.artist,
+              activeTrack.streamSpecs?.resolution,
+              activeTrack.streamSpecs?.spatialOrHdr,
+            ]
+              .filter(Boolean)
+              .join(' • ')}
+          </span>
+        </div>
+      </div>
+
+      {/* Right: Built-In Pill Classes for Seamless Visual Styling */}
+      <div className="mito-mplayer-top-actions">
+        {activeTrack.subtitles?.length ? (
+          <button
+            type="button"
+            className={`mito-mplayer-icon-pill ${activeSubtitleId ? 'is-active' : ''}`}
+            onClick={cycleSubtitles}
+          >
+            CC
+          </button>
+        ) : null}
+        <button type="button" className="mito-mplayer-icon-pill" onClick={openInfoModal}>
+          ⓘ Info
+        </button>
+        <button
+          type="button"
+          className="mito-mplayer-icon-pill"
+          onClick={() => void toggleFullscreen()}
+        >
+          {isFullscreen ? '⤡' : '⤢'}
+        </button>
+      </div>
+    </MediaPlayer.Header>
+  );
+};
+
+export const BrandedCinemaPlayer = () => (
+  <MediaPlayer
+    mode="video"
+    design="skeuomorphic"
+    trueGlass
+    darkMode
+    controlsBehavior="hover-slide"
+    src="[https://cdn.home-server.lan/movies/stargate-1994-4k.mp4](https://cdn.home-server.lan/movies/stargate-1994-4k.mp4)"
+    title="Stargate"
+    artist="Roland Emmerich"
+    year={1994}
+    contentRating="PG-13"
+    rating={8.4}
+    streamSpecs={{ resolution: '4K UHD', spatialOrHdr: 'Dolby Vision • Atmos', codec: 'HEVC' }}
+    headerNode={
+      <BrandedMediaHeader
+        networkLabel="MITO CINEMA VAULT"
+        logo={<Icon color="#38bdf8" height="22" name="rocket" width="22"/>}
+      />
+    }
+  />
+);
+```
+
+<Canvas of={MediaPlayerStories.RichLogoMetadataHeader} />
+
+---
+
+## 4. Composite Architecture, Subcomponents & `useMediaPlayerContext()`
+
+### Internal Turnkey Anatomy
+When you render `<MediaPlayer />` without `children`, it assembles the following internal composite tree (including two structural CSS grid helpers—`.mito-mplayer-body` and `.mito-mplayer-stage-col`—and an automatically managed `<MediaPlayer.InfoModal />`):
+
+```tsx
+<MediaPlayer.Root {...props}>
+  {/* Split CSS Grid: 1fr stage + optional 310px right-hand playlist column (.has-playlist) */}
+  <div className="mito-mplayer-body has-playlist">
+    {/* Relative stage column stacking Header, Viewport/AudioStage, and ControlsOverlay */}
+    <div className="mito-mplayer-stage-col">
+      {headerNode ?? <MediaPlayer.Header/>}
+      {mode === 'audio' ? <MediaPlayer.AudioStage/> : <MediaPlayer.Viewport/>}
+      {controlsNode ?? <MediaPlayer.ControlsOverlay/>}
+    </div>
+
+    {/* Optional collapsible queue drawer */}
+    {playlistNode ?? <MediaPlayer.Playlist/>}
+  </div>
+
+  {/* Always mounted at Root — openable anytime via openInfoModal() or ref.current.openInfoModal() */}
+  <MediaPlayer.InfoModal .../>
+</MediaPlayer.Root>
+```
+
+### Subcomponent Reference Guide
+
+All layout subcomponents (`Header`, `Viewport`, `AudioStage`, `ControlsOverlay`, `Playlist`) accept standard HTML `div` attributes (`className`, `style`, `id`, event handlers) plus **`asChild?: boolean`** (via `@radix-ui/react-slot`):
+
+1. **`<MediaPlayer.Header>` (`MediaPlayerHeader`):**
+   - **Default Behavior:** Displays active track/movie title, artist/season/codec subtitle, and action pills (`CC`, `☰ Queue`, `⧉ PiP`, `ⓘ Info`, `⤢ Fullscreen`). Automatically slides upward out of view (`is-hidden`) when video is playing and `controlsVisible` is `false`.
+   - **Custom `children`:** Replaces the inner left/right flex items while keeping the `.mito-mplayer-topbar` positioning, gradient backdrop, and slide-hide transitions. Use `.mito-mplayer-icon-pill` on custom buttons inside the header to inherit frosted-glass pill styling automatically.
+2. **`<MediaPlayer.Viewport>` (`MediaPlayerViewport`):**
+   - **Default Behavior:** Renders a `16:9` cinema stage (`height: 100%` in Fullscreen). Inspects `sourceInfo` from context: if `sourceInfo.isEmbed` is `true` (YouTube, Vimeo), mounts a responsive `<iframe>`; otherwise mounts a native `<video>` wired to `mediaElementRef` with `<track kind="subtitles">` tags. Clicking `<video>` toggles Play/Pause; double-clicking the viewport toggles Fullscreen.
+3. **`<MediaPlayer.AudioStage>` (`MediaPlayerAudioStage`):**
+   - **Default Behavior:** Renders the dynamic radial Color-Checker background (`.mito-mplayer-audio-ambient`), hidden `<audio>` element, cover artwork with active-play scale elevation, and `album • codec` / `songTitle` / `artist` typography (or an audio `<iframe>` for Spotify/SoundCloud).
+4. **`<MediaPlayer.ControlsOverlay>` (`MediaPlayerControlsOverlay`):**
+   - **Default Behavior:** Wraps `<MediaControls />` inside `.mito-mplayer-controls-dock`, automatically switching `<MediaControls layout>` between `'stacked'` (audio) and `'inline'` (video/stream) and handling `'hover-slide'`, `'auto-hide'`, and `'static'` choreography.
+   - **Custom `children`:** Pass a customized `<MediaControls />` (for example, hiding Back/Skip or adding `extraControls`) inside `<MediaPlayer.ControlsOverlay>` to customize the transport buttons while keeping the sliding glass overlay dock!
+5. **`<MediaPlayer.Playlist>` (`MediaPlayerPlaylist`):**
+   - **Default Behavior:** Renders when `playlistOpen` is `true` and `playlist.items.length > 0`. Displays the playlist title, item count, cover thumbnails, artist/show subtitles, and durations. Automatically stacks below the stage on viewports `<= 900px`.
+6. **`<MediaPlayer.InfoModal>` (`MediaPlayerInfoModal`):**
+   - **Default Behavior:** Already mounted inside `<MediaPlayer.Root>`—even when you pass custom `children` to `<MediaPlayer.Root>`, calling `openInfoModal()` from `useMediaPlayerContext()` (or `playerRef.current?.openInfoModal()`) opens the modal with zero extra JSX. Can also be imported and mounted standalone outside `MediaPlayer`.
+
+---
+
+### `useMediaPlayerContext()` Hook Reference
+
+Any custom component rendered inside `<MediaPlayer.Root>` or inside `headerNode`, `controlsNode`, or `playlistNode` can call `useMediaPlayerContext()`:
+
+<table>
+  <thead>
+    <tr>
+      <th>Property / Method</th>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>activeTrack</code> / <code>activeTrackIndex</code></td>
+      <td><code>MediaTrackItem</code> / <code>number</code></td>
+      <td>Normalized metadata object and zero-based index of the currently loaded item.</td>
+    </tr>
+    <tr>
+      <td><code>playlist</code></td>
+      <td><code>MediaPlaylistSchema</code></td>
+      <td>Normalized playlist container (<code>&#123; id, title, items &#125;</code>).</td>
+    </tr>
+    <tr>
+      <td><code>mode</code> / <code>sourceInfo</code></td>
+      <td><code>MediaPlayerMode</code> / <code>ResolvedSourceInfo</code></td>
+      <td>Effective stage mode (auto-resolves to <code>'audio'</code> for audio playlist items) and detected platform/MIME info.</td>
+    </tr>
+    <tr>
+      <td><code>ambientColor</code></td>
+      <td><code>string</code></td>
+      <td>Resolved accent color (either sampled dynamically from <code>coverArt</code> by Color Checker or explicit <code>accentColor</code>).</td>
+    </tr>
+    <tr>
+      <td><code>isPlaying</code> / <code>currentTime</code> / <code>duration</code> / <code>bufferedTime</code></td>
+      <td><code>boolean</code> / <code>number</code></td>
+      <td>Live playback telemetry synchronized with the underlying media element.</td>
+    </tr>
+    <tr>
+      <td><code>volume</code> / <code>muted</code> / <code>playbackRate</code></td>
+      <td><code>number</code> / <code>boolean</code> / <code>number</code></td>
+      <td>Current audio gain (<code>0</code>–<code>1</code>), mute flag, and speed multiplier (e.g., <code>1.25</code>).</td>
+    </tr>
+    <tr>
+      <td><code>controlsVisible</code> / <code>controlsBehavior</code></td>
+      <td><code>boolean</code> / <code>MediaControlsVisibilityMode</code></td>
+      <td>Whether overlay chrome is currently visible (useful for syncing custom HUD overlays with <code>hover-slide</code>).</td>
+    </tr>
+    <tr>
+      <td><code>activeSubtitleId</code> / <code>cycleSubtitles</code></td>
+      <td><code>string | null</code> / <code>() =&gt; void</code></td>
+      <td>Active WebVTT subtitle track ID and helper to cycle through available languages + Off.</td>
+    </tr>
+    <tr>
+      <td><code>playlistOpen</code> / <code>setPlaylistOpen</code></td>
+      <td><code>boolean</code> / <code>Dispatch&lt;SetStateAction&lt;boolean&gt;&gt;</code></td>
+      <td>Controls visibility of <code>&lt;MediaPlayer.Playlist /&gt;</code>.</td>
+    </tr>
+    <tr>
+      <td><code>isFullscreen</code> / <code>toggleFullscreen</code> / <code>togglePictureInPicture</code></td>
+      <td><code>boolean</code> / <code>() =&gt; Promise&lt;void&gt;</code></td>
+      <td>Fullscreen state and async triggers for native Fullscreen and Picture-in-Picture.</td>
+    </tr>
+    <tr>
+      <td><code>selectTrack</code> / <code>nextTrack</code> / <code>previousTrack</code></td>
+      <td>Queue navigation functions</td>
+      <td>Switches playlist items (<code>selectTrack(index, playNow?)</code>) respecting <code>loop</code> and <code>shuffle</code>.</td>
+    </tr>
+    <tr>
+      <td><code>openInfoModal</code></td>
+      <td><code>() =&gt; void</code></td>
+      <td>Opens the root-mounted <code>MediaPlayerInfoModal</code> for the active track.</td>
+    </tr>
+    <tr>
+      <td><code>mediaElementRef</code> / <code>controlsRef</code></td>
+      <td>React Refs</td>
+      <td>Direct refs to the underlying <code>HTMLMediaElement</code> and inner <code>MediaControlsHandle</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+### Full Compound Composition Example (`<MediaPlayer.Root>`)
+
+When composing with `<MediaPlayer.Root>`, wrap the stage column in `.mito-mplayer-body` and `.mito-mplayer-stage-col` (or your own flex/grid containers). If your player supports mixed audio/video playlists, read `mode` from `useMediaPlayerContext()` to switch between `<MediaPlayer.AudioStage />` and `<MediaPlayer.Viewport />`:
+
+```tsx
+import React from 'react';
+import { MediaPlayer, useMediaPlayerContext } from '@emeraldemperaur/mito-ui';
+
+const AdaptiveStageSwitch = () => {
+  const { mode } = useMediaPlayerContext();
+  return mode === 'audio' ? <MediaPlayer.AudioStage/> : <MediaPlayer.Viewport/>;
+};
+
+const CustomCodecPill = () => {
+  const { sourceInfo, ambientColor, playbackRate, activeSubtitleId } = useMediaPlayerContext();
+  return (
+    <span
+      style={{
+        fontSize: '0.7rem',
+        padding: '0.25rem 0.6rem',
+        borderRadius: 999,
+        border: `1px solid ${ambientColor}`,
+      }}
+    >
+      {sourceInfo.platform.toUpperCase()} • {playbackRate}x • CC:{activeSubtitleId || 'OFF'}
+    </span>
+  );
+};
+
+export const CompoundOutlinePlayer = () => (
+  <MediaPlayer.Root controlsBehavior="static" darkAccentColor="#38bdf8" darkMode design="outline" mode="video" seasonEpisode="S02 • E04" showName="Severance" src="[https://jellyfin.home.lan/Videos/s02e04/stream.mp4](https://jellyfin.home.lan/Videos/s02e04/stream.mp4)" title="Woe's Hollow" transparentControls="{false}">
+    <div className="mito-mplayer-body">
+      <div className="mito-mplayer-stage-col">
+        <MediaPlayer.Header>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <strong>Severance • S02E04</strong>
+            <CustomCodecPill/>
+          </div>
+        </MediaPlayer.Header>
+        <AdaptiveStageSwitch/>
+        <MediaPlayer.ControlsOverlay/>
+      </div>
+      <MediaPlayer.Playlist/>
+    </div>
+  </MediaPlayer.Root>
+);
+```
+
+<Canvas of={MediaPlayerStories.OutlineCompoundCustomPlayer} />
+
+---
+
+## 5. Step-by-Step Quickstart Recipes
+
+### Recipe 1: Apple / YouTube Music Audio Mode (`enableColorChecker` + `enableMediaSession`)
+Set `mode="audio"` and `enableColorChecker={true}`. When `accentColor` and `darkAccentColor` are omitted, `MediaPlayer` samples the dominant color from `coverArt` via an offscreen HTML5 Canvas (requires CORS-enabled image headers or same-origin/data-URI art) and smoothly animates the stage aura, cover shadow, and `MediaControls` accent:
+
+```tsx
+import React from 'react';
+import { MediaPlayer } from '@emeraldemperaur/mito-ui';
+
+export const StudioAudioPlayer = () => (
+  <MediaPlayer '24-bit 'Direct 'FLAC', / 96kHz', Play', album="Stargate (Original Motion Picture Soundtrack)" artist="David Arnold & Sinfonia of London" bitrateOrMode: codec: coverArt="/artwork/stargate-ost.jpg" darkMode design="neumorphic" enableColorChecker enableMediaSession mode="audio" resolution: songTitle="Overture to Abydos" src="/media/stargate-overture.flac" streamSpecs="{{" synopsis="Recorded in one continuous orchestral session with zero dynamic compression." totalTime="03:48" trueGlass }}/>
+);
+```
+
+<Canvas of={MediaPlayerStories.NeumorphicAudioColorChecker} />
+
+---
+
+### Recipe 2: 4K Cinema Video Mode w/ Hover-Slide Controls & WebVTT Subtitles
+In `mode="video"`, `controlsBehavior` defaults to `'hover-slide'`—sliding both the top bar and translucent glass `MediaControls` dock out of frame whenever video is actively playing and the pointer leaves the player (reappearing immediately on hover, mouse movement, pause, or keyboard focus). Pass `subtitles` to activate the **`[CC]`** toggle pill in the header:
+
+```tsx
+import React from 'react';
+import { MediaPlayer } from '@emeraldemperaur/mito-ui';
+
+export const StargateHomeTheaterPlayer = () => (
+  <MediaPlayer '/subs/stargate.en.vtt', '/subs/stargate.fr.vtt', '4K 'Dolby 'English 'Français' 'HEVC', 'en', 'fr', (CC)', Atmos', UHD', Vision ]} artist="Roland Emmerich" backdropUrl="[https://image.tmdb.org/t/p/w1280/s3TBrRGB1iav7gFOCNx3H31MoES.jpg](https://image.tmdb.org/t/p/w1280/s3TBrRGB1iav7gFOCNx3H31MoES.jpg)" codec: contentRating="PG-13" controlsBehavior="hover-slide" coverArt="[https://image.tmdb.org/t/p/w500/435v2c4e2X9bf2tF65A2oB4dG5z.jpg](https://image.tmdb.org/t/p/w500/435v2c4e2X9bf2tF65A2oB4dG5z.jpg)" darkMode default: design="skeuomorphic" id: label: mode="video" movieName="Stargate" rating="{8.4}" resolution: spatialOrHdr: src="[https://cdn.home-server.lan/movies/stargate-1994-4k.mp4](https://cdn.home-server.lan/movies/stargate-1994-4k.mp4)" src: srclang: streamSpecs="{{" subtitles="{[" synopsis="An interstellar teleportation device, unearthed at Giza in 1928, leads Colonel Jack O’Neil and Egyptologist Dr. Daniel Jackson through a wormhole to the desert world of Abydos." title="Stargate" transparentControls true width="960px" year="{1994}" { }, }} •/>
+);
+```
+
+> **CORS Note for `<track>` Subtitles:** When loading `.vtt` files from a different origin, `MediaPlayer` automatically sets `crossOrigin="anonymous"` on `<video>` whenever `subtitles` are supplied—ensure both your media and `.vtt` CDN endpoints return `Access-Control-Allow-Origin`.
+
+<Canvas of={MediaPlayerStories.SkeuomorphicCinemaVideoSubtitles} />
+
+---
+
+## 6. The `mediaPlaylist` JSON Contract & Schema Reference
+
+`MediaPlayer` accepts either a **`MediaPlaylistSchema`** root object or a flat **`MediaTrackItem[]`** array via `mediaPlaylist`. Only **`id`**, **`src`**, and **`title`** are required on each track item—all audio, cinema, subtitle, chapter, cast, and stream-telemetry fields are optional.
+
+A single playlist can mix modalities freely: selecting an `audio` item mounts `<MediaPlayerAudioStage />`, while selecting a `video` or `stream` item switches to `<MediaPlayerViewport />`.
+
+<Canvas of={MediaPlayerStories.MaterialMixedModalitiesPlaylist} />
+
+### A. Minimal Starter `playlistJson`
+
+```json
+{
+  "id": "playlist-minimal-01",
+  "title": "Starter Media Queue",
+  "initialTrackIndex": 0,
+  "items": [
+    {
+      "id": "track-01",
+      "mediaType": "audio",
+      "src": "[https://cdn.example.com/audio/solaris-prelude.mp3](https://cdn.example.com/audio/solaris-prelude.mp3)",
+      "title": "Solaris Prelude",
+      "artist": "Vanguard Ensemble",
+      "album": "Aphelion Sessions",
+      "totalTime": "04:18",
+      "coverArt": "[https://cdn.example.com/artwork/aphelion.jpg](https://cdn.example.com/artwork/aphelion.jpg)"
+    },
+    {
+      "id": "track-02",
+      "mediaType": "video",
+      "src": "[https://cdn.example.com/movies/stargate-1994.mp4](https://cdn.example.com/movies/stargate-1994.mp4)",
+      "title": "Stargate",
+      "movieName": "Stargate",
+      "totalTime": "12:14",
+      "coverArt": "[https://cdn.example.com/posters/stargate-poster.jpg](https://cdn.example.com/posters/stargate-poster.jpg)",
+      "backdropUrl": "[https://cdn.example.com/backdrops/stargate-wide.jpg](https://cdn.example.com/backdrops/stargate-wide.jpg)"
+    }
+  ]
+}
+```
+
+### B. Full-Featured `playlistJson` (Audio, 4K Subtitled Video & Live HLS)
+
+```json
+{
+  "id": "vanguard-showcase-queue",
+  "title": "Mito Multimedia Showcase",
+  "description": "Mixed-modality reference queue covering lossless audio, 4K subtitled video, and live HLS broadcast.",
+  "coverArt": "[https://cdn.example.com/artwork/showcase-cover.jpg](https://cdn.example.com/artwork/showcase-cover.jpg)",
+  "initialTrackIndex": 0,
+  "items": [
+    {
+      "id": "audio-flac-01",
+      "src": "[https://cdn.example.com/audio/solaris-suite.flac](https://cdn.example.com/audio/solaris-suite.flac)",
+      "mimeType": "audio/flac",
+      "mediaType": "audio",
+      "title": "Solaris Acoustic Suite",
+      "songTitle": "Solaris Acoustic Suite",
+      "artist": "Vanguard Chamber Ensemble",
+      "album": "Aphelion Sessions (Deluxe)",
+      "totalTime": "34:40",
+      "durationSeconds": 2080,
+      "year": 2026,
+      "contentRating": "CLEAN",
+      "rating": 4.9,
+      "coverArt": "[https://cdn.example.com/artwork/aphelion-deluxe.jpg](https://cdn.example.com/artwork/aphelion-deluxe.jpg)",
+      "synopsis": "Recorded in a single continuous acoustic take at Studio B using vintage ribbon microphones.",
+      "genres": ["Modern Classical", "Ambient", "Acoustic"],
+      "cast": [
+        {
+          "name": "Elena Rostova",
+          "role": "Conductor & Solo Cello",
+          "avatarUrl": "[https://cdn.example.com/avatars/elena.jpg](https://cdn.example.com/avatars/elena.jpg)"
+        }
+      ],
+      "chapters": [
+        { "id": "ch-1", "title": "I. Dawn Orbit", "startTimeSeconds": 0 },
+        { "id": "ch-2", "title": "II. Perihelion", "startTimeSeconds": 615 },
+        { "id": "ch-3", "title": "III. Apogee", "startTimeSeconds": 1420 }
+      ],
+      "streamSpecs": {
+        "codec": "FLAC",
+        "resolution": "24-bit / 96 kHz",
+        "spatialOrHdr": "Dolby Atmos",
+        "bitrateOrMode": "Direct Play • 2,840 kbps"
+      },
+      "isLive": false
+    },
+    {
+      "id": "video-stargate-02",
+      "src": "[https://cdn.example.com/movies/stargate-1994-4k.mp4](https://cdn.example.com/movies/stargate-1994-4k.mp4)",
+      "mimeType": "video/mp4",
+      "mediaType": "video",
+      "title": "Stargate",
+      "movieName": "Stargate",
+      "artist": "Roland Emmerich",
+      "totalTime": "121:00",
+      "durationSeconds": 7260,
+      "year": 1994,
+      "contentRating": "PG-13",
+      "rating": 8.4,
+      "coverArt": "[https://cdn.example.com/posters/stargate-poster.jpg](https://cdn.example.com/posters/stargate-poster.jpg)",
+      "backdropUrl": "[https://cdn.example.com/backdrops/stargate-fanart.jpg](https://cdn.example.com/backdrops/stargate-fanart.jpg)",
+      "synopsis": "An interstellar teleportation device, found in Egypt, leads a military and scientific expedition to the desert planet Abydos.",
+      "genres": ["Sci-Fi", "Action", "Adventure"],
+      "subtitles": [
+        {
+          "id": "sub-en",
+          "src": "[https://cdn.example.com/subs/stargate.en.vtt](https://cdn.example.com/subs/stargate.en.vtt)",
+          "srclang": "en",
+          "label": "English (CC)",
+          "default": true
+        }
+      ],
+      "chapters": [
+        { "id": "sg-c1", "title": "I. Giza Excavation (1928)", "startTimeSeconds": 0 },
+        { "id": "sg-c2", "title": "II. Creek Mountain Gate Room", "startTimeSeconds": 1420 }
+      ],
+      "streamSpecs": {
+        "codec": "HEVC",
+        "resolution": "2160p 4K UHD",
+        "spatialOrHdr": "Dolby Vision • Atmos",
+        "bitrateOrMode": "Direct Play • 58 Mbps"
+      },
+      "isLive": false
+    },
+    {
+      "id": "stream-live-03",
+      "src": "[https://cdn.example.com/live/sgc-malp/master.m3u8](https://cdn.example.com/live/sgc-malp/master.m3u8)",
+      "mimeType": "application/vnd.apple.mpegurl",
+      "mediaType": "stream",
+      "title": "Abydos MALP Telemetry Downlink",
+      "artist": "Cheyenne Mountain SGC Relay",
+      "totalTime": "LIVE",
+      "backdropUrl": "[https://cdn.example.com/backdrops/sgc-gate-horizon.jpg](https://cdn.example.com/backdrops/sgc-gate-horizon.jpg)",
+      "streamSpecs": {
+        "codec": "HLS / H.264",
+        "resolution": "1080p60",
+        "bitrateOrMode": "Adaptive Bitrate"
+      },
+      "isLive": true
+    }
+  ]
+}
+```
+
+### C. Formal JSON Schema (`mediaPlaylist.schema.json`)
+
+```json
+{
+  "$schema": "[https://json-schema.org/draft/2020-12/schema](https://json-schema.org/draft/2020-12/schema)",
+  "$id": "[https://mito-ui.dev/schemas/media-playlist.schema.json](https://mito-ui.dev/schemas/media-playlist.schema.json)",
+  "title": "MediaPlaylistSchema",
+  "description": "JSON playlist contract consumed by the Mito UI MediaPlayer component.",
+  "type": "object",
+  "required": ["items"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string" },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "coverArt": { "type": "string", "format": "uri-reference" },
+    "initialTrackIndex": { "type": "integer", "minimum": 0, "default": 0 },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/MediaTrackItem" }
+    }
+  },
+  "$defs": {
+    "MediaTrackItem": {
+      "type": "object",
+      "required": ["id", "src", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "src": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["audio", "video", "stream"] },
+        "title": { "type": "string" },
+        "songTitle": { "type": "string" },
+        "artist": { "type": "string" },
+        "album": { "type": "string" },
+        "movieName": { "type": "string" },
+        "showName": { "type": "string" },
+        "seasonEpisode": { "type": "string" },
+        "totalTime": { "type": "string" },
+        "durationSeconds": { "type": "number", "minimum": 0 },
+        "coverArt": { "type": "string", "format": "uri-reference" },
+        "backdropUrl": { "type": "string", "format": "uri-reference" },
+        "year": { "type": ["string", "integer"] },
+        "contentRating": { "type": "string" },
+        "rating": { "type": "number", "minimum": 0 },
+        "synopsis": { "type": "string" },
+        "genres": { "type": "array", "items": { "type": "string" } },
+        "cast": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "role": { "type": "string" },
+              "avatarUrl": { "type": "string", "format": "uri-reference" }
+            }
+          }
+        },
+        "subtitles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "src", "srclang", "label"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "src": { "type": "string", "format": "uri-reference" },
+              "srclang": { "type": "string" },
+              "label": { "type": "string" },
+              "default": { "type": "boolean", "default": false }
+            }
+          }
+        },
+        "chapters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "startTimeSeconds"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "startTimeSeconds": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "streamSpecs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "codec": { "type": "string" },
+            "resolution": { "type": "string" },
+            "spatialOrHdr": { "type": "string" },
+            "bitrateOrMode": { "type": "string" }
+          }
+        },
+        "isLive": { "type": "boolean", "default": false }
+      }
+    }
+  }
+}
+```
+
+---
+
+## 7. Platform & Streaming Engine Integrations
+
+### 7.1 HLS (`.m3u8`) & MPEG-DASH (`.mpd`) Adaptive Engines (`onAttachStreamEngine`)
+Safari plays `.m3u8` HLS streams natively, while Chromium and Firefox generally rely on Media Source Extensions (`hls.js` or `dashjs`). Rather than bundling MSE libraries when unused, `MediaPlayer` invokes **`onAttachStreamEngine(mediaElement, src, platform)`** whenever `detectMediaSourceInfo` detects an `.m3u8` (`'hls'`) or `.mpd` (`'dash'`) URL:
+
+```tsx
+import React from 'react';
+import Hls from 'hls.js';
+import { MediaPlayer } from '@emeraldemperaur/mito-ui';
+
+export const AdaptiveHLSPlayer = ({ streamUrl }: { streamUrl: string }) => (
+  <MediaPlayer '1080p60', 'Adaptive', 'HLS / HEVC', bitrateOrMode: codec: darkMode design="skeuomorphic" mode="stream" onAttachStreamEngine="{(mediaEl," resolution: src="{streamUrl}" src, streamSpecs="{{" title="SGC MALP Wormhole Telemetry — Abydos Gate" trueGlass }}> {
+      if (platform === 'hls') {
+        if (mediaEl.canPlayType('application/vnd.apple.mpegurl')) {
+          mediaEl.src = src;
+          return;
+        }
+        if (Hls.isSupported()) {
+          const hls = new Hls({ lowLatencyMode: true });
+          hls.loadSource(src);
+          hls.attachMedia(mediaEl);
+          // Returned cleanup runs automatically on track change or unmount
+          return () => hls.destroy();
+        }
+      }
+    }}
+  />
+);
+```
+
+<Canvas of={MediaPlayerStories.PlatformHLSAndHomeMediaServers} />
+
+---
+
+### 7.2 Jellyfin, Emby & Plex Home Media Server Integration
+Pair `MediaCard` (for catalog browsing) with `MediaPlayer` (for Direct Play / HLS streaming, WebVTT subtitles, and chapter jumping) by mapping your Jellyfin `BaseItemDto` or Plex `Metadata` stream and `.vtt` endpoints:
+
+```tsx
+import React, { useRef } from 'react';
+import { MediaPlayer, type MediaPlayerHandle } from '@emeraldemperaur/mito-ui';
+
+export const JellyfinDirectPlayer = ({
+  serverUrl,
+  itemId,
+  apiKey,
+}: {
+  serverUrl: string;
+  itemId: string;
+  apiKey: string;
+}) => {
+  const playerRef = useRef<MediaPlayerHandle>(null);
+  const base = serverUrl.replace(/\/+$/, '');
+
+  return (
+    <MediaPlayer 'English 'en', (SubRip - `${base}/Videos/${itemId}/${itemId}/Subtitles/0/0/Stream.vtt?api_key="${apiKey}`," backdropUrl="{`${base}/Items/${itemId}/Images/Backdrop/0?api_key=${apiKey}`}" coverArt="{`${base}/Items/${itemId}/Images/Primary?api_key=${apiKey}`}" darkMode design="skeuomorphic" id: label: mode="video" ref="{playerRef}" seasonEpisode="S02 • E04" showName="Severance" src="{`${base}/Videos/${itemId}/stream.mp4?Static=true&api_key=${apiKey}`}" src: srclang: subtitles="{[" title="Woe's Hollow" transparentControls {> VTT)',
+          default: true,
+        },
+      ]}
+      streamSpecs={{
+        codec: 'HEVC',
+        resolution: '4K UHD',
+        spatialOrHdr: 'Dolby Vision',
+        bitrateOrMode: 'Direct Play',
+      }}
+    />
+  );
+};
+```
+
+---
+
+### 7.3 YouTube, Vimeo, Spotify & SoundCloud Auto-Embeds
+Pass any standard share URL from **YouTube** (`youtube.com/watch?v=...` or `youtu.be/...`), **Vimeo** (`vimeo.com/...`), **Spotify** (`open.spotify.com/track/...`, `album`, `playlist`, `episode`), or **SoundCloud** (`soundcloud.com/...`) to `src` (or inside `mediaPlaylist.items`). `detectMediaSourceInfo()` rewrites the link into a sandboxed, theme-matched embed iframe:
+
+<Canvas of={MediaPlayerStories.PlatformWebEmbedsShowcase} />
+
+---
+
+### 7.4 OS Lock-Screen & Hardware Media Keys (`enableMediaSession`)
+When `enableMediaSession={true}` (enabled by default), `MediaPlayer` synchronizes with `navigator.mediaSession`—populating OS media notifications (macOS Control Center, Windows Media Overlay, iOS/Android lock screens) with track titles, artist/album names, cover art, and live position state, while binding hardware keyboard and Bluetooth headphone **Play**, **Pause**, **Stop**, **Previous Track**, **Next Track**, and **Seek** keys directly to the player.
+
+---
+
+## 8. Imperative Handle (`ref` / `MediaPlayerHandle`)
+
+Attach `useRef<MediaPlayerHandle>(null)` to `<MediaPlayer ref={playerRef} />` for keyboard shortcuts, TV D-pad navigation, or external transcript/chapter synchronization:
+
+<table>
+  <thead>
+    <tr>
+      <th>Method Signature</th>
+      <th>Behavior</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>play()</code> / <code>pause()</code> / <code>togglePlay()</code> / <code>stop()</code></td>
+      <td>Controls active playback and syncs the underlying <code>&lt;audio&gt;</code> or <code>&lt;video&gt;</code> element.</td>
+    </tr>
+    <tr>
+      <td><code>seek(timeSeconds: number): void</code></td>
+      <td>Jumps to an exact timestamp in seconds.</td>
+    </tr>
+    <tr>
+      <td><code>nextTrack()</code> / <code>previousTrack()</code> / <code>selectTrack(idx, playNow?)</code></td>
+      <td>Navigates across <code>mediaPlaylist</code> items (respecting <code>loop</code> and <code>shuffle</code>).</td>
+    </tr>
+    <tr>
+      <td><code>toggleFullscreen(): Promise&lt;void&gt;</code></td>
+      <td>Enters or exits native browser Fullscreen on the player container.</td>
+    </tr>
+    <tr>
+      <td><code>togglePictureInPicture(): Promise&lt;void&gt;</code></td>
+      <td>Toggles floating Picture-in-Picture mode on HTML5 video streams.</td>
+    </tr>
+    <tr>
+      <td><code>openInfoModal()</code> / <code>closeInfoModal()</code></td>
+      <td>Programmatically opens or closes the Vanguard Multimedia Info Modal.</td>
+    </tr>
+    <tr>
+      <td><code>setSubtitleTrack(id: string | null): void</code></td>
+      <td>Activates a specific WebVTT subtitle track by <code>id</code>, or disables captions when <code>null</code>.</td>
+    </tr>
+    <tr>
+      <td><code>getActiveTrack(): MediaTrackItem</code></td>
+      <td>Returns the normalized active <code>MediaTrackItem</code> object.</td>
+    </tr>
+    <tr>
+      <td><code>getPlayerState(): MediaPlayerStateSnapshot</code></td>
+      <td>Returns a complete snapshot (<code>activeTrack</code>, <code>currentTime</code>, <code>duration</code>, <code>volume</code>, <code>playbackRate</code>, <code>ambientColor</code>, <code>activeSubtitleId</code>).</td>
+    </tr>
+    <tr>
+      <td><code>getMediaElement(): HTMLMediaElement | null</code></td>
+      <td>Returns the raw underlying <code>&lt;video&gt;</code> or <code>&lt;audio&gt;</code> DOM node (e.g., for Web Audio API visualizers or custom WebRTC streams).</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## 9. Troubleshooting Common Integration Issues
+
+<table>
+  <thead>
+    <tr>
+      <th>Symptom</th>
+      <th>Probable Cause</th>
+      <th>Resolution</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong><code>controlsBehavior="hover-slide"</code> or <code>"auto-hide"</code> stays visible</strong></td>
+      <td>Video is currently paused, viewport width is <code>&lt;= 600px</code> (touch-safe static dock), or <code>mode="audio"</code> is active.</td>
+      <td>Start video playback on a desktop viewport (<code>&gt; 600px</code>); controls intentionally stay pinned while paused so users can initiate playback.</td>
+    </tr>
+    <tr>
+      <td><strong><code>enableColorChecker</code> stays on fallback accent color</strong></td>
+      <td>Remote <code>coverArt</code> server omits <code>Access-Control-Allow-Origin</code> headers, preventing Canvas pixel reads, or an explicit <code>accentColor</code> / <code>darkAccentColor</code> is set.</td>
+      <td>Serve artwork with permissive CORS headers (or via same-origin proxy), and leave <code>accentColor</code> / <code>darkAccentColor</code> unset when automatic sampling is desired.</td>
+    </tr>
+    <tr>
+      <td><strong><code>[CC]</code> button toggles, but WebVTT captions do not appear on video</strong></td>
+      <td><code>.vtt</code> file is missing the required <code>WEBVTT</code> header on line 1, or cross-origin CORS headers are missing on either the video or <code>.vtt</code> host.</td>
+      <td>Verify the subtitle file begins with <code>WEBVTT</code> and both media and <code>.vtt</code> endpoints return <code>Access-Control-Allow-Origin</code>.</td>
+    </tr>
+    <tr>
+      <td><strong><code>.m3u8</code> HLS stream plays in Safari, but fails in Chrome/Firefox</strong></td>
+      <td>Chromium and Firefox typically require Media Source Extensions (<code>hls.js</code>) for <code>.m3u8</code> manifests.</td>
+      <td>Provide the <code>onAttachStreamEngine</code> callback (see Section 7.1) to bind <code>hls.js</code> when <code>platform === 'hls'</code>.</td>
+    </tr>
+    <tr>
+      <td><strong><code>autoPlay=&#123;true&#125;</code> does not start immediately on page load</strong></td>
+      <td>Modern browsers generally block unmuted autoplay prior to user interaction on the page.</td>
+      <td>Pair <code>autoPlay=&#123;true&#125;</code> with <code>defaultMuted=&#123;true&#125;</code> for background/hero video loops, or call <code>playerRef.current?.play()</code> from a user click handler.</td>
+    </tr>
+  </tbody>
+</table>

@@ -27,14 +27,9 @@ import { Button } from '../Buttons/Button';
 import { Icon } from '../../components/icons/Icons';
 import '../../styles/fonts.scss';
 import BlobLogo from '../Navigation/DripLogo';
-import devLogo from './me-dev-logo-white.png';
+import devLogo from '../../assets/me-devlogo-black.png';
+import claudeLogo from '../../assets/claude-icon.png';
 
-
-// ---------------------------------------------------------------------------
-// CUSTOM ROLE AVATAR COMPONENTS & PRESET CATALOGS
-// Overrides the built-in `TesseractAvatarIcon` cube (`assistantAvatar` / `systemAvatar`)
-// and `UserDefaultAvatarIcon` (`userAvatar`).
-// ---------------------------------------------------------------------------
 const AvatarBadge: React.FC<{
   bg: string;
   fg?: string;
@@ -145,9 +140,7 @@ const SYSTEM_AVATAR_PRESETS: Record<SystemAvatarPresetKey, React.ReactNode | und
   defaultCube: undefined,
 };
 
-// ---------------------------------------------------------------------------
-// SAMPLE MULTIMODAL ARTIFACTS (WEB HTML, CSV DATA GRID, IAC CODE)
-// ---------------------------------------------------------------------------
+
 const LIVE_HTML_ARTIFACT: SportelloArtifact = {
   id: 'art-exec-telemetry-html',
   type: 'web',
@@ -286,7 +279,6 @@ type ConversationPresetKey =
   | 'paginatedHistory'
   | 'multiAgentSystemLog';
 
-// Clean 2-party conversation (USER ↔ ASSISTANT only) for standard stories
 const EXECUTIVE_SEED_MESSAGES: SportelloMessageData[] = [
   {
     id: 'msg-1',
@@ -497,7 +489,7 @@ const QuickFillSqlChip: React.FC<{ onFilled?: () => void }> = ({ onFilled }) => 
 
 const openStoryInStandaloneTab = (storySlug: string) => {
   if (typeof window === 'undefined') return;
-  const fullStoryId = `ai-aisportello--${storySlug}`;
+  const fullStoryId = `intelligence-aisportello--${storySlug}`;
   const basePath = window.location.pathname.endsWith('iframe.html')
     ? window.location.pathname
     : '/iframe.html';
@@ -567,9 +559,7 @@ const FALLBACK_CANVAS_ESCAPE_CSS = `
   }
 `;
 
-// ---------------------------------------------------------------------------
-// STORYBOOK META (100% PROP COVERAGE — CLEAN 2-PARTY CONVERSATION DEFAULTS)
-// ---------------------------------------------------------------------------
+
 export interface AISportelloStoryProps extends AISportelloProps {
   conversationPreset?: ConversationPresetKey;
   assistantAvatarPreset?: AssistantAvatarPresetKey;
@@ -620,7 +610,7 @@ const meta: Meta<AISportelloStoryProps> = {
       story: { inline: true },
       description: {
         component:
-          'Enterprise-grade AI, RAG, and Multi-Agent Conversational Terminal supporting **turnkey declarative props** (`<AISportello />`), **customizable avatars** (`assistantAvatar`, `userAvatar`, `systemAvatar`, plus per-message `<SportelloMessage avatar={...} />`), **turnkey slot overrides** (`headerNode`, `terminalNode`, `preFlightTitle`, `preFlightDescription`), **3-tier prompt input injection**, and **compound-component composition** (`<AISportello.Root>`).',
+          'Enterprise-grade AI, RAG, and Multi-Agent Conversational Terminal supporting **turnkey declarative props** (`<AISportello />`), **customizable protocol tags** (`systemContextTag`, `systemAuthTag`), **customizable avatars** (`assistantAvatar`, `userAvatar`, `systemAvatar`, plus per-message `<SportelloMessage avatar={...} />`), **turnkey slot overrides** (`headerNode`, `terminalNode`, `preFlightTitle`, `preFlightDescription`), **3-tier prompt input injection**, and **compound-component composition** (`<AISportello.Root>`).',
       },
     },
   },
@@ -1128,7 +1118,17 @@ const meta: Meta<AISportelloStoryProps> = {
       table: { category: 'Terminal Console & Context', defaultValue: { summary: '20' }, type: { summary: 'number' } },
     },
 
-    // 7. ARTIFACTS, RLHF FEEDBACK & HITL CALLBACKS
+    // 7. ARTIFACTS, RLHF FEEDBACK & HITL PROTOCOL CALLBACKS
+    systemAuthTag: {
+      control: 'text',
+      description:
+        'XML tag name used to detect, parse, and strip Human-in-the-Loop (HITL) tool authorization prompts in assistant messages and transcript exports.',
+      table: {
+        category: 'Artifacts, Feedback & HITL',
+        defaultValue: { summary: "'vanguard_auth_request'" },
+        type: { summary: 'string' },
+      },
+    },
     enableCopy: {
       control: 'boolean',
       description: 'Enables the 1-click Copy button on assistant messages.',
@@ -1175,7 +1175,8 @@ const meta: Meta<AISportelloStoryProps> = {
     },
     onToolApproval: {
       control: false,
-      description: 'Human-in-the-loop callback fired when an operator approves or denies a `<vanguard_auth_request>` tool prompt.',
+      description:
+        'Human-in-the-loop callback fired when an operator approves or denies a tool prompt matching `systemAuthTag` (defaults to `<vanguard_auth_request>`).',
       table: {
         category: 'Artifacts, Feedback & HITL',
         type: { summary: '(toolName: string, approved: boolean, message: SportelloMessageData) => void' },
@@ -1344,6 +1345,7 @@ const meta: Meta<AISportelloStoryProps> = {
     placeholder: 'Ask AISportello a question, drop files, or attach context URLs...',
     readOnly: false,
     systemContextTag: 'vanguard_system_context',
+    systemAuthTag: 'vanguard_auth_request',
     maxFileSizeMB: 25,
     maxUrlCount: 20,
     enableCopy: true,
@@ -1401,6 +1403,15 @@ export const Playground: Story = {
     const resolvedTools = enabledToolOptions.map((k) => TOOL_OPTIONS_CATALOG[k]).filter(Boolean);
     const resolvedStarters = enabledStarterPrompts.map((k) => PROMPT_OPTIONS_CATALOG[k]).filter(Boolean);
     const resolvedLinks = enabledDefaultLinks.map((k) => DEFAULT_LINK_CATALOG[k]).filter(Boolean);
+
+    const activeAuthTag = args.systemAuthTag || 'vanguard_auth_request';
+    const resolvedDefaultMessages =
+      conversationPreset === 'hitlApproval'
+        ? HITL_SEED_MESSAGES.map((m) => ({
+            ...m,
+            content: m.content.replace(/vanguard_auth_request/g, activeAuthTag),
+          }))
+        : CONVERSATION_PRESETS[conversationPreset];
 
     const hasCustomRoleTheme = Boolean(userBubbleBg || userBubbleText || aiBubbleBg || aiBubbleText);
     const resolvedTheme: SportelloThemeOverrides | undefined = hasCustomRoleTheme
@@ -1498,15 +1509,16 @@ export const Playground: Story = {
 
         <AISportello
           ref={sportelloRef}
-          key={`${runKey}-${conversationPreset}-${enabledDefaultLinks.join(',')}`}
+          key={`${runKey}-${conversationPreset}-${activeAuthTag}-${enabledDefaultLinks.join(',')}`}
           {...args}
-          defaultMessages={CONVERSATION_PRESETS[conversationPreset]}
+          defaultMessages={resolvedDefaultMessages}
           defaultHyperlinks={resolvedLinks}
-          assistantAvatar={<BlobLogo width="23px" height="23px" color={isDark ? '#38bdf8' : '#800020'} />}
-          userAvatar={<img src={devLogo} width={'33px'} height={'33px'} />}
+          assistantAvatar={<BlobLogo width="33px" height="33px" color={isDark ? '#38bdf8' : '#800020'} />}
+          userAvatar={<img src={devLogo} width="69px" height="69px"/>}
           systemAvatar={SYSTEM_AVATAR_PRESETS[systemAvatarPreset]}
           isAiTyping={forceThinkingPreview ? true : undefined}
           agentActivity={AGENT_ACTIVITY_PRESETS[activeAgentActivityPreset]}
+          placeholder="Ask Prometheus a question, drop files, or attach context URLs..."
           promptOptions={resolvedPrompts}
           toolOptions={resolvedTools}
           starterPrompts={resolvedStarters}
@@ -1529,7 +1541,9 @@ export const Playground: Story = {
           onArtifactSave={(art) => setTelemetry(`onArtifactSave("${art.label || art.id}") → Saved downstream`)}
           onMessageFeedback={(id, fb) => setTelemetry(`onMessageFeedback("${id}", "${fb}") recorded`)}
           onToolApproval={(tool, ok) =>
-            setTelemetry(`onToolApproval("${tool}", approved=${ok}) dispatched`)
+            setTelemetry(
+              `onToolApproval("${tool}", approved=${ok}) parsed via <${activeAuthTag}>`
+            )
           }
           onTranscriptExport={(fmt) => setTelemetry(`onTranscriptExport("${fmt}") downloaded`)}
         />
@@ -1540,7 +1554,7 @@ export const Playground: Story = {
     docs: {
       description: {
         story:
-          'Interactive 2-party (`USER` ↔ `ASSISTANT`) workbench showcasing custom `assistantAvatar` and `userAvatar` overrides (replacing the built-in `TesseractAvatarIcon` cube), portaled full-page `SportelloFullScreenModal` previews, and a 1-click **Open Standalone Tab ↗** launcher.',
+          'Interactive 2-party (`USER` ↔ `ASSISTANT`) workbench showcasing custom `assistantAvatar` and `userAvatar` overrides, configurable `systemContextTag` / `systemAuthTag` protocol tags, portaled full-page `SportelloFullScreenModal` previews, and a 1-click **Open Standalone Tab ↗** launcher.',
       },
       source: {
         code: `import React, { useRef } from 'react';
@@ -1557,6 +1571,8 @@ export const ExecutiveAIConsole = () => {
       provider="aws-bedrock"
       endpoint="/api/bedrock/converse"
       modelId="us.amazon.nova-pro-v1:0"
+      systemContextTag="vanguard_system_context"
+      systemAuthTag="vanguard_auth_request"
       title="Prometheus"
       statusBadge="ACTIVE RAG"
       logo={<Icon name="rocket" width="36" height="36" color="#800020" />}
@@ -1564,6 +1580,7 @@ export const ExecutiveAIConsole = () => {
       userAvatar={<Icon name="dashboard" width="17" height="17" color="#ffffff" />}
       enableCopy
       enableFeedback
+      placeholder="Ask Prometheus a question, drop files, or attach context URLs..."
     />
   );
 };`,
@@ -1587,13 +1604,14 @@ export const MaterialStandardVariant: Story = {
           primaryColor="#2563eb"
           backgroundColor="#ffffff"
           title="Mito Cloud Assistant"
-          subtitle="Material Surface • Standard Asymmetric Bubbles"
+          subtitle="Production Agent • Standard Deployment Provisioner"
+          placeholder="Ask Mito Cloud Assistant a question or attach context URLs..."
           statusBadge="ONLINE"
           height={600}
           fontFamily="Inter, system-ui, sans-serif"
-          logo={<Icon name="dashboard" width="28" height="28" color="#2563eb" />}
-          assistantAvatar={<Icon name="dashboard" width="18" height="18" color="#2563eb" />}
-          userAvatar={<AvatarBadge bg="#2563eb">LA</AvatarBadge>}
+          logo={<BlobLogo width="28" height="28" color="#2563eb" />}
+          assistantAvatar={<BlobLogo width="18" height="18" color="#2563eb" />}
+          userAvatar={<AvatarBadge bg="#2563eb">EE</AvatarBadge>}
           defaultMessages={EXECUTIVE_SEED_MESSAGES}
           promptOptions={[PROMPT_OPTIONS_CATALOG.ragSummary, PROMPT_OPTIONS_CATALOG.htmlDashboard]}
           enableCopy
@@ -1628,6 +1646,7 @@ export const MaterialSportello = () => (
     statusBadge="ONLINE"
     logo={<Icon name="dashboard" width="28" height="28" color="#2563eb" />}
     assistantAvatar={<Icon name="dashboard" width="18" height="18" color="#2563eb" />}
+    placeholder="Ask Mito Cloud Assistant a question or attach context URLs..."
     userAvatar={<span style={{ fontWeight: 700, fontSize: 11 }}>LA</span>}
     enableCopy
     enableFeedback
@@ -1653,11 +1672,12 @@ export const OutlineComicVariant: Story = {
           primaryColor="#0f172a"
           backgroundColor="#ffffff"
           title="Architecture Reviewer"
-          subtitle="Outline Frame • Comic Callout Pointers"
+          subtitle="Prometheus • Edge Computing Server"
           height={580}
           fontFamily="Inter, system-ui, sans-serif"
-          logo={<Icon name="layers" width="28" height="28" color="#0f172a" />}
-          assistantAvatar={<Icon name="layers" width="18" height="18" color="#0f172a" />}
+          logo={<img src={claudeLogo} width="28" height="28" />}
+          assistantAvatar={<img src={claudeLogo} width="18" height="18" />}
+          placeholder="Ask Architecture Reviewer a question or attach context URLs..."
           userAvatar={<OperatorTerminalSvg color="#ffffff" />}
           defaultMessages={EXECUTIVE_SEED_MESSAGES}
           onSendMessage={async (p) => {
@@ -1687,8 +1707,8 @@ export const OutlineComicSportello = () => (
     primaryColor="#0f172a"
     backgroundColor="#ffffff"
     title="Architecture Reviewer"
-    logo={<Icon name="layers" width="28" height="28" color="#0f172a" />}
-    assistantAvatar={<Icon name="layers" width="18" height="18" color="#0f172a" />}
+    logo=logo={<img src={claudeLogo} width="28" height="28" />}
+    assistantAvatar=logo={<img src={claudeLogo} width="18" height="18" />}
   />
 );`,
       },
@@ -1720,8 +1740,8 @@ export const NeumorphicVanguardVariant: Story = {
           statusBadge="3D CALIBRATED"
           height={640}
           fontFamily="Inter, system-ui, sans-serif"
-          logo={<Icon name="rocket" width="28" height="28" color="#2563eb" />}
-          assistantAvatar={<Icon name="rocket" width="18" height="18" color="#2563eb" />}
+          logo={<BlobLogo width="28" height="28" color="#2563eb" />}
+          assistantAvatar={<BlobLogo width="18" height="18" color="#2563eb" />}
           userAvatar={<OperatorTerminalSvg color="#ffffff" />}
           defaultMessages={EXECUTIVE_SEED_MESSAGES}
           promptOptions={[PROMPT_OPTIONS_CATALOG.audit, PROMPT_OPTIONS_CATALOG.sqlOptimize]}
@@ -1820,7 +1840,7 @@ export const SkeuomorphicTrueGlassShowcase: Story = {
           height={640}
           fontFamily="Inter, system-ui, sans-serif"
           logo={<ProviderBadgeIcon bg="linear-gradient(135deg, #800020, #be123c)" label="PR" />}
-          assistantAvatar={ASSISTANT_AVATAR_PRESETS.neuralSpark}
+          assistantAvatar={<ProviderBadgeIcon bg="linear-gradient(135deg, #800020, #be123c)" label="PR" />}
           userAvatar={USER_AVATAR_PRESETS.operatorCli}
           logoWidth={36}
           logoHeight={36}
@@ -1952,7 +1972,7 @@ export const CustomRoleAvatarsShowcase: Story = {
           height={620}
           fontFamily="Inter, system-ui, sans-serif"
           systemAvatar={SYSTEM_AVATAR_PRESETS.shieldGuardrail}
-          assistantAvatar={<Icon name="rocket" width="18" height="18" color="#38bdf8" />}
+          assistantAvatar={<BlobLogo width="18" height="18" color="#38bdf8" />}
           userAvatar={<AvatarBadge bg="linear-gradient(135deg, #0284c7, #1d4ed8)">PE</AvatarBadge>}
           onSendMessage={async (p) => {
             setStatus(`Sent prompt with custom avatars active: "${p.prompt}"`);
@@ -1966,7 +1986,7 @@ export const CustomRoleAvatarsShowcase: Story = {
             title="Multi-Agent & System Avatar Matrix"
             subtitle="assistantAvatar • userAvatar • systemAvatar • Per-Message Avatar"
             statusBadge="MULTI-AGENT"
-            logo={<Icon name="layers" width="28" height="28" color="#10b981" />}
+            logo={<BlobLogo width="28" height="28" color="#10b981" />}
           />
 
           <SportelloWindow ariaLabel="Multi-Agent Avatar Log">
@@ -2711,13 +2731,19 @@ export const AmplifyAIConsole = () => (
 };
 
 // ---------------------------------------------------------------------------
-// 13. PLATFORM: N8N AGENTIC WORKFLOW (HITL APPROVAL)
+// 13. PLATFORM: N8N AGENTIC WORKFLOW (CUSTOM systemAuthTag + HITL APPROVAL)
 // ---------------------------------------------------------------------------
 export const PlatformN8nWorkflowHITL: Story = {
   render: () => {
+    const customAuthTag = 'n8n_secops_approval';
     const [status, setStatus] = useState(
-      'Configured for `provider="n8n"` — click Approve or Deny on the `<vanguard_auth_request>` card below!'
+      `Configured for \`provider="n8n"\` with custom \`systemAuthTag="${customAuthTag}"\` — click Approve or Deny below!`
     );
+    const n8nHitlSeedMessages: SportelloMessageData[] = HITL_SEED_MESSAGES.map((m) => ({
+      ...m,
+      content: m.content.replace(/vanguard_auth_request/g, customAuthTag),
+    }));
+
     return (
       <div style={{ padding: '24px', backgroundColor: '#090d16', borderRadius: '18px' }}>
         <SportelloTelemetryBar darkMode status={status} storySlug="platform-n8n-workflow-hitl" />
@@ -2730,26 +2756,29 @@ export const PlatformN8nWorkflowHITL: Story = {
           provider="n8n"
           endpoint="https://n8n.internal.mito.dev/webhook/secops-agent"
           sessionId="n8n-secops-session-99"
+          systemAuthTag={customAuthTag}
           title="n8n SecOps Workflow"
-          subtitle="Webhook Orchestrator • Human-in-the-Loop Gating"
+          subtitle="Webhook Orchestrator • Custom systemAuthTag HITL Gating"
           statusBadge="HITL ARMED"
           height={600}
           fontFamily="Inter, system-ui, sans-serif"
           logo={<ProviderBadgeIcon bg="#ea4b71" label="n8n" />}
           assistantAvatar={<AvatarBadge bg="#ea4b71">n8n</AvatarBadge>}
           userAvatar={USER_AVATAR_PRESETS.operatorCli}
-          defaultMessages={HITL_SEED_MESSAGES}
+          defaultMessages={n8nHitlSeedMessages}
           agentActivity={AGENT_ACTIVITY_PRESETS.iamTerraformScan}
           onToolApproval={(toolName, approved) =>
             setStatus(
-              `HITL Decision → tool="${toolName}" ${approved ? 'APPROVED ✓' : 'DENIED ✕'} (forwarded to n8n resume webhook)`
+              `HITL Decision (<${customAuthTag}>) → tool="${toolName}" ${
+                approved ? 'APPROVED ✓' : 'DENIED ✕'
+              } (forwarded to n8n resume webhook)`
             )
           }
           onSendMessage={async (p) => {
             setStatus('Dispatched n8n webhook action="sendMessage" (sessionId="n8n-secops-session-99")');
             await new Promise((r) => setTimeout(r, 900));
             return {
-              content: `Workflow **secops-remediation-v4** staged execution for \`"${p.prompt}"\`.\n\n<vanguard_auth_request>n8n_pagerduty_incident_trigger</vanguard_auth_request>`,
+              content: `Workflow **secops-remediation-v4** staged execution for \`"${p.prompt}"\`.\n\n<${customAuthTag}>n8n_pagerduty_incident_trigger</${customAuthTag}>`,
             };
           }}
         />
@@ -2760,7 +2789,7 @@ export const PlatformN8nWorkflowHITL: Story = {
     docs: {
       description: {
         story:
-          'Configured for **n8n AI Agent Webhooks** (`provider="n8n"`), showcasing a clean 2-party (`USER` ↔ `ASSISTANT`) conversation with `<vanguard_auth_request>` HITL approval.',
+          'Configured for **n8n AI Agent Webhooks** (`provider="n8n"`), showcasing a clean 2-party (`USER` ↔ `ASSISTANT`) conversation with a custom `systemAuthTag="n8n_secops_approval"` HITL approval gate.',
       },
       source: {
         code: `import React from 'react';
@@ -2774,6 +2803,7 @@ export const N8nAgentConsole = () => (
     bubbleStyle="vanguard"
     provider="n8n"
     endpoint="https://n8n.internal.mito.dev/webhook/secops-agent"
+    systemAuthTag="n8n_secops_approval"
     assistantAvatar={<span style={{ fontWeight: 800, fontSize: 10 }}>n8n</span>}
     onToolApproval={async (toolName, approved) => {
       console.log('HITL Decision:', toolName, approved);
