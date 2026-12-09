@@ -15,6 +15,7 @@ const config: StorybookConfig = {
   framework: "@storybook/react-vite",
   features: {
     componentsManifest: true,
+    
   },
 };
 
