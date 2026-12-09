@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { Meta, StoryObj } from '@storybook/react';
 import { Modal, ModalTitle, type ModalProps } from './Modal';
@@ -59,7 +59,7 @@ export interface ModalStoryProps extends ModalProps {
  */
 const meta: Meta<ModalStoryProps> = {
   title: 'Information/Modal',
-  component: Modal as React.ComponentType<any>,
+  component: Modal,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered', 

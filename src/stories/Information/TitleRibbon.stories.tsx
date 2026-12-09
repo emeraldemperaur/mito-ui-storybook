@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { TitleRibbon, type TitleRibbonProps } from './TitleRibbon';
 import '../../styles/fonts.scss';
@@ -31,7 +31,7 @@ export interface TitleRibbonStoryProps extends TitleRibbonProps {
 
 const meta: Meta<TitleRibbonStoryProps> = {
   title: 'Information/TitleRibbon',
-  component: TitleRibbon as React.ComponentType<any>,
+  component: TitleRibbon,
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',

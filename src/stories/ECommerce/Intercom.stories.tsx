@@ -26,11 +26,7 @@ import { Button } from '../Buttons/Button';
 import '../../styles/fonts.scss';
 import BlobLogo from '../Navigation/DripLogo';
 
-// ---------------------------------------------------------------------------
-// SYNTHESIZED PA VOICEMAIL AUDIO & LOBBY CAMERA FEED PRESETS
-// Ensures voicemail <audio> playback and video intercom calls work offline
-// without broken network endpoints or 404 console noise.
-// ---------------------------------------------------------------------------
+
 const createTwoToneChimeWavDataUri = (): string => {
   const sampleRate = 8000;
   const durationSec = 2.4;
@@ -125,9 +121,7 @@ const CALL_STATUS_MAPPING: Record<string, IntercomCallStatus | undefined> = {
   ended: 'ended',
 };
 
-// ---------------------------------------------------------------------------
-// DIRECTORY & NOTIFICATION FIXTURES
-// ---------------------------------------------------------------------------
+
 const VANGUARD_DIRECTORY_CONTACTS: IntercomContact[] = [
   {
     id: 'res-1',
@@ -223,9 +217,7 @@ const INITIAL_CALL_LOGS: IntercomCallLogEntry[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// IN-MEMORY SQLITE DRIVER FOR LIVE STORYBOOK SQLITE ADAPTER VERIFICATION
-// ---------------------------------------------------------------------------
+
 interface InMemorySQLiteSnapshot {
   kv: Record<string, { payload_json: string; updated_at: string }>;
   logs: Array<{
@@ -284,9 +276,7 @@ const createInMemorySQLiteDriver = (
   return { driver, getSnapshot: () => store };
 };
 
-// ---------------------------------------------------------------------------
-// SHARED TELEMETRY BAR & CUSTOM COMPOUND CONTEXT BAR
-// ---------------------------------------------------------------------------
+
 const IntercomTelemetryBar: React.FC<{
   status: string;
   darkMode?: boolean;
@@ -369,16 +359,16 @@ export interface IntercomStoryProps extends IntercomProps {
 
 const meta: Meta<IntercomStoryProps> = {
   title: 'E-Commerce/Intercom',
-  component: Intercom as React.ComponentType<any>,
+  component: Intercom,
   subcomponents: {
-    IntercomRoot: IntercomRoot as React.ComponentType<any>,
-    IntercomHeader: IntercomHeader as React.ComponentType<any>,
-    IntercomContacts: IntercomContacts as React.ComponentType<any>,
-    IntercomNotifications: IntercomNotifications as React.ComponentType<any>,
-    IntercomDialPad: IntercomDialPad as React.ComponentType<any>,
-    IntercomActiveCall: IntercomActiveCall as React.ComponentType<any>,
-    IntercomPager: IntercomPager as React.ComponentType<any>,
-    IntercomQRCode: IntercomQRCode as React.ComponentType<any>,
+    IntercomRoot: IntercomRoot,
+    IntercomHeader: IntercomHeader,
+    IntercomContacts: IntercomContacts,
+    IntercomNotifications: IntercomNotifications,
+    IntercomDialPad: IntercomDialPad,
+    IntercomActiveCall: IntercomActiveCall,
+    IntercomPager: IntercomPager,
+    IntercomQRCode: IntercomQRCode,
   },
   tags: ['autodocs'],
   parameters: {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import {
   NavigationRibbon,
@@ -42,7 +42,7 @@ export interface NavigationRibbonStoryProps extends NavigationRibbonProps {
 
 const meta: Meta<NavigationRibbonStoryProps> = {
   title: 'Navigation/NavigationRibbon',
-  component: NavigationRibbon as React.ComponentType<any>,
+  component: NavigationRibbon,
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',

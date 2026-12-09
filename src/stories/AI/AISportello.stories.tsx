@@ -581,19 +581,19 @@ export interface AISportelloStoryProps extends AISportelloProps {
 
 const meta: Meta<AISportelloStoryProps> = {
   title: 'AI/AISportello',
-  component: AISportello as React.ComponentType<any>,
+  component: AISportello,
   subcomponents: {
-    SportelloHeader: SportelloHeader as React.ComponentType<any>,
-    SportelloWindow: SportelloWindow as React.ComponentType<any>,
-    SportelloMessage: SportelloMessage as React.ComponentType<any>,
-    TerminalConsole: TerminalConsole as React.ComponentType<any>,
-    PromptToolDropdown: PromptToolDropdown as React.ComponentType<any>,
-    FileAttachButton: FileAttachButton as React.ComponentType<any>,
-    LinkAttachButton: LinkAttachButton as React.ComponentType<any>,
-    TerminalActionButton: TerminalActionButton as React.ComponentType<any>,
-    SportelloFullScreenModal: SportelloFullScreenModal as React.ComponentType<any>,
-    SportelloWebViewer: SportelloWebViewer as React.ComponentType<any>,
-    SportelloDocumentViewer: SportelloDocumentViewer as React.ComponentType<any>,
+    SportelloHeader: SportelloHeader,
+    SportelloWindow: SportelloWindow,
+    SportelloMessage: SportelloMessage,
+    TerminalConsole: TerminalConsole,
+    PromptToolDropdown: PromptToolDropdown,
+    FileAttachButton: FileAttachButton,
+    LinkAttachButton: LinkAttachButton,
+    TerminalActionButton: TerminalActionButton,
+    SportelloFullScreenModal: SportelloFullScreenModal,
+    SportelloWebViewer: SportelloWebViewer,
+    SportelloDocumentViewer: SportelloDocumentViewer,
   },
   decorators: [
     (Story) => (

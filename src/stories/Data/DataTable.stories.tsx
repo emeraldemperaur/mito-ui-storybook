@@ -138,7 +138,7 @@ export interface DataTableStoryProps extends DataTableProps<any> {
 
 const meta: Meta<DataTableStoryProps> = {
   title: 'Data/DataTable',
-  component: DataTable as React.ComponentType<any>,
+  component: DataTable,
   tags: ['autodocs'],
   parameters: {
     layout: 'padded', 

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import {
   SearchRibbon,
@@ -54,7 +54,7 @@ export interface SearchRibbonStoryProps extends SearchRibbonProps {
 
 const meta: Meta<SearchRibbonStoryProps> = {
   title: 'Data/SearchRibbon',
-  component: SearchRibbon as React.ComponentType<any>,
+  component: SearchRibbon,
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',

@@ -193,9 +193,9 @@ export interface AuthenticationUIStoryProps extends AuthenticationUIProps {
 
 const meta: Meta<AuthenticationUIStoryProps> = {
   title: 'Identity/AuthenticationUI',
-  component: AuthenticationUI as React.ComponentType<any>,
+  component: AuthenticationUI,
   subcomponents: {
-    OTPAuthentication: OTPAuthentication as React.ComponentType<any>,
+    OTPAuthentication: OTPAuthentication,
   },
   tags: ['autodocs'],
   parameters: {

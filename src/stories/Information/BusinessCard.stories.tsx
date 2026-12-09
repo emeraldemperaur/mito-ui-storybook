@@ -104,16 +104,16 @@ export interface BusinessCardStoryProps extends BusinessCardProps {
 
 const meta: Meta<BusinessCardStoryProps> = {
   title: 'Information/BusinessCard',
-  component: BusinessCard as React.ComponentType<any>,
+  component: BusinessCard,
   subcomponents: {
-    BusinessCardRoot: BusinessCardRoot as React.ComponentType<any>,
-    BusinessCardHeader: BusinessCardHeader as React.ComponentType<any>,
-    BusinessCardAvatar: BusinessCardAvatar as React.ComponentType<any>,
-    BusinessCardContactList: BusinessCardContactList as React.ComponentType<any>,
-    BusinessCardContactItem: BusinessCardContactItem as React.ComponentType<any>,
-    BusinessCardQRCode: BusinessCardQRCode as React.ComponentType<any>,
-    BusinessCardActions: BusinessCardActions as React.ComponentType<any>,
-    BusinessCardFooter: BusinessCardFooter as React.ComponentType<any>,
+    BusinessCardRoot: BusinessCardRoot,
+    BusinessCardHeader: BusinessCardHeader,
+    BusinessCardAvatar: BusinessCardAvatar,
+    BusinessCardContactList: BusinessCardContactList,
+    BusinessCardContactItem: BusinessCardContactItem,
+    BusinessCardQRCode: BusinessCardQRCode,
+    BusinessCardActions: BusinessCardActions,
+    BusinessCardFooter: BusinessCardFooter,
   },
   tags: ['autodocs'],
   parameters: {

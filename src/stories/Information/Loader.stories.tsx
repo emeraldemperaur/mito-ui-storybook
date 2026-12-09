@@ -116,13 +116,13 @@ export interface LoaderStoryProps extends LoaderProps {
 
 const meta: Meta<LoaderStoryProps> = {
   title: 'Information/Loader',
-  component: Loader as React.ComponentType<any>,
+  component: Loader,
   subcomponents: {
-    LoaderRoot: LoaderRoot as React.ComponentType<any>,
-    LoaderStage: LoaderStage as React.ComponentType<any>,
-    LoaderIndicator: LoaderIndicator as React.ComponentType<any>,
-    LoaderLabel: LoaderLabel as React.ComponentType<any>,
-    LoaderActions: LoaderActions as React.ComponentType<any>,
+    LoaderRoot: LoaderRoot,
+    LoaderStage: LoaderStage,
+    LoaderIndicator: LoaderIndicator,
+    LoaderLabel: LoaderLabel,
+    LoaderActions: LoaderActions,
   },
   tags: ['autodocs'],
   parameters: {

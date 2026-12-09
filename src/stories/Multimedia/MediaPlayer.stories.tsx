@@ -18,13 +18,7 @@ import {
 import { Button } from '../Buttons/Button';
 import '../../styles/fonts.scss';
 
-// ---------------------------------------------------------------------------
-// CURATED SCI-FI / CINEMA MEDIA STREAMS & ZERO-CORS KEY ARTWORK
-// - Video 1: Blender Foundation "Tears of Steel" (Sci-Fi VFX live-action film, 12m 14s)
-// - Video 2: Blender Foundation "Sintel" (4K Remaster fantasy-action short, 14m 48s)
-// - Video 3: Official Stargate (1994) Theatrical Trailer via YouTube Auto-Embed
-// - Audio:   Procedural 16-second Stereo Sci-Fi Arpeggio & Warm Pad Studio WAV
-// ---------------------------------------------------------------------------
+
 const TEARS_OF_STEEL_SCI_FI_MP4 =
   'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4';
 const SINTEL_CINEMA_MP4 =
@@ -436,14 +430,14 @@ export interface MediaPlayerStoryProps extends MediaPlayerProps {
 
 const meta: Meta<MediaPlayerStoryProps> = {
   title: 'Multimedia/MediaPlayer',
-  component: MediaPlayer as React.ComponentType<any>,
+  component: MediaPlayer,
   subcomponents: {
-    MediaPlayerHeader: MediaPlayerHeader as React.ComponentType<any>,
-    MediaPlayerViewport: MediaPlayerViewport as React.ComponentType<any>,
-    MediaPlayerAudioStage: MediaPlayerAudioStage as React.ComponentType<any>,
-    MediaPlayerControlsOverlay: MediaPlayerControlsOverlay as React.ComponentType<any>,
-    MediaPlayerPlaylist: MediaPlayerPlaylist as React.ComponentType<any>,
-    MediaPlayerInfoModal: MediaPlayerInfoModal as React.ComponentType<any>,
+    MediaPlayerHeader: MediaPlayerHeader,
+    MediaPlayerViewport: MediaPlayerViewport,
+    MediaPlayerAudioStage: MediaPlayerAudioStage,
+    MediaPlayerControlsOverlay: MediaPlayerControlsOverlay,
+    MediaPlayerPlaylist: MediaPlayerPlaylist,
+    MediaPlayerInfoModal: MediaPlayerInfoModal,
   },
   tags: ['autodocs'],
   parameters: {

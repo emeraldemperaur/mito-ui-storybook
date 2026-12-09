@@ -21,11 +21,7 @@ import {
 import { Button } from '../Buttons/Button';
 import '../../styles/fonts.scss';
 
-// ---------------------------------------------------------------------------
-// CURATED SHOWCASE MEDIA CATALOG & RESILIENT ARTWORK RESOLVER
-// Titles: Black Panther, Avengers: Age of Ultron, Casino Royale,
-//         Voltron: Legendary Defender, The 100, Fringe
-// ---------------------------------------------------------------------------
+
 const makeKeyArtSvg = (
   title: string,
   subtitle: string,
@@ -406,15 +402,15 @@ export interface MediaCardStoryProps extends MediaCardProps {
 
 const meta: Meta<MediaCardStoryProps> = {
   title: 'Multimedia/MediaCard',
-  component: MediaCard as React.ComponentType<any>,
+  component: MediaCard,
   subcomponents: {
-    MediaCardHeader: MediaCardHeader as React.ComponentType<any>,
-    MediaCardContent: MediaCardContent as React.ComponentType<any>,
-    MediaCardFooter: MediaCardFooter as React.ComponentType<any>,
-    MediaCardBadges: MediaCardBadges as React.ComponentType<any>,
-    MediaCardCast: MediaCardCast as React.ComponentType<any>,
-    MediaCardActions: MediaCardActions as React.ComponentType<any>,
-    MediaCardProgress: MediaCardProgress as React.ComponentType<any>,
+    MediaCardHeader: MediaCardHeader,
+    MediaCardContent: MediaCardContent,
+    MediaCardFooter: MediaCardFooter,
+    MediaCardBadges: MediaCardBadges,
+    MediaCardCast: MediaCardCast,
+    MediaCardActions: MediaCardActions,
+    MediaCardProgress: MediaCardProgress,
   },
   tags: ['autodocs'],
   parameters: {

@@ -1,10 +1,8 @@
-import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { UserProfileCard, type UserProfileCardProps, type SubscriptionStatus } from './UserProfileCard';
 import { Button } from '../Buttons/Button'; 
 import '../../styles/fonts.scss';
 
-// Formally declare virtual sub-component props to flatten complex objects for superior Storybook DX
 export interface UserProfileCardStoryProps extends UserProfileCardProps {
   subStatus?: SubscriptionStatus;
   subPlanName?: string;
@@ -25,7 +23,7 @@ export interface UserProfileCardStoryProps extends UserProfileCardProps {
  */
 const meta: Meta<UserProfileCardStoryProps> = {
   title: 'Identity/UserProfileCard',
-  component: UserProfileCard as React.ComponentType<any>,
+  component: UserProfileCard,
   tags: ['autodocs'],
   parameters: {
     layout: 'padded', 

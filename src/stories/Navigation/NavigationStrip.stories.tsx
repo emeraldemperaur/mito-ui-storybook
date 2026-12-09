@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import {
   NavigationStrip,
@@ -102,7 +102,7 @@ export interface NavigationStripStoryProps extends NavigationStripProps {
 
 const meta: Meta<NavigationStripStoryProps> = {
   title: 'Navigation/NavigationStrip',
-  component: NavigationStrip as React.ComponentType<any>,
+  component: NavigationStrip,
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',

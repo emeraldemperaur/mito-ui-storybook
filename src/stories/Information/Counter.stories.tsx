@@ -50,10 +50,10 @@ export interface CounterStoryProps extends CounterProps {
 
 const meta: Meta<CounterStoryProps> = {
   title: 'Information/Counter',
-  component: Counter as React.ComponentType<any>,
+  component: Counter,
   subcomponents: {
-    CounterGroup: CounterGroup as React.ComponentType<any>,
-    CounterLabel: CounterLabel as React.ComponentType<any>,
+    CounterGroup: CounterGroup,
+    CounterLabel: CounterLabel,
   },
   tags: ['autodocs'],
   parameters: {

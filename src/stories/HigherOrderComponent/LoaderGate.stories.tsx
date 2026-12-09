@@ -113,7 +113,7 @@ export interface LoaderGateStoryProps extends LoaderGateProps {
 
 const meta: Meta<LoaderGateStoryProps> = {
   title: 'HigherOrderComponent/LoaderGate',
-  component: LoaderGate as React.ComponentType<any>,
+  component: LoaderGate,
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',

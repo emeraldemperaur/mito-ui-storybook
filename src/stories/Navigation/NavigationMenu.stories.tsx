@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import {
   NavigationMenu,
@@ -146,7 +146,7 @@ export interface NavigationMenuStoryProps extends NavigationMenuProps {
 
 const meta: Meta<NavigationMenuStoryProps> = {
   title: 'Navigation/NavigationMenu',
-  component: NavigationMenu as React.ComponentType<any>,
+  component: NavigationMenu,
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import {
   NavigationBar,
@@ -39,7 +39,7 @@ export interface NavigationBarStoryProps extends NavigationBarProps {
 
 const meta: Meta<NavigationBarStoryProps> = {
   title: 'Navigation/NavigationBar',
-  component: NavigationBar as React.ComponentType<any>,
+  component: NavigationBar,
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
