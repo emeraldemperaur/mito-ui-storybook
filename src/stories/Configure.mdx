@@ -1,318 +1,1359 @@
 import { Meta } from "@storybook/addon-docs/blocks";
 
-import AiCover from "./assets/assets.png";
-import DataControls from "./assets/assets.png";
-import McpContext from "./assets/context.png";
-import Theming from "./assets/styling.png";
-import TsQuality from "./assets/share.png";
-import InstallBanner from "./assets/testing.png";
-import Github from "./assets/github.svg";
-import TypeScript from "./assets/typescript-logo.png";
-import NPM from "./assets/npm-icon-logo.png";
+export const MITO_BLOB_INITIAL_PATH =
+  "M120,-157.6C152.7,-141.5,174.3,-102.6,194.8,-58.8C215.3,-14.9,234.6,33.8,228.4,80.8C222.2,127.8,190.4,173.1,148.1,184C105.8,195,52.9,171.5,-2.4,174.8C-57.8,178.2,-115.6,208.4,-137.5,190.9C-159.3,173.3,-145.3,108,-153,56.3C-160.7,4.6,-190.2,-33.4,-178.3,-54.2C-166.4,-75.1,-113.2,-78.8,-76.6,-93.6C-40,-108.3,-20,-134.2,11.9,-150.5C43.7,-166.8,87.4,-173.6,120,-157.6Z";
 
-export const RightArrow = () => <svg 
-    viewBox="0 0 14 14" 
-    width="8px" 
-    height="14px" 
-    style={{ 
-      marginLeft: '4px',
-      display: 'inline-block',
-      shapeRendering: 'inherit',
-      verticalAlign: 'middle',
-      fill: 'currentColor',
-      'path fill': 'currentColor'
+export const RightArrow = () => (
+  <svg
+    viewBox="0 0 14 14"
+    width="10"
+    height="12"
+    aria-hidden="true"
+    style={{
+      marginLeft: "6px",
+      display: "inline-block",
+      verticalAlign: "middle",
+      fill: "currentColor",
+      flexShrink: 0,
+      transition: "transform 0.2s ease",
     }}
->
-  <path d="m11.1 7.35-5.5 5.5a.5.5 0 0 1-.7-.7L10.04 7 4.9 1.85a.5.5 0 1 1 .7-.7l5.5 5.5c.2.2.2.5 0 .7Z" />
-</svg>
+    className="mito-intro-arrow"
+  >
+    <path d="m11.1 7.35-5.5 5.5a.5.5 0 0 1-.7-.7L10.04 7 4.9 1.85a.5.5 0 1 1 .7-.7l5.5 5.5c.2.2.2.5 0 .7Z" />
+  </svg>
+);
+
+{/* 0. HERO BRAND MARK — Authentic morphing Mito UI BlobLogo */}
+export const MitoBlobCrest = () => (
+  <svg
+    viewBox="0 0 600 600"
+    width="40"
+    height="40"
+    aria-hidden="true"
+    className="mito-crest-svg"
+  >
+    <g transform="translate(314, 314)">
+      <path
+        className="mito-blob-anim mito-blob-echo"
+        fill="#800020"
+        d={MITO_BLOB_INITIAL_PATH}
+      />
+    </g>
+    <g transform="translate(300, 300)">
+      <path
+        className="mito-blob-anim"
+        fill="#000000"
+        d={MITO_BLOB_INITIAL_PATH}
+      />
+    </g>
+  </svg>
+);
+
+{/* 1. AI COMPONENTS — Morphing Mito UI BlobLogo core streaming structured UI cards */}
+export const AiComponentsSketch = () => (
+  <svg
+    viewBox="0 0 480 220"
+    role="img"
+    aria-label="Mito UI BlobLogo generative engine streaming structured UI components"
+    className="mito-sketch-banner"
+  >
+    <defs>
+      <pattern
+        id="ai-hatch"
+        width="8"
+        height="8"
+        patternTransform="rotate(35)"
+        patternUnits="userSpaceOnUse"
+      >
+        <line
+          x1="0"
+          y1="0"
+          x2="0"
+          y2="8"
+          stroke="#000000"
+          strokeOpacity="0.07"
+          strokeWidth="1"
+        />
+      </pattern>
+      <pattern id="ai-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+        <path
+          d="M 24 0 L 0 0 0 24"
+          fill="none"
+          stroke="#000000"
+          strokeOpacity="0.055"
+          strokeWidth="0.8"
+        />
+      </pattern>
+    </defs>
+    <rect width="480" height="220" fill="#fcfbfb" />
+    <rect width="480" height="220" fill="url(#ai-grid)" />
+
+    {/* Architectural drafting crosshairs & orbital stage */}
+    <line
+      x1="36"
+      y1="110"
+      x2="206"
+      y2="110"
+      stroke="#000000"
+      strokeOpacity="0.14"
+      strokeWidth="1"
+      strokeDasharray="3 3"
+    />
+    <line
+      x1="124"
+      y1="24"
+      x2="124"
+      y2="196"
+      stroke="#000000"
+      strokeOpacity="0.14"
+      strokeWidth="1"
+      strokeDasharray="3 3"
+    />
+    <circle
+      cx="124"
+      cy="110"
+      r="72"
+      fill="#ffffff"
+      stroke="#000000"
+      strokeWidth="2.2"
+    />
+    <circle
+      cx="124"
+      cy="110"
+      r="61"
+      fill="url(#ai-hatch)"
+      stroke="#800020"
+      strokeWidth="1.2"
+      strokeDasharray="4 4"
+    />
+    {/* Orbital calibration nodes */}
+    <circle cx="124" cy="38" r="3.5" fill="#000000" />
+    <circle cx="124" cy="182" r="3.5" fill="#000000" />
+    <circle cx="52" cy="110" r="3.5" fill="#800020" />
+    <circle cx="196" cy="110" r="4" fill="#800020" />
+
+    {/* Mito UI BlobLogo Core (Dual-layer burgundy aura + black morphing blob) */}
+    <g transform="translate(128, 113) scale(0.195)">
+      <path
+        className="mito-blob-anim mito-blob-echo"
+        fill="#800020"
+        fillOpacity="0.88"
+        d={MITO_BLOB_INITIAL_PATH}
+      />
+    </g>
+    <g transform="translate(124, 110) scale(0.188)">
+      <path
+        className="mito-blob-anim"
+        fill="#000000"
+        d={MITO_BLOB_INITIAL_PATH}
+      />
+    </g>
+
+    {/* Token stream Bezier conduits */}
+    <g fill="none" strokeLinecap="round">
+      <path
+        d="M196 110 C234 110, 242 58, 284 58"
+        stroke="#000000"
+        strokeWidth="2.2"
+      />
+      <path d="M196 110 L284 110" stroke="#800020" strokeWidth="2.4" />
+      <path
+        d="M196 110 C234 110, 242 162, 284 162"
+        stroke="#000000"
+        strokeWidth="2.2"
+      />
+      <path
+        d="M216 96 C246 82, 256 58, 284 58"
+        stroke="#800020"
+        strokeWidth="1"
+        strokeDasharray="3 3"
+      />
+    </g>
+
+    {/* Streamed Generative DOM Cards */}
+    <g transform="translate(284, 34)">
+      <rect x="4" y="4" width="162" height="46" rx="6" fill="#000000" />
+      <rect
+        width="162"
+        height="46"
+        rx="6"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="2"
+      />
+      <circle cx="18" cy="23" r="7" fill="#800020" />
+      <line x1="34" y1="18" x2="108" y2="18" stroke="#000000" strokeWidth="3" />
+      <line
+        x1="34"
+        y1="29"
+        x2="142"
+        y2="29"
+        stroke="#000000"
+        strokeOpacity="0.35"
+        strokeWidth="2"
+      />
+    </g>
+
+    <g transform="translate(284, 87)">
+      <rect x="4" y="4" width="162" height="46" rx="6" fill="#800020" />
+      <rect
+        width="162"
+        height="46"
+        rx="6"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="2.2"
+      />
+      <rect x="12" y="13" width="22" height="20" rx="3" fill="#000000" />
+      <path
+        d="M18 23 L22 27 L29 18"
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="2"
+      />
+      <line x1="44" y1="18" x2="132" y2="18" stroke="#000000" strokeWidth="3" />
+      <rect x="44" y="26" width="54" height="6" rx="3" fill="#800020" />
+    </g>
+
+    <g transform="translate(284, 140)">
+      <rect x="4" y="4" width="162" height="46" rx="6" fill="#000000" />
+      <rect
+        width="162"
+        height="46"
+        rx="6"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="2"
+      />
+      <path
+        d="M14 31 L26 17 L36 26 L48 14"
+        fill="none"
+        stroke="#800020"
+        strokeWidth="2.4"
+      />
+      <line
+        x1="60"
+        y1="19"
+        x2="144"
+        y2="19"
+        stroke="#000000"
+        strokeWidth="2.8"
+      />
+      <line
+        x1="60"
+        y1="29"
+        x2="118"
+        y2="29"
+        stroke="#000000"
+        strokeOpacity="0.35"
+        strokeWidth="2"
+      />
+    </g>
+  </svg>
+);
+
+{/* 2. UI & DATA CONTROLS — Precision ledger matrix, chronometer dial & tactile sliders */}
+export const DataControlsSketch = () => (
+  <svg
+    viewBox="0 0 480 220"
+    role="img"
+    aria-label="Architectural vector sketch of enterprise data tables and precision controls"
+    className="mito-sketch-banner"
+  >
+    <defs>
+      <pattern
+        id="dc-dots"
+        width="14"
+        height="14"
+        patternUnits="userSpaceOnUse"
+      >
+        <circle cx="2" cy="2" r="0.85" fill="#000000" fillOpacity="0.14" />
+      </pattern>
+    </defs>
+    <rect width="480" height="220" fill="#fcfbfb" />
+    <rect width="480" height="220" fill="url(#dc-dots)" />
+
+    {/* Hard-ink offset ledger frame */}
+    <rect x="34" y="34" width="272" height="158" rx="8" fill="#000000" />
+    <rect
+      x="28"
+      y="28"
+      width="272"
+      height="158"
+      rx="8"
+      fill="#ffffff"
+      stroke="#000000"
+      strokeWidth="2.2"
+    />
+
+    {/* Table header bar */}
+    <path
+      d="M28 36 C28 31.5, 31.5 28, 36 28 H292 C296.5 28, 300 31.5, 300 36 V54 H28 Z"
+      fill="#000000"
+    />
+    <circle cx="44" cy="41" r="3.5" fill="#ffffff" />
+    <circle cx="56" cy="41" r="3.5" fill="#800020" />
+    <line x1="74" y1="41" x2="148" y2="41" stroke="#ffffff" strokeWidth="2.5" />
+    <rect x="244" y="35" width="42" height="12" rx="6" fill="#800020" />
+
+    {/* Grid rows & active burgundy highlight row */}
+    <line x1="28" y1="86" x2="300" y2="86" stroke="#000000" strokeWidth="1.2" />
+    <rect x="29" y="87" width="270" height="33" fill="#800020" fillOpacity="0.08" />
+    <rect x="29" y="87" width="4" height="33" fill="#800020" />
+    <line
+      x1="28"
+      y1="120"
+      x2="300"
+      y2="120"
+      stroke="#000000"
+      strokeWidth="1.2"
+    />
+    <line
+      x1="28"
+      y1="153"
+      x2="300"
+      y2="153"
+      stroke="#000000"
+      strokeWidth="1.2"
+    />
+    <line
+      x1="104"
+      y1="54"
+      x2="104"
+      y2="186"
+      stroke="#000000"
+      strokeOpacity="0.2"
+      strokeWidth="1"
+    />
+    <line
+      x1="214"
+      y1="54"
+      x2="214"
+      y2="186"
+      stroke="#000000"
+      strokeOpacity="0.2"
+      strokeWidth="1"
+    />
+
+    {/* Ledger sparkline & data glyphs */}
+    <rect x="42" y="65" width="44" height="8" rx="2" fill="#000000" />
+    <rect
+      x="118"
+      y="65"
+      width="72"
+      height="8"
+      rx="2"
+      fill="#000000"
+      fillOpacity="0.28"
+    />
+    <path
+      d="M228 76 L242 64 L256 71 L274 59 L286 66"
+      fill="none"
+      stroke="#000000"
+      strokeWidth="2"
+    />
+
+    <rect x="42" y="99" width="50" height="8" rx="2" fill="#800020" />
+    <rect x="118" y="99" width="80" height="8" rx="2" fill="#000000" />
+    <path
+      d="M228 110 L244 96 L258 103 L276 92 L286 95"
+      fill="none"
+      stroke="#800020"
+      strokeWidth="2.4"
+    />
+
+    <rect x="42" y="133" width="38" height="8" rx="2" fill="#000000" />
+    <rect
+      x="118"
+      y="133"
+      width="62"
+      height="8"
+      rx="2"
+      fill="#000000"
+      fillOpacity="0.28"
+    />
+    <rect x="228" y="131" width="46" height="12" rx="6" fill="#000000" />
+
+    <rect
+      x="42"
+      y="166"
+      width="48"
+      height="8"
+      rx="2"
+      fill="#000000"
+      fillOpacity="0.65"
+    />
+    <rect
+      x="118"
+      y="166"
+      width="54"
+      height="8"
+      rx="2"
+      fill="#000000"
+      fillOpacity="0.28"
+    />
+
+    {/* Overlapping precision chronometer / rotary gauge */}
+    <g transform="translate(376, 110)">
+      <circle cx="4" cy="5" r="64" fill="#000000" />
+      <circle
+        cx="0"
+        cy="0"
+        r="64"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="2.5"
+      />
+      <circle
+        cx="0"
+        cy="0"
+        r="52"
+        fill="none"
+        stroke="#000000"
+        strokeWidth="1"
+        strokeDasharray="2 6"
+      />
+      <path
+        d="M 0 -46 A 46 46 0 1 1 -38 26"
+        fill="none"
+        stroke="#000000"
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M 0 -46 A 46 46 0 0 1 42 18"
+        fill="none"
+        stroke="#800020"
+        strokeWidth="6.5"
+        strokeLinecap="round"
+      />
+      <polygon points="0,-34 7,0 0,10 -7,0" fill="#800020" />
+      <polygon points="0,30 5,0 -5,0" fill="#000000" />
+      <circle
+        cx="0"
+        cy="0"
+        r="5"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="2.5"
+      />
+    </g>
+  </svg>
+);
+
+{/* 3. MODEL CONTEXT PROTOCOL — Deterministic AST conduit & Mito UI BlobLogo Hexagonal Vault */}
+export const McpProtocolSketch = () => (
+  <svg
+    viewBox="0 0 480 220"
+    role="img"
+    aria-label="Model Context Protocol hexagon housing the Mito UI BlobLogo streaming typed AST schemas to IDEs"
+    className="mito-sketch-banner"
+  >
+    <rect width="480" height="220" fill="#fcfbfb" />
+    {/* Subtle concentric drafting rings */}
+    <circle
+      cx="240"
+      cy="110"
+      r="94"
+      fill="none"
+      stroke="#000000"
+      strokeOpacity="0.08"
+      strokeWidth="1"
+    />
+    <circle
+      cx="240"
+      cy="110"
+      r="74"
+      fill="none"
+      stroke="#000000"
+      strokeOpacity="0.14"
+      strokeWidth="1"
+      strokeDasharray="5 4"
+    />
+
+    {/* Left: Component AST & Schema Source Nodes */}
+    <g stroke="#000000" strokeWidth="2" fill="#ffffff">
+      <rect x="28" y="38" width="96" height="36" rx="5" />
+      <rect x="28" y="92" width="96" height="36" rx="5" />
+      <rect x="28" y="146" width="96" height="36" rx="5" />
+    </g>
+    <g
+      fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+      fontSize="10"
+      fontWeight="700"
+      fill="#000000"
+    >
+      <text x="40" y="60">AST.Props</text>
+      <text x="40" y="114" fill="#800020">JSDoc.MCP</text>
+      <text x="40" y="168">ZeroTrust</text>
+    </g>
+
+    {/* Right: Remote IDE & Autonomous Agent Targets */}
+    <g transform="translate(356, 38)">
+      <rect x="3" y="3" width="96" height="36" rx="5" fill="#000000" />
+      <rect
+        width="96"
+        height="36"
+        rx="5"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="2"
+      />
+      <text
+        x="14"
+        y="22"
+        fontFamily="ui-monospace, monospace"
+        fontSize="10"
+        fontWeight="700"
+        fill="#000000"
+      >
+        IDE Agent
+      </text>
+    </g>
+    <g transform="translate(356, 92)">
+      <rect x="3" y="3" width="96" height="36" rx="5" fill="#800020" />
+      <rect
+        width="96"
+        height="36"
+        rx="5"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="2"
+      />
+      <text
+        x="12"
+        y="22"
+        fontFamily="ui-monospace, monospace"
+        fontSize="10"
+        fontWeight="700"
+        fill="#800020"
+      >
+        HTTP / SSE
+      </text>
+    </g>
+    <g transform="translate(356, 146)">
+      <rect x="3" y="3" width="96" height="36" rx="5" fill="#000000" />
+      <rect
+        width="96"
+        height="36"
+        rx="5"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="2"
+      />
+      <text
+        x="14"
+        y="22"
+        fontFamily="ui-monospace, monospace"
+        fontSize="10"
+        fontWeight="700"
+        fill="#000000"
+      >
+        CI Verify
+      </text>
+    </g>
+
+    {/* Tapered ink conduits */}
+    <g fill="none" strokeWidth="2.2">
+      <path d="M124 56 C158 56, 166 94, 188 100" stroke="#000000" />
+      <path d="M124 110 L184 110" stroke="#800020" strokeWidth="2.8" />
+      <path d="M124 164 C158 164, 166 126, 188 120" stroke="#000000" />
+
+      <path d="M292 100 C314 94, 322 56, 356 56" stroke="#000000" />
+      <path d="M296 110 L356 110" stroke="#800020" strokeWidth="2.8" />
+      <path d="M292 120 C314 126, 322 164, 356 164" stroke="#000000" />
+    </g>
+
+    {/* Central Carved Hexagonal MCP Vault */}
+    <polygon
+      points="240,48 293,79 293,141 240,172 187,141 187,79"
+      fill="#000000"
+    />
+    <polygon
+      points="240,56 286,83 286,137 240,164 194,137 194,83"
+      fill="none"
+      stroke="#ffffff"
+      strokeWidth="1.5"
+    />
+
+    {/* Authentic Mito UI BlobLogo Emblem inside Hexagonal Vault */}
+    <g transform="translate(243, 113) scale(0.145)">
+      <path
+        className="mito-blob-anim mito-blob-echo"
+        fill="#800020"
+        d={MITO_BLOB_INITIAL_PATH}
+      />
+    </g>
+    <g transform="translate(240, 110) scale(0.136)">
+      <path
+        className="mito-blob-anim"
+        fill="#ffffff"
+        d={MITO_BLOB_INITIAL_PATH}
+      />
+    </g>
+  </svg>
+);
+
+{/* 4. BACKEND MCP TEMPLATES — Isometric monoliths & zero-trust service blueprints */}
+export const BackendTemplatesSketch = () => (
+  <svg
+    viewBox="0 0 480 220"
+    role="img"
+    aria-label="Isometric vector engraving of backend infrastructure blueprints and AI orchestration"
+    className="mito-sketch-banner"
+  >
+    <defs>
+      <pattern
+        id="bt-lines"
+        width="6"
+        height="6"
+        patternTransform="rotate(-45)"
+        patternUnits="userSpaceOnUse"
+      >
+        <line
+          x1="0"
+          y1="0"
+          x2="0"
+          y2="6"
+          stroke="#000000"
+          strokeOpacity="0.16"
+          strokeWidth="1.2"
+        />
+      </pattern>
+    </defs>
+    <rect width="480" height="220" fill="#fcfbfb" />
+
+    {/* Isometric architectural floor grid */}
+    <g stroke="#000000" strokeOpacity="0.08" strokeWidth="1" fill="none">
+      <path d="M60 170 L240 80 L420 170 L240 212 Z" />
+      <path d="M120 140 L300 198 M180 110 L360 184 M360 140 L180 198 M300 110 L120 184" />
+    </g>
+
+    {/* Left Monolith: Auth & Zero-Trust IAM */}
+    <g transform="translate(86, 66)">
+      <polygon
+        points="48,0 96,24 48,48 0,24"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="2.2"
+      />
+      <polygon
+        points="0,24 48,48 48,108 0,84"
+        fill="url(#bt-lines)"
+        stroke="#000000"
+        strokeWidth="2.2"
+      />
+      <polygon
+        points="48,48 96,24 96,84 48,108"
+        fill="#000000"
+        stroke="#000000"
+        strokeWidth="2.2"
+      />
+      <circle cx="48" cy="24" r="7" fill="#800020" />
+    </g>
+
+    {/* Right Monolith: Storage, Billing & Queues */}
+    <g transform="translate(298, 66)">
+      <polygon
+        points="48,0 96,24 48,48 0,24"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="2.2"
+      />
+      <polygon
+        points="0,24 48,48 48,108 0,84"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="2.2"
+      />
+      <polygon
+        points="48,48 96,24 96,84 48,108"
+        fill="#000000"
+        stroke="#000000"
+        strokeWidth="2.2"
+      />
+      <line x1="12" y1="46" x2="36" y2="58" stroke="#800020" strokeWidth="2.5" />
+      <line x1="12" y1="60" x2="36" y2="72" stroke="#000000" strokeWidth="2.5" />
+      <line x1="12" y1="74" x2="36" y2="86" stroke="#000000" strokeWidth="2.5" />
+    </g>
+
+    {/* Center Elevated Spire: AI Orchestration (Bedrock / LangChain / Vercel AI) */}
+    <g transform="translate(186, 30)">
+      <polygon
+        points="54,0 108,27 54,54 0,27"
+        fill="#800020"
+        stroke="#000000"
+        strokeWidth="2.4"
+      />
+      <polygon
+        points="0,27 54,54 54,142 0,115"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="2.4"
+      />
+      <polygon
+        points="54,54 108,27 108,115 54,142"
+        fill="#000000"
+        stroke="#000000"
+        strokeWidth="2.4"
+      />
+      <line x1="14" y1="54" x2="40" y2="67" stroke="#000000" strokeWidth="3" />
+      <line x1="14" y1="72" x2="40" y2="85" stroke="#800020" strokeWidth="3" />
+      <line x1="14" y1="90" x2="40" y2="103" stroke="#000000" strokeWidth="3" />
+      <line x1="68" y1="67" x2="94" y2="54" stroke="#ffffff" strokeWidth="2.2" />
+      <line
+        x1="68"
+        y1="85"
+        x2="94"
+        y2="72"
+        stroke="#ffffff"
+        strokeOpacity="0.55"
+        strokeWidth="2.2"
+      />
+    </g>
+
+    <path
+      d="M134 114 L186 102 M294 102 L346 114"
+      stroke="#800020"
+      strokeWidth="2.8"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+{/* 5. QUICK START TERMINAL — mito-ui package install + remote MCP server connection */}
+export const QuickStartTerminalSketch = () => (
+  <svg
+    viewBox="0 0 620 220"
+    role="img"
+    aria-label="Terminal schematic showing @emeraldemperaur/mito-ui installation and remote MCP connection"
+    className="mito-cli-svg"
+  >
+    <rect x="14" y="18" width="580" height="186" rx="12" fill="#800020" />
+    <rect
+      x="6"
+      y="10"
+      width="580"
+      height="186"
+      rx="12"
+      fill="#0a0a0c"
+      stroke="#000000"
+      strokeWidth="2.5"
+    />
+
+    {/* Window Chrome */}
+    <line
+      x1="6"
+      y1="42"
+      x2="586"
+      y2="42"
+      stroke="#ffffff"
+      strokeOpacity="0.14"
+      strokeWidth="1"
+    />
+    <circle cx="26" cy="26" r="4.5" fill="#800020" />
+    <circle cx="42" cy="26" r="4.5" fill="#ffffff" fillOpacity="0.28" />
+    <circle cx="58" cy="26" r="4.5" fill="#ffffff" fillOpacity="0.28" />
+    <text
+      x="230"
+      y="30"
+      fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+      fontSize="11"
+      fill="#ffffff"
+      fillOpacity="0.55"
+    >
+      mito-ui — zsh — 120×38
+    </text>
+
+    {/* CLI Transcript */}
+    <g
+      fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+      fontSize="12.5"
+    >
+      <text x="28" y="74" fill="#e11d48" fontWeight="700">❯</text>
+      <text x="46" y="74" fill="#ffffff">
+        pnpm add @emeraldemperaur/mito-ui
+      </text>
+
+      <text x="28" y="102" fill="#ffffff" fillOpacity="0.6">
+        ✓ Installed @emeraldemperaur/mito-ui typed React component suite
+      </text>
+
+      <text x="28" y="130" fill="#e11d48" fontWeight="700">❯</text>
+      <text x="46" y="130" fill="#ffffff">
+        mcp connect --transport http https://mcp.mito-ui.dev/mcp
+      </text>
+
+      <rect
+        x="28"
+        y="146"
+        width="536"
+        height="32"
+        rx="6"
+        fill="#800020"
+        fillOpacity="0.24"
+        stroke="#800020"
+        strokeWidth="1"
+      />
+      <circle cx="44" cy="162" r="4" fill="#e11d48" />
+      <text x="58" y="166" fill="#ffffff" fontSize="11.5">
+        [Remote MCP Connected] Streaming AST contracts &amp; blueprints to IDE
+      </text>
+    </g>
+  </svg>
+);
+
+{/* 6. FOOTER ECOSYSTEM VECTOR ICONS */}
+export const TsVectorBadge = () => (
+  <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+    <rect x="2" y="2" width="32" height="32" rx="6" fill="#000000" />
+    <path
+      d="M2 28 H34 V30 C34 32.2, 32.2 34, 30 34 H6 C3.8 34, 2 32.2, 2 30 Z"
+      fill="#800020"
+    />
+    <text
+      x="18"
+      y="23"
+      textAnchor="middle"
+      fontFamily="ui-monospace, monospace"
+      fontWeight="800"
+      fontSize="14"
+      fill="#ffffff"
+    >
+      TS
+    </text>
+  </svg>
+);
+
+export const GithubVectorBadge = () => (
+  <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+    <rect
+      x="2"
+      y="2"
+      width="32"
+      height="32"
+      rx="6"
+      fill="#ffffff"
+      stroke="#000000"
+      strokeWidth="2.2"
+    />
+    <path
+      fill="#000000"
+      d="M18 8.2c-5.5 0-10 4.5-10 10 0 4.4 2.9 8.2 6.8 9.5.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-4.9 0-1.1.4-2 1-2.7-.1-.2-.4-1.3.1-2.6 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.4.1 2.6.6.7 1 1.6 1 2.7 0 3.8-2.3 4.6-4.6 4.9.4.3.7.9.7 1.9v2.7c0 .3.2.6.7.5A10 10 0 0 0 28 18.2c0-5.5-4.5-10-10-10Z"
+    />
+  </svg>
+);
+
+export const NpmVectorBadge = () => (
+  <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+    <rect
+      x="2"
+      y="2"
+      width="32"
+      height="32"
+      rx="6"
+      fill="#800020"
+      stroke="#000000"
+      strokeWidth="2"
+    />
+    <path d="M8 11 H28 V25 H18 V15 H14 V25 H8 Z" fill="#ffffff" />
+  </svg>
+);
 
 <Meta title="Introduction" />
 
-<div className="sb-container">
-  <div className='sb-section-title'>
-    <h1>Full Stack Component Library & AI Context Server</h1>
-    <p>Welcome to the official documentation for Mito UI. Built to streamline the modern engineering workflow, this framework pairs an intelligent, context-aware UI library with a powerful MCP server. Feed strict, typed domain context directly into your AI tooling to eliminate hallucinations and rapidly provision secure user interfaces and zero-trust backend infrastructure.</p>
-  </div>
-
-  <div className="sb-section">
-    <div className="sb-features-grid">
-      
-      <div className="sb-grid-item">
-        <img src={AiCover} alt="Representation of Generative AI UI components" />
-        <h4 className="sb-section-item-heading">AI Components</h4>
-        <p className="sb-section-item-paragraph">Bridge the gap between language models and the DOM to seamlessly render context-aware, generative user interfaces. Eliminate frontend boilerplate with purpose-built components engineered to natively handle real-time data streaming, dynamic state mutations, and complex autonomous workflows right out of the box.</p>
-        <a
-          className="sb-action-link"
-          href="/?path=/docs/ai-ai--docs"
-        >Explore AI Components<RightArrow /></a>
-      </div>
-
-      <div className="sb-grid-item">
-        <img src={DataControls} alt="High-density data tables and forms" />
-        <h4 className="sb-section-item-heading">UI & Data Controls</h4>
-        <p className="sb-section-item-paragraph">Command your application's data layer with precision using a comprehensive suite of resilient, highly accessible components engineered for enterprise scale. Master high-density interfaces from advanced temporal forms to high-throughput interactive tables without ever compromising on performance or a flawless user experience.</p>
-        <a
-          className="sb-action-link"
-          href="/?path=/docs/data-data--docs"
-        >Browse UI Controls<RightArrow /></a>
-      </div>
-
-      <div className="sb-grid-item">
-        <img src={McpContext} alt="Model Context Protocol architecture diagram" />
-        <h4 className="sb-section-item-heading">Model Context Protocol</h4>
-        <p className="sb-section-item-paragraph">Eliminate LLM hallucinations by injecting enterprise-grade architectural context and strict domain constraints directly into your local development environment. Empower your autonomous AI agents to rapidly and reliably generate secure, zero-trust backend infrastructure alongside predictable, production-ready frontend code with absolute precision.</p>
-        <a
-          className="sb-action-link"
-          href="/?path=/docs/mito-mcp--docs"
-        >Connect Your IDE<RightArrow /></a>
-      </div>
-
-      <div className="sb-grid-item">
-        <img src={McpContext} alt="Representation of Backend Integrations and AI Platforms" />
-        <h4 className="sb-section-item-heading">Backend MCP Templates</h4>
-        <p className="sb-section-item-paragraph">Empower frameworks from LangChain and VercelAI to Amazon Bedrock, SageMaker, N8N, Watsonx, and xAI with instant architectural context. Accelerate your build cycles leveraging ready-to-deploy backend blueprints for Authentication, Billing, Logging, Notifications, eCommerce, Storage, AI Integration and strict error handling paradigms.</p>
-        <a
-          className="sb-action-link"
-          href="/?path=/docs/integration--docs"
-        >Explore Template Library<RightArrow /></a>
-      </div>
-
+<div className="mito-intro-shell">
+  {/* HERO HEADER */}
+  <header className="mito-hero">
+    <div className="mito-eyebrow-row">
+      <MitoBlobCrest />
+      <span className="mito-eyebrow-pill">
+        MITO UI • FULL-STACK COMPONENT LIBRARY &amp; AI CONTEXT SERVER
+      </span>
     </div>
-  </div>
-</div>
+    <p className="mito-hero-lead">
+      Mito UI pairs an enterprise React component system with a remote Model Context Protocol (MCP) server. Stream strict TypeScript prop contracts, JSDoc semantics, and zero-trust backend blueprints directly into your IDE agents to curb schema drift and ship cohesive interfaces faster.
+    </p>
+  </header>
 
-<div className='sb-addon'>
-  <div className='sb-addon-text'>
-    <h4>Quick Start</h4>
-    <p className="sb-section-item-paragraph">Install the core Mito UI package and dependencies to unlock seamless enterprise-grade architectural domain context streaming to your IDE.</p>
-    <a
-        className="sb-action-link"
+  {/* 2x2 CORE CAPABILITIES GRID */}
+  <section className="mito-features-grid" aria-label="Core platform capabilities">
+    <article className="mito-feature-card">
+      <div className="mito-art-frame">
+        <AiComponentsSketch />
+      </div>
+      <div className="mito-card-body">
+        <h4 className="mito-card-heading">AI Components</h4>
+        <p className="mito-card-copy">
+          Bridge language models and the DOM with generative UI primitives built for real-time token streaming, tool-call visualization, optimistic state updates, and human-in-the-loop agent workflows.
+        </p>
+        <a className="mito-action-link" href="/?path=/docs/ai-usage-guide--docs">
+          Explore AI Components
+          <RightArrow />
+        </a>
+      </div>
+    </article>
+
+    <article className="mito-feature-card">
+      <div className="mito-art-frame">
+        <DataControlsSketch />
+      </div>
+      <div className="mito-card-body">
+        <h4 className="mito-card-heading">UI &amp; Data Controls</h4>
+        <p className="mito-card-copy">
+          Architect high-density workspaces with accessible tables, temporal inputs, VoIP consoles, and multi-variant surfaces calibrated across Material, Outline, Neumorphic, Skeuomorphic, and TrueGlass modes.
+        </p>
+        <a className="mito-action-link" href="/?path=/docs/inputs-usage-guide--docs">
+          Browse UI Controls
+          <RightArrow />
+        </a>
+      </div>
+    </article>
+
+    <article className="mito-feature-card">
+      <div className="mito-art-frame">
+        <McpProtocolSketch />
+      </div>
+      <div className="mito-card-body">
+        <h4 className="mito-card-heading">Model Context Protocol</h4>
+        <p className="mito-card-copy">
+          Ground coding assistants in verified component ASTs and architectural constraints via the remote MCP server—keeping generated frontend views and backend handlers aligned with your actual design tokens.
+        </p>
+        <a
+          className="mito-action-link"
+          href="/?path=/docs/model-context-protocol--docs"
+        >
+          Connect Your IDE
+          <RightArrow />
+        </a>
+      </div>
+    </article>
+
+    <article className="mito-feature-card">
+      <div className="mito-art-frame">
+        <BackendTemplatesSketch />
+      </div>
+      <div className="mito-card-body">
+        <h4 className="mito-card-heading">Backend MCP Templates</h4>
+        <p className="mito-card-copy">
+          Equip LangChain, Vercel AI, Amazon Bedrock, SageMaker, n8n, watsonx, and xAI workflows with production blueprints for Auth, Billing, Structured Logging, Storage, Notifications, and eCommerce.
+        </p>
+        <a className="mito-action-link" href="/?path=/docs/integration--docs">
+          Explore Template Library
+          <RightArrow />
+        </a>
+      </div>
+    </article>
+  </section>
+
+  {/* QUICK START BANNER */}
+  <section className="mito-quickstart" aria-label="Quick Start">
+    <div className="mito-quickstart-copy">
+      <span className="mito-quickstart-tag">QUICK START</span>
+      <h4>Install &amp; Stream Context</h4>
+      <p>
+        Install the Mito UI component package and connect your editor to the remote MCP endpoint to start provisioning typed interfaces and architectural blueprints.
+      </p>
+      <a
+        className="mito-action-link mito-action-pill"
         href="/?path=/docs/installation--docs"
-      >View Installation Guide<RightArrow /></a>
-  </div>
-  <div className='sb-addon-img'>
-    <img src={InstallBanner} alt="Terminal window showing pnpm install command" />
-  </div>
-</div>
+      >
+        <span>View Installation Guide</span>
+        <RightArrow />
+      </a>
+    </div>
+    <div className="mito-quickstart-visual">
+      <QuickStartTerminalSketch />
+    </div>
+  </section>
 
-<div className="sb-section sb-socials">
-    <div className="sb-section-item">
-      <img src={TypeScript} alt="TypeScript Logo" className="sb-explore-image"/>
+  {/* ECOSYSTEM FOOTER */}
+  <footer className="mito-ecosystem">
+    <div className="mito-eco-item">
+      <TsVectorBadge />
       <div>
-        <h4 className="sb-section-item-heading">Strict TypeScript</h4>
-        <p>Forged with end-to-end type safety and rich JSDocs for flawless AI comprehension.</p>
+        <h4 className="mito-card-heading">Strict TypeScript</h4>
+        <p>
+          End-to-end prop contracts and structured JSDoc annotations built for deterministic IDE and LLM consumption.
+        </p>
         <a
-          className="sb-action-link"
+          className="mito-action-link"
           href="/?path=/docs/architecture-types--docs"
-        >View the API<RightArrow /></a>
+        >
+          View the API
+          <RightArrow />
+        </a>
       </div>
     </div>
-    
-    <div className="sb-section-item">
-      <img src={Github} alt="Github logo" className="sb-explore-image"/>
+
+    <div className="mito-eco-item">
+      <GithubVectorBadge />
       <div>
-         <h4 className="sb-section-item-heading">GitHub Repository</h4>
-        <p>Follow the journey engineering the future of autonomous UI development.</p>
+        <h4 className="mito-card-heading">GitHub Repository</h4>
+        <p>
+          Inspect source implementations, release notes, and architectural RFCs driving autonomous UI engineering.
+        </p>
         <a
-          className="sb-action-link"
+          className="mito-action-link"
           href="https://github.com/emeraldemperaur/mito-ux"
           target="_blank"
-        >Star on GitHub<RightArrow /></a>
+          rel="noopener noreferrer"
+        >
+          Star on GitHub
+          <RightArrow />
+        </a>
       </div>
     </div>
 
-    <div className="sb-section-item">
-      <img src={NPM} alt="NPM logo" className="sb-explore-image"/>
+    <div className="mito-eco-item">
+      <NpmVectorBadge />
       <div>
-        <h4 className="sb-section-item-heading">NPM Registry</h4>
-        <p>Pull the latest production builds to instantly stream architectural blueprints.</p>
+        <h4 className="mito-card-heading">NPM Registry</h4>
+        <p>
+          Pull versioned production builds of the <code>@emeraldemperaur/mito-ui</code> component library directly into your frontend workspace.
+        </p>
         <a
-          className="sb-action-link"
-          href="https://www.npmjs.com/package/@emeraldemperaur/mito-ui-mcp"
+          className="mito-action-link"
+          href="https://www.npmjs.com/package/@emeraldemperaur/mito-ui"
           target="_blank"
-        >Install via NPM<RightArrow /></a>
+          rel="noopener noreferrer"
+        >
+          Install via NPM
+          <RightArrow />
+        </a>
       </div>
     </div>
-    <br/><br/><br/><br/><br/><br/><br/><br/><br/><br/><br/>
+  </footer>
 </div>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Mozilla+Headline:wght@200..700&display=swap');
   {`
-  .sb-container {
-    margin-bottom: 48px;
+  @import url('https://fonts.googleapis.com/css2?family=Mozilla+Headline:wght@300..700&display=swap');
+
+  /* Stretch Storybook Docs container & paragraphs to full available width */
+  .sbdocs-content:has(.mito-intro-shell) {
+    max-width: 100% !important;
+    width: 100% !important;
   }
 
-  .sb-section {
+  .mito-intro-shell {
+    --mito-ink: #000000;
+    --mito-burgundy: #800020;
+    --mito-burgundy-soft: rgba(128, 0, 32, 0.08);
+    --mito-muted: #4a4a52;
+    --mito-border: rgba(0, 0, 0, 0.12);
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 8px 0 56px;
+    color: var(--mito-ink);
+  }
+
+  /* MITO BLOBLOGO MORPH & ROTATION KEYFRAMES */
+  .mito-crest-svg {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .mito-blob-anim {
+    transform-origin: 0 0;
+    animation:
+      mito-intro-blob-morph 7s linear infinite,
+      mito-intro-blob-rot 53s linear infinite;
+  }
+
+  .mito-blob-echo {
+    animation-delay: -2.4s, -14s;
+  }
+
+  @keyframes mito-intro-blob-morph {
+    0% {
+      d: path("M120,-157.6C152.7,-141.5,174.3,-102.6,194.8,-58.8C215.3,-14.9,234.6,33.8,228.4,80.8C222.2,127.8,190.4,173.1,148.1,184C105.8,195,52.9,171.5,-2.4,174.8C-57.8,178.2,-115.6,208.4,-137.5,190.9C-159.3,173.3,-145.3,108,-153,56.3C-160.7,4.6,-190.2,-33.4,-178.3,-54.2C-166.4,-75.1,-113.2,-78.8,-76.6,-93.6C-40,-108.3,-20,-134.2,11.9,-150.5C43.7,-166.8,87.4,-173.6,120,-157.6Z");
+    }
+    25% {
+      d: path("M67.8,-97.1C87.8,-78.8,103.8,-58.9,117.4,-34.1C130.9,-9.4,142,20.2,139.5,50.7C137,81.2,120.8,112.6,95.3,150.1C69.8,187.7,34.9,231.3,3.3,226.8C-28.2,222.2,-56.4,169.3,-91.6,134.9C-126.8,100.5,-169,84.6,-179.6,57.1C-190.2,29.7,-169.3,-9.3,-155.2,-49.7C-141,-90.1,-133.7,-132,-109,-148.8C-84.2,-165.6,-42.1,-157.3,-9.1,-144.8C23.9,-132.2,47.8,-115.5,67.8,-97.1Z");
+    }
+    50% {
+      d: path("M137.1,-191.3C172,-163.4,190.6,-115.7,197.2,-70.1C203.8,-24.4,198.5,19.2,178.9,51.5C159.3,83.9,125.5,105,93.3,129.6C61.1,154.1,30.6,182.1,1.1,180.6C-28.4,179.1,-56.8,148.2,-81.2,121.1C-105.6,94.1,-126.1,70.8,-141.6,41.6C-157.2,12.4,-168,-22.9,-153.9,-45C-139.8,-67,-100.7,-76,-70.9,-105.5C-41.1,-135,-20.6,-185,15.3,-206C51.1,-227.1,102.3,-219.1,137.1,-191.3Z");
+    }
+    75% {
+      d: path("M123.7,-157.1C162.4,-142.2,197.2,-108.8,202.8,-70.8C208.3,-32.9,184.5,9.7,169,54.2C153.6,98.7,146.4,145.2,119.7,162.7C92.9,180.2,46.4,168.6,-1.9,171.1C-50.2,173.7,-100.3,190.4,-122.2,171.3C-144.1,152.3,-137.7,97.5,-144.1,52.7C-150.6,7.9,-169.9,-26.8,-170.5,-64.8C-171,-102.8,-152.8,-144,-121.3,-161.3C-89.7,-178.5,-44.9,-171.8,-1.2,-170.1C42.5,-168.5,85,-172,123.7,-157.1Z");
+    }
+    100% {
+      d: path("M120,-157.6C152.7,-141.5,174.3,-102.6,194.8,-58.8C215.3,-14.9,234.6,33.8,228.4,80.8C222.2,127.8,190.4,173.1,148.1,184C105.8,195,52.9,171.5,-2.4,174.8C-57.8,178.2,-115.6,208.4,-137.5,190.9C-159.3,173.3,-145.3,108,-153,56.3C-160.7,4.6,-190.2,-33.4,-178.3,-54.2C-166.4,-75.1,-113.2,-78.8,-76.6,-93.6C-40,-108.3,-20,-134.2,11.9,-150.5C43.7,-166.8,87.4,-173.6,120,-157.6Z");
+    }
+  }
+
+  @keyframes mito-intro-blob-rot {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mito-blob-anim {
+      animation: none;
+    }
+  }
+
+  /* HERO */
+  .mito-hero {
+    width: 100%;
+    margin-bottom: 40px;
+    padding-bottom: 26px;
+    border-bottom: 1.5px solid var(--mito-ink);
+  }
+
+  .mito-eyebrow-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .mito-eyebrow-pill {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 5px;
+    border: 1px solid var(--mito-ink);
+    background: var(--mito-burgundy-soft);
+    color: var(--mito-burgundy);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+
+  .mito-intro-shell p,
+  .mito-hero-lead {
+    max-width: none !important;
+    width: 100%;
+  }
+
+  .mito-hero-lead {
+    margin: 0 !important;
+    font-size: 16px !important;
+    line-height: 1.68 !important;
+    color: var(--mito-muted) !important;
+  }
+
+  /* 2x2 FEATURE CARDS */
+  .mito-features-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    margin-bottom: 44px;
+  }
+
+  .mito-feature-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+    border: 1.5px solid var(--mito-border);
+    background: #ffffff;
+    overflow: hidden;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .mito-feature-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--mito-ink);
+    box-shadow: 6px 6px 0 var(--mito-burgundy);
+  }
+
+  .mito-art-frame {
+    width: 100%;
+    border-bottom: 1.5px solid var(--mito-border);
+    background: #fcfbfb;
+    line-height: 0;
+  }
+
+  .mito-sketch-banner {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .mito-card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 22px 22px;
+  }
+
+  .mito-card-heading {
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    font-family: 'Mozilla Headline', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    color: var(--mito-ink) !important;
+  }
+
+  .mito-card-copy {
+    margin: 0 0 16px !important;
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+    color: var(--mito-muted) !important;
+  }
+
+  /* LINKS */
+  .mito-action-link {
+    margin-top: auto;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none !important;
+    font-size: 13.5px !important;
+    font-weight: 700;
+    color: var(--mito-burgundy) !important;
+    letter-spacing: 0.01em;
+    transition: color 0.18s ease, background-color 0.2s ease;
+  }
+
+  .mito-action-link:not(.mito-action-pill):hover,
+  .mito-action-link:not(.mito-action-pill):focus-visible {
+    color: var(--mito-ink) !important;
+    text-decoration: underline !important;
+    text-underline-offset: 0.2em;
+  }
+
+  .mito-action-link:hover .mito-intro-arrow {
+    transform: translateX(3px);
+  }
+
+  /* QUICK START BANNER */
+  .mito-quickstart {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+    align-items: center;
+    gap: 28px;
+    padding: 28px 32px;
+    margin-bottom: 44px;
+    border-radius: 14px;
+    border: 1.5px solid var(--mito-ink);
+    background: linear-gradient(135deg, #ffffff 0%, #faf6f7 100%);
+    box-shadow: 6px 6px 0 var(--mito-ink);
+    overflow: hidden;
+  }
+
+  .mito-quickstart-tag {
+    display: inline-block;
+    margin-bottom: 8px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--mito-burgundy);
+  }
+
+  .mito-quickstart-copy h4 {
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    font-family: 'Mozilla Headline', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: var(--mito-ink) !important;
+  }
+
+  .mito-quickstart-copy p {
+    margin: 0 0 18px !important;
+    font-size: 14px !important;
+    line-height: 1.58 !important;
+    color: var(--mito-muted) !important;
+  }
+
+  /* View Installation Guide CTA Button (#000000 bg + #800020 text -> #800020 bg + #ffffff text on hover) */
+  .mito-intro-shell a.mito-action-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center;
+    white-space: nowrap;
+    padding: 10px 18px !important;
+    line-height: 1.2 !important;
+    border-radius: 6px;
+    border: 1.5px solid #000000;
+    background-color: #000000 !important;
+    color: #800020 !important;
+    text-decoration: none !important;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .mito-intro-shell a.mito-action-pill:hover,
+  .mito-intro-shell a.mito-action-pill:focus-visible {
+    background-color: #800020 !important;
+    border-color: #800020;
+    color: #ffffff !important;
+    text-decoration: none !important;
+  }
+
+  .mito-quickstart-visual {
     width: 100%;
     display: flex;
-    flex-direction: row;
-    gap: 20px;
+    justify-content: flex-end;
   }
 
-  img {
-    object-fit: cover;
-    border-radius: 8px;
+  .mito-cli-svg {
+    width: 100%;
+    max-width: 580px;
+    height: auto;
+    transform: rotate(-1.5deg);
+    transition: transform 0.25s ease;
   }
 
-  .sb-section-title {
-    margin-bottom: 32px;
+  .mito-quickstart:hover .mito-cli-svg {
+    transform: rotate(0deg);
   }
 
-  .sb-section a:not(h1 a, h2 a, h3 a) {
-    font-size: 14px;
+  /* ECOSYSTEM FOOTER */
+  .mito-ecosystem {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    padding-top: 32px;
+    border-top: 1px solid var(--mito-border);
   }
 
-  .sb-section-item, .sb-grid-item {
+  .mito-eco-item {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .mito-eco-item > div {
     flex: 1;
     display: flex;
     flex-direction: column;
   }
 
-  .sb-section-item-heading {
-    padding-top: 20px !important;
-    padding-bottom: 5px !important;
-    margin: 0 !important;
-    font-weight: 700;
-    
-  }
-  
-  .sb-section-item-paragraph {
-    margin: 0;
-    padding-bottom: 12px;
-    color: #666;
-    text-align: justify;
+  .mito-eco-item p {
+    margin: 0 0 12px !important;
+    font-size: 13.5px !important;
+    line-height: 1.55 !important;
+    color: var(--mito-muted) !important;
   }
 
-  .sb-action-link {
-    text-decoration: none;
-    font-weight: 600;
-    color: #1EA7FD;
-    margin-top: auto; /* Pushes link to bottom of flex container */
+  .mito-eco-item code {
+    font-size: 12px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--mito-burgundy-soft);
+    color: var(--mito-burgundy);
   }
 
-  .sb-action-link:hover, .sb-action-link:focus {
-    text-decoration: underline;
-    text-decoration-thickness: 0.03125rem;
-    text-underline-offset: 0.11em;
-  }
+  @media screen and (max-width: 860px) {
+    .mito-quickstart {
+      grid-template-columns: 1fr;
+      padding: 24px;
+    }
 
-  .sb-features-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    grid-gap: 40px 32px;
-  }
-
-  .sb-socials {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    margin-top: 32px;
-    padding-top: 32px;
-    border-top: 1px solid rgba(0,0,0,0.1);
-  }
-
-  .sb-socials p {
-    margin-bottom: 10px;
-    color: #666;
-    font-size: 14px;
-  }
-
-  .sb-explore-image {
-    max-height: 32px;
-    align-self: flex-start;
-    margin-bottom: 8px;
-  }
-
-  .sb-addon {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    position: relative;
-    border-radius: 12px;
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    background: #F8F9FA;
-    height: 200px;
-    margin-bottom: 48px;
-    overflow: hidden;
-    box-shadow: inset 2px 2px 5px rgba(0,0,0,0.02), inset -2px -2px 5px rgba(255,255,255,0.5); /* Subtle neumorphic nod */
-  }
-
-  .sb-addon-text {
-    padding-left: 48px;
-    max-width: 300px;
-    z-index: 2;
-  }
-
-  .sb-addon-text h4 {
-    padding-top: 0px;
-    margin-bottom: 8px;
-  }
-
-  .sb-addon-img {
-    position: absolute;
-    left: 420px;
-    top: 0;
-    height: 100%;
-    width: 200%;
-    overflow: hidden;
-    z-index: 1;
-  }
-
-  .sb-addon-img img {
-    width: 650px;
-    transform: rotate(-5deg);
-    margin-left: 40px;
-    margin-top: -20px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-    backface-visibility: hidden;
-    border-radius: 12px;
-  }
-
-  @media screen and (max-width: 800px) {
-    .sb-addon-img {
-      left: 300px;
+    .mito-cli-svg {
+      transform: none;
     }
   }
 
-  @media screen and (max-width: 600px) {
-    .sb-section {
-      flex-direction: column;
-    }
-
-    .sb-features-grid {
-      grid-template-columns: repeat(1, 1fr);
-    }
-
-    .sb-socials {
-      grid-template-columns: repeat(1, 1fr);
-      gap: 32px;
-    }
-
-    .sb-addon {
-      height: 320px;
-      align-items: flex-start;
-      padding-top: 32px;
-      overflow: hidden;
-    }
-
-    .sb-addon-text {
-      padding-left: 24px;
-    }
-
-    .sb-addon-img {
-      right: 0;
-      left: 0;
-      top: 150px;
-      bottom: 0;
-      overflow: hidden;
-      height: auto;
-      width: 124%;
-    }
-
-    .sb-addon-img img {
-      width: 1200px;
-      transform: rotate(-10deg);
-      margin-left: -24px;
+  @media screen and (max-width: 640px) {
+    .mito-features-grid,
+    .mito-ecosystem {
+      grid-template-columns: 1fr;
     }
   }
   `}
