@@ -33,11 +33,11 @@ Mito UI ships with three complementary layers that turn isolated React primitive
   </tbody>
 </table>
 
-> **Important `npx` Invocation Rule:** The npm package is scoped (`@emeraldemperaur/mito-ui`) while its binary is `mito-ui`. Always run **`npx @emeraldemperaur/mito-ui <command>`** for zero-install execution anywhere. Running unscoped `npx mito-ui` in a directory without `@emeraldemperaur/mito-ui` installed returns `npm error E404`. Once installed in a project, you can run `pnpm exec mito-ui <command>` or `npx mito-ui <command>`.
-
 ---
 
 ## Beginner: Authentication, Everyday CLI & MCP Setup
+
+> **Tip:** Run `npx @emeraldemperaur/mito-ui <command>` anywhere, or `pnpm exec mito-ui <command>` once installed in a project.
 
 ### 1. Authenticate Your Workstation
 ```bash
@@ -429,9 +429,7 @@ Once your IDE is linked via `init-mcp`, your AI assistant can orchestrate the CL
 * *"Build a `VectorSigma` onboarding wizard using `xFormSchema` in `codex` display mode with dark neumorphic styling."*
 * *"Generate an `AISportello` console backed by AWS Bedrock Converse streaming and verify all props against Mito UI."*
 
-Under the hood, the MCP server chains **`consult_cli_guide`** &rarr; **`analyze_component_backend_pairing`** &rarr; **`scaffold_feature`** &rarr; **`validate_mito_usage`**. 
-
-For manual OAuth/Bearer/stdio JSON snippets and the full 12-tool catalog, refer to the **Model Context Protocol (MCP)** guide.
+Under the hood, the MCP server chains **`consult_cli_guide`** &rarr; **`analyze_component_backend_pairing`** &rarr; **`scaffold_feature`** &rarr; **`validate_mito_usage`**. For manual OAuth/Bearer/stdio JSON snippets and the full 12-tool catalog, refer to the **Model Context Protocol (MCP)** guide.
 
 ---
 
