@@ -146,7 +146,7 @@ Use the lightest customization tier that solves your UI requirement so you write
     <tr>
       <td><strong>Override brand colors or disable dynamic cover sampling</strong></td>
       <td><strong>Tier 1:</strong> Theme Props</td>
-      <td><code>design</code>, <code>trueGlass</code>, <code>darkMode</code>, <code>accentColor</code>, <code>darkAccentColor</code>, <code>enableColorChecker=&#123;false&#125;</code></td>
+      <td><code>design</code>, <code>trueGlass</code>, <code>darkMode</code>, <code>accentColor</code>, <code>darkAccentColor</code>, <code>enableChromaChecker=&#123;false&#125;</code></td>
     </tr>
     <tr>
       <td><strong>Add a custom studio logo, network badge, or custom header layout</strong></td>
@@ -482,15 +482,15 @@ export const CompoundOutlinePlayer = () => (
 
 ## 5. Step-by-Step Quickstart Recipes
 
-### Recipe 1: Apple / YouTube Music Audio Mode (`enableColorChecker` + `enableMediaSession`)
-Set `mode="audio"` and `enableColorChecker={true}`. When `accentColor` and `darkAccentColor` are omitted, `MediaPlayer` samples the dominant color from `coverArt` via an offscreen HTML5 Canvas (requires CORS-enabled image headers or same-origin/data-URI art) and smoothly animates the stage aura, cover shadow, and `MediaControls` accent:
+### Recipe 1: Apple / YouTube Music Audio Mode (`enableChromaChecker` + `enableMediaSession`)
+Set `mode="audio"` and `enableChromaChecker={true}`. When `accentColor` and `darkAccentColor` are omitted, `MediaPlayer` samples the dominant color from `coverArt` via an offscreen HTML5 Canvas (requires CORS-enabled image headers or same-origin/data-URI art) and smoothly animates the stage aura, cover shadow, and `MediaControls` accent:
 
 ```tsx
 import React from 'react';
 import { MediaPlayer } from '@emeraldemperaur/mito-ui';
 
 export const StudioAudioPlayer = () => (
-  <MediaPlayer '24-bit 'Direct 'FLAC', / 96kHz', Play', album="Stargate (Original Motion Picture Soundtrack)" artist="David Arnold & Sinfonia of London" bitrateOrMode: codec: coverArt="/artwork/stargate-ost.jpg" darkMode design="neumorphic" enableColorChecker enableMediaSession mode="audio" resolution: songTitle="Overture to Abydos" src="/media/stargate-overture.flac" streamSpecs="{{" synopsis="Recorded in one continuous orchestral session with zero dynamic compression." totalTime="03:48" trueGlass }}/>
+  <MediaPlayer '24-bit 'Direct 'FLAC', / 96kHz', Play', album="Stargate (Original Motion Picture Soundtrack)" artist="David Arnold & Sinfonia of London" bitrateOrMode: codec: coverArt="/artwork/stargate-ost.jpg" darkMode design="neumorphic" enableChromaChecker enableMediaSession mode="audio" resolution: songTitle="Overture to Abydos" src="/media/stargate-overture.flac" streamSpecs="{{" synopsis="Recorded in one continuous orchestral session with zero dynamic compression." totalTime="03:48" trueGlass }}/>
 );
 ```
 
@@ -927,7 +927,7 @@ Attach `useRef<MediaPlayerHandle>(null)` to `<MediaPlayer ref={playerRef} />` fo
       <td>Start video playback on a desktop viewport (<code>&gt; 600px</code>); controls intentionally stay pinned while paused so users can initiate playback.</td>
     </tr>
     <tr>
-      <td><strong><code>enableColorChecker</code> stays on fallback accent color</strong></td>
+      <td><strong><code>enableChromaChecker</code> stays on fallback accent color</strong></td>
       <td>Remote <code>coverArt</code> server omits <code>Access-Control-Allow-Origin</code> headers, preventing Canvas pixel reads, or an explicit <code>accentColor</code> / <code>darkAccentColor</code> is set.</td>
       <td>Serve artwork with permissive CORS headers (or via same-origin proxy), and leave <code>accentColor</code> / <code>darkAccentColor</code> unset when automatic sampling is desired.</td>
     </tr>

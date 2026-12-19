@@ -522,7 +522,7 @@ export const CustomVideoDeck = ({ src }: { src: string }) => {
 
 `MediaPlayer` combines `MediaControls`, a 16:9 cinema viewport, an Apple/YouTube Music style album stage, a collapsible playlist drawer, and the `MediaPlayerInfoModal` into one component:
 
-- **4 Modes (`mode`):** `'video'` (16:9 stage + `'hover-slide'` / `'auto-hide'` glass controls), `'audio'` (cover art + dynamic `enableColorChecker` aura), `'stream'` (live broadcast lock + `onAttachStreamEngine` for `hls.js` / `dashjs`), and `'playlist'` (JSON `MediaPlaylistSchema` queue that morphs between audio and video per track).
+- **4 Modes (`mode`):** `'video'` (16:9 stage + `'hover-slide'` / `'auto-hide'` glass controls), `'audio'` (cover art + dynamic `enableChromaChecker` aura), `'stream'` (live broadcast lock + `onAttachStreamEngine` for `hls.js` / `dashjs`), and `'playlist'` (JSON `MediaPlaylistSchema` queue that morphs between audio and video per track).
 - **Platform Auto-Embeds & OS Sync:** Automatically detects and embeds **YouTube**, **Vimeo**, **Spotify**, and **SoundCloud** URLs via `detectMediaSourceInfo()`, cycles WebVTT `<track>` captions via the `[CC]` pill, and syncs hardware media keys via `navigator.mediaSession`.
 - **Slot & Compound Extensibility:** Inject a branded logo header via `headerNode` or compose custom layouts with `<MediaPlayer.Root>` and `useMediaPlayerContext()`. *(See **Multimedia &rarr; Integration Guide** for full JSON schemas, HLS/DASH wiring, and custom header recipes.)*
 
