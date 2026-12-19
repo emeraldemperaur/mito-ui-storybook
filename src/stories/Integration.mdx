@@ -2,22 +2,486 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 <Meta title="Integration" />
 
-# Backend MCP Templates
+# Full-Stack Integration: CLI, Backend Templates & MCP
 
-Our templates serve as complete full-stack blueprints, seamlessly pairing your frontend interface with secure backend infrastructure to deploy fully functional solutions instantly.
+Mito UI ships with three complementary layers that turn isolated React primitives into production, zero-trust full-stack applications:
 
-## Blueprint Architecture
+<table>
+  <thead>
+    <tr>
+      <th>Layer</th>
+      <th>Package / Entrypoint</th>
+      <th>Role in Your Stack</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>UI Primitives</strong></td>
+      <td><code>@emeraldemperaur/mito-ui</code></td>
+      <td>57+ React/TypeScript components, 4 architectural variants (<code>material</code>, <code>outline</code>, <code>neumorphic</code>, <code>skeuomorphic</code>), and <code>trueGlass</code> optics.</td>
+    </tr>
+    <tr>
+      <td><strong>Pro CLI &amp; Backend Templates</strong></td>
+      <td><code>{"npx @emeraldemperaur/mito-ui <cmd>"}</code></td>
+      <td>Hydrates licensed server templates (<code>add</code>), scaffolds full-stack workspaces &amp; flagship modules (<code>scaffold</code>, <code>sportello</code>, <code>vectorsigma</code>), runs AST audits (<code>doctor</code>), and configures IDE MCP (<code>init-mcp</code>).</td>
+    </tr>
+    <tr>
+      <td><strong>MCP Server (AI Agents)</strong></td>
+      <td><code>@emeraldemperaur/mito-ui-mcp</code></td>
+      <td>Streams AST schemas, Storybook manifests, design rules, and full-stack scaffolds directly into Cursor, VS Code Copilot, Claude Code, and Windsurf. See the dedicated <strong>Model Context Protocol (MCP)</strong> page for transport setup and all 12 tools.</td>
+    </tr>
+  </tbody>
+</table>
 
-Mito's backend templates are built for strict zero-trust environments, ensuring your autonomous agents generate deterministic code that adheres to enterprise data governance rather than hallucinating isolated endpoints.
+> **Important `npx` Invocation Rule:** The npm package is scoped (`@emeraldemperaur/mito-ui`) while its binary is `mito-ui`. Always run **`npx @emeraldemperaur/mito-ui <command>`** for zero-install execution anywhere. Running unscoped `npx mito-ui` in a directory without `@emeraldemperaur/mito-ui` installed returns `npm error E404`. Once installed in a project, you can run `pnpm exec mito-ui <command>` or `npx mito-ui <command>`.
 
-* **Seamless Clerk Authentication:** Mito MCP leverages PKCE to deliver a frictionless developer experience, instantly setting up secure logins while handling all the invisible security plumbing for you.
-* **Stateful Workflows:** Transforms isolated components into full-stack solutions, intrinsically pairing your UI with secure zero-trust backend infrastructure.
-* **Pre-configured Integrations:** Accelerate build cycles leveraging ready-to-deploy logic for Billing (Stripe), Logging, Notifications, and Cloud Storage.
+---
 
-## Usage
+## Beginner: Authentication, Everyday CLI & MCP Setup
 
-When your IDE is connected to the Mito MCP server, you can prompt your agent with:
+### 1. Authenticate Your Workstation
+```bash
+# Authenticate workstation (caches a 24-hour lease in ~/.config/emeraldemperaur-mito-ui/credentials.json)
+npx @emeraldemperaur/mito-ui login --key <mk_your_license_key>
 
-> *"Generate the Mito Auth Dashboard template"*
+# Check active tier, email, and 32-char Machine Seat ID
+npx @emeraldemperaur/mito-ui whoami
 
-The server will automatically stream the exact React frontend structure alongside the required Next.js API routes and Clerk configuration middleware.
+# Clear local workstation credentials
+npx @emeraldemperaur/mito-ui logout
+```
+
+### 2. Wire Up Your IDE's MCP Server in One Command
+Connect your AI coding agent using **keyless OAuth 2.1 + PKCE** (recommended for Git-tracked team repos) or **local stdio** (offline execution):
+
+```bash
+# Recommended: Keyless Remote HTTP (OAuth 2.1 + PKCE)
+npx @emeraldemperaur/mito-ui init-mcp --oauth --cursor   # writes .cursor/mcp.json
+npx @emeraldemperaur/mito-ui init-mcp --oauth --vscode   # writes .vscode/mcp.json
+npx @emeraldemperaur/mito-ui init-mcp --oauth --claude   # writes .mcp.json
+
+# Offline / Air-Gapped: Local stdio
+npx @emeraldemperaur/mito-ui init-mcp --local --cursor
+```
+
+### 3. Inspect Registry, Docs, Templates & Code Health
+```bash
+# List all registered Mito UI components and JSDoc coverage
+npx @emeraldemperaur/mito-ui list
+
+# List server-gated Pro backend templates (AWS, Stripe, Shopify, ButterflyMX, etc.)
+npx @emeraldemperaur/mito-ui list --templates
+
+# Print the full prop contract, composite slots, and ref handle methods
+npx @emeraldemperaur/mito-ui doc AISportello
+npx @emeraldemperaur/mito-ui doc VectorSigma --json
+
+# Run an AST & variant-encapsulation audit across your local source files
+npx @emeraldemperaur/mito-ui doctor src
+npx @emeraldemperaur/mito-ui doctor src --strict   # Exits 1 on error findings (CI gate)
+```
+
+---
+
+## Production-Ready Backend Templates & Compatible Components
+
+Mito's licensed backend blueprints pair your frontend components with zero-trust server routes, OAuth/PKCE flows, webhook handlers, and cloud SDK wrappers—hydrated locally via `add` or full-stack `scaffold` commands.
+
+### Download Individual Templates (`add`)
+```bash
+npx @emeraldemperaur/mito-ui add ai/VercelAI
+npx @emeraldemperaur/mito-ui add communication/ButterflyMX --dir ./src/server
+npx @emeraldemperaur/mito-ui add e-commerce/Shopify --dry-run
+```
+
+### Template-to-Component Compatibility Matrix
+
+<table>
+  <thead>
+    <tr>
+      <th>Domain</th>
+      <th>Backend Templates (<code>add</code>)</th>
+      <th>Compatible Mito UI Components</th>
+      <th>Fastest Scaffold Command</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>AI, RAG &amp; Agent Workflows</strong></td>
+      <td><code>ai/VercelAI</code>, <code>ai/AmazonBedrock</code>, <code>ai/AmplifyAI</code>, <code>ai/xAI</code>, <code>ai/LangChain</code>, <code>ai/AmazonSagemaker</code>, <code>ai/Watsonx</code>, <code>ai/AdaCX</code>, <code>services/N8NAPI</code></td>
+      <td><code>AISportello</code>, <code>Codex</code>, <code>Loader</code>, <code>ErrorBoundary</code></td>
+      <td><code>npx @emeraldemperaur/mito-ui sportello --platform vercel-ai</code></td>
+    </tr>
+    <tr>
+      <td><strong>Authentication &amp; Identity</strong></td>
+      <td><code>authentication/Cognito</code>, <code>authentication/Firebase</code>, <code>authentication/AWSAmplify</code>, <code>authentication/Passkey</code>, <code>authentication/Federated</code>, <code>authentication/Biometrics</code>, <code>authentication/CryptoWallet</code>, <code>identity/Clerk</code></td>
+      <td><code>AuthenticationUI</code>, <code>OTPAuthentication</code>, <code>UserProfileCard</code>, <code>BusinessCard</code>, <code>PasswordInput</code></td>
+      <td><code>npx @emeraldemperaur/mito-ui scaffold component AuthenticationUI --backend Cognito --otp</code></td>
+    </tr>
+    <tr>
+      <td><strong>Billing &amp; Subscriptions</strong></td>
+      <td><code>billing/StripeAPI</code></td>
+      <td><code>UserProfileCard</code>, <code>CurrencyInput</code>, <code>CreditCardInput</code>, <code>Card</code>, <code>PillCard</code></td>
+      <td><code>npx @emeraldemperaur/mito-ui scaffold component UserProfileCard --backend StripeAPI</code></td>
+    </tr>
+    <tr>
+      <td><strong>E-Commerce &amp; Storefronts</strong></td>
+      <td><code>e-commerce/Shopify</code>, <code>e-commerce/BigCommerce</code>, <code>e-commerce/ShoppingCarts</code></td>
+      <td><code>ProductCard</code>, <code>ProductCard.Carousel</code>, <code>SearchRibbon</code>, <code>Modal</code>, <code>CurrencyConfig</code></td>
+      <td><code>npx @emeraldemperaur/mito-ui scaffold component ProductCard --backend Shopify --carousel --3d</code></td>
+    </tr>
+    <tr>
+      <td><strong>Smart Communications &amp; VoIP</strong></td>
+      <td><code>communication/ButterflyMX</code>, <code>communication/Twilio</code></td>
+      <td><code>Intercom</code>, <code>BusinessCard</code>, <code>ErrorBoundary</code></td>
+      <td><code>npx @emeraldemperaur/mito-ui scaffold component Intercom --backend ButterflyMX --layout console</code></td>
+    </tr>
+    <tr>
+      <td><strong>Cloud Storage &amp; Multimedia</strong></td>
+      <td><code>storage/S3</code></td>
+      <td><code>MediaPlayer</code>, <code>MediaCard</code>, <code>MediaControls</code>, <code>FileInput</code>, <code>Loader</code></td>
+      <td><code>npx @emeraldemperaur/mito-ui scaffold component MediaPlayer --backend S3</code></td>
+    </tr>
+    <tr>
+      <td><strong>Schema-Driven Forms (xForm)</strong></td>
+      <td>Pure TypeScript / Formik / Yup / Zod (optional custom API route)</td>
+      <td><code>VectorSigma</code>, <code>Teletraan1</code>, <code>ConditionalTrigger</code>, <code>Codex</code>, <code>Accordion</code></td>
+      <td><code>npx @emeraldemperaur/mito-ui vectorsigma --mode schema --display codex</code></td>
+    </tr>
+    <tr>
+      <td><strong>Observability &amp; Operations</strong></td>
+      <td>Grafana Loki, SIEM HTTP sinks, Docker, Terraform, GitHub Actions (via <code>scaffold workspace</code>)</td>
+      <td><code>GlobalUIProvider</code>, <code>DataTable</code>, <code>SearchRibbon</code>, <code>NumberCounter</code>, <code>LoaderGate</code></td>
+      <td><code>npx @emeraldemperaur/mito-ui scaffold workspace logger-grafana</code></td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## Intermediate: Enterprise CLI Scaffolding
+
+List every available workspace preset, flagship component, and AI platform target at any time:
+
+```bash
+npx @emeraldemperaur/mito-ui scaffold list
+npx @emeraldemperaur/mito-ui scaffold list --json
+```
+
+### Shared Scaffolding Flags
+
+<table>
+  <thead>
+    <tr>
+      <th>Flag</th>
+      <th>Values / Default</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>{"--dir <path>"}</code></td>
+      <td>Default <code>.</code></td>
+      <td>Target output directory relative to your current working directory.</td>
+    </tr>
+    <tr>
+      <td><code>--feature</code> / <code>--name</code></td>
+      <td>PascalCase / kebab-case</td>
+      <td>Customizes the generated component or application name.</td>
+    </tr>
+    <tr>
+      <td><code>{"--design <variant>"}</code></td>
+      <td><code>material</code> | <code>outline</code> | <code>neumorphic</code> | <code>skeuomorphic</code></td>
+      <td>Sets the Mito UI architectural surface variant.</td>
+    </tr>
+    <tr>
+      <td><code>--true-glass</code></td>
+      <td>Boolean</td>
+      <td>Enables frosted glassmorphism optics (<code>{"trueGlass={true}"}</code>).</td>
+    </tr>
+    <tr>
+      <td><code>--light</code></td>
+      <td>Boolean</td>
+      <td>Initializes the scaffold with <code>{"darkMode={false}"}</code> (dark mode is default).</td>
+    </tr>
+    <tr>
+      <td><code>--no-backend</code></td>
+      <td>Boolean</td>
+      <td>Emits only the frontend React/TSX component without server routes or templates.</td>
+    </tr>
+    <tr>
+      <td><code>--dry-run</code></td>
+      <td>Boolean</td>
+      <td>Previews every file path without creating folders or modifying disk.</td>
+    </tr>
+    <tr>
+      <td><code>--force</code> / <code>-f</code></td>
+      <td>Boolean</td>
+      <td>Overwrites existing files (by default, existing files are safely skipped).</td>
+    </tr>
+    <tr>
+      <td><code>--yes</code> / <code>-y</code></td>
+      <td>Boolean</td>
+      <td>Accepts defaults non-interactively for scripts and AI agents.</td>
+    </tr>
+    <tr>
+      <td><code>--json</code></td>
+      <td>Boolean</td>
+      <td>Prints a machine-readable JSON summary of written files and next steps.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+### 1. Flagship Component Scaffolds (`scaffold component`)
+Generate production-ready TSX components pre-wired to their matching server templates:
+
+```bash
+# Intercom + ButterflyMX access relay
+npx @emeraldemperaur/mito-ui scaffold component Intercom --backend ButterflyMX --layout console --design skeuomorphic --true-glass
+
+# AuthenticationUI + Cognito + 6-digit OTP
+npx @emeraldemperaur/mito-ui scaffold component AuthenticationUI --backend Cognito --layout chaimara --otp
+
+# ProductCard + 3D Coverflow Carousel + Shopify
+npx @emeraldemperaur/mito-ui scaffold component ProductCard --backend Shopify --layout showcase --carousel --3d
+
+# MediaPlayer + Presigned S3 Streaming
+npx @emeraldemperaur/mito-ui scaffold component MediaPlayer --backend S3 --design skeuomorphic
+
+# UserProfileCard + Stripe Billing Portal
+npx @emeraldemperaur/mito-ui scaffold component UserProfileCard --backend StripeAPI --design material
+```
+
+---
+
+### 2. Dedicated `VectorSigma` Form Scaffolder (`vectorsigma`)
+Generates pure React `VectorSigma` components (`new VectorSigma<T>(...).transform(...)` inside `useMemo`) with zero Storybook wrapper overhead, supporting both **fluent method chaining** and **declarative `xFormSchema`** definitions:
+
+```bash
+# Fluent method-chaining builder (default --mode chain)
+npx @emeraldemperaur/mito-ui vectorsigma \
+  --feature TelemetryConfigForm \
+  --display dual \
+  --design material
+
+# Declarative xFormSchema wizard (--mode schema + --display codex enables strictValidation)
+npx @emeraldemperaur/mito-ui vectorsigma \
+  --mode schema \
+  --display codex \
+  --feature FlightManifestWizard \
+  --design skeuomorphic
+
+# Equivalent alias via scaffold component
+npx @emeraldemperaur/mito-ui scaffold component VectorSigma --mode chain --display accordion --light
+```
+
+<table>
+  <thead>
+    <tr>
+      <th><code>vectorsigma</code> Flag</th>
+      <th>Options</th>
+      <th>Behavior</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>--mode</code></td>
+      <td><code>chain</code> (default) | <code>schema</code></td>
+      <td><code>chain</code> emits <code>.setUUID().setName().setBrand().createSection().addQueryToSection()</code>; <code>schema</code> emits a typed <code>VectorSigma["formObject"]</code> JSON definition.</td>
+    </tr>
+    <tr>
+      <td><code>--display</code></td>
+      <td><code>codice</code> (default) | <code>codex</code> | <code>accordion</code> | <code>dual</code></td>
+      <td>Sets <code>displayMode</code> in <code>builder.transform()</code>. Selecting <code>codex</code> (or <code>--wizard</code>) enables <code>strictValidation: true</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+### 3. Dedicated `AISportello` AI Workbench Scaffolder (`sportello`)
+Scaffolds a streaming `<AISportello />` frontend plus BFF route or standalone microservice across **17 AI platforms**:
+
+```bash
+# Vercel AI SDK (Next.js App Router BFF + streamText)
+npx @emeraldemperaur/mito-ui sportello --platform vercel-ai --feature SecurityCopilot --design neumorphic --true-glass
+
+# AWS Bedrock Converse API + Guardrails + Knowledge Base RAG
+npx @emeraldemperaur/mito-ui sportello --platform aws-bedrock --bubble vanguard
+
+# Standalone Python FastAPI, Node.js SSE, or .NET 9 Minimal API microservice
+npx @emeraldemperaur/mito-ui sportello --platform python-fastapi --dir ./apps/ai-desk
+npx @emeraldemperaur/mito-ui sportello --platform dotnet-webapi --dir ./apps/ai-desk
+```
+
+**Supported `--platform` targets (17):**
+`vercel-ai`, `aws-bedrock`, `amplify-ai`, `openai`, `anthropic`, `gemini`, `xai`, `n8n`, `huggingface`, `ollama`, `langchain`, `sagemaker`, `watsonx`, `adacx`, `python-fastapi`, `node-backend`, `dotnet-webapi`.
+
+---
+
+### 4. Workspace &amp; Infrastructure Presets (`scaffold workspace`)
+Bootstrap full starter repositories, observability stacks, QA harnesses, or cloud IaC modules:
+
+```bash
+npx @emeraldemperaur/mito-ui scaffold workspace nextjs-vercel --dir ./my-portal
+npx @emeraldemperaur/mito-ui scaffold workspace react-vite-netlify --dir ./my-spa
+npx @emeraldemperaur/mito-ui scaffold workspace logger-grafana
+npx @emeraldemperaur/mito-ui scaffold workspace shopify --dir ./my-store --run-cli
+```
+
+<table>
+  <thead>
+    <tr>
+      <th>Preset ID</th>
+      <th>Aliases</th>
+      <th>What It Scaffolds</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>nextjs-vercel</code></td>
+      <td><code>nextjs</code>, <code>next</code>, <code>vercel</code></td>
+      <td>Next.js 15 App Router + <code>GlobalUIProvider</code> + <code>transpilePackages</code> + <code>/api/health</code> + <code>vercel.json</code>.</td>
+    </tr>
+    <tr>
+      <td><code>react-vite-netlify</code></td>
+      <td><code>vite</code>, <code>netlify</code></td>
+      <td>React 19 + Vite 6 + <code>GlobalUIProvider</code> + Netlify Functions + <code>netlify.toml</code>.</td>
+    </tr>
+    <tr>
+      <td><code>node-blank</code></td>
+      <td><code>node</code>, <code>nodejs</code></td>
+      <td>Node.js 22+ TypeScript ESM service with <code>tsx</code> and native <code>node --test</code>.</td>
+    </tr>
+    <tr>
+      <td><code>express</code></td>
+      <td><code>express-api</code></td>
+      <td>Express 5 TypeScript API with <code>helmet</code>, <code>cors</code>, <code>zod</code>, <code>X-Request-Id</code>, and graceful shutdown.</td>
+    </tr>
+    <tr>
+      <td><code>electron</code></td>
+      <td><code>desktop</code></td>
+      <td>Sandboxed Electron shell (<code>contextIsolation: true</code>, <code>nodeIntegration: false</code>) + Vite + <code>electron-builder.yml</code>.</td>
+    </tr>
+    <tr>
+      <td><code>logger-grafana</code></td>
+      <td><code>logger</code>, <code>grafana</code>, <code>loki</code></td>
+      <td>PII-redacting <code>EnterpriseLogger</code>, <code>GrafanaLokiTransport</code>, HTTP SIEM sink, and Grafana/Loki Compose stack.</td>
+    </tr>
+    <tr>
+      <td><code>docker</code></td>
+      <td><code>container</code>, <code>compose</code></td>
+      <td>Multi-stage Node 22 Alpine <code>Dockerfile</code> (non-root UID 1001), <code>.dockerignore</code>, and <code>docker-compose.yml</code>.</td>
+    </tr>
+    <tr>
+      <td><code>playwright</code></td>
+      <td><code>pw</code></td>
+      <td>Multi-browser Playwright E2E + <code>@axe-core/playwright</code> WCAG 2.2 AA accessibility suite.</td>
+    </tr>
+    <tr>
+      <td><code>cypress</code></td>
+      <td><code>cy</code></td>
+      <td>Cypress E2E config, <code>cy.getByTestId</code> helper, and smoke spec.</td>
+    </tr>
+    <tr>
+      <td><code>storybook</code></td>
+      <td><code>sb</code></td>
+      <td>Storybook 8.5+ (<code>@storybook/react-vite</code>) with Mito UI variant &amp; dark-mode toolbar decorator.</td>
+    </tr>
+    <tr>
+      <td><code>amplify</code></td>
+      <td><code>aws-amplify</code>, <code>amplify-gen2</code></td>
+      <td>AWS Amplify Gen 2 <code>auth/resource.ts</code>, <code>data/resource.ts</code> (Bedrock AI), and <code>backend.ts</code>.</td>
+    </tr>
+    <tr>
+      <td><code>github-actions</code></td>
+      <td><code>gha</code>, <code>ci</code></td>
+      <td><code>.github/workflows/ci.yml</code> (pnpm cache) and OIDC provenance npm publish workflow.</td>
+    </tr>
+    <tr>
+      <td><code>terraform</code></td>
+      <td><code>tf</code>, <code>iac</code></td>
+      <td>Modular AWS ECS Fargate + CloudWatch Terraform configuration under <code>infra/terraform/</code>.</td>
+    </tr>
+    <tr>
+      <td><code>shopify</code></td>
+      <td><code>shopify-app</code></td>
+      <td>Shopify gateway + <code>{"<ProductCard.Carousel coverflow3D>"}</code> catalog + optional <code>--run-cli</code> (<code>shopify app init</code>).</td>
+    </tr>
+    <tr>
+      <td><code>bigcommerce</code></td>
+      <td><code>stencil</code>, <code>bc</code></td>
+      <td><code>node-bigcommerce</code> OAuth adapter + stock-aware <code>{"<ProductCard />"}</code> grid + optional <code>--run-cli</code> (<code>stencil-cli init</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## AI-Assisted Integration (MCP + CLI Workflow)
+
+Once your IDE is linked via `init-mcp`, your AI assistant can orchestrate the CLI, backend templates, and component schemas automatically instead of guessing APIs.
+
+### Example Agent Prompts
+* *"Pair `AuthenticationUI` and `UserProfileCard` with Clerk and Stripe Billing in Next.js App Router, scaffold the files, and validate the TSX."*
+* *"Build a `VectorSigma` onboarding wizard using `xFormSchema` in `codex` display mode with dark neumorphic styling."*
+* *"Generate an `AISportello` console backed by AWS Bedrock Converse streaming and verify all props against Mito UI."*
+
+Under the hood, the MCP server chains **`consult_cli_guide`** &rarr; **`analyze_component_backend_pairing`** &rarr; **`scaffold_feature`** &rarr; **`validate_mito_usage`**. 
+
+For manual OAuth/Bearer/stdio JSON snippets and the full 12-tool catalog, refer to the **Model Context Protocol (MCP)** guide.
+
+---
+
+## Advanced: CI/CD &amp; Troubleshooting
+
+### Headless CI/CD Audits (No Interactive Login)
+Set `MITO_UI_LICENSE_KEY` in CI pipelines, ephemeral containers, or your shell secret manager (1Password CLI, Doppler, `direnv`) to authenticate Pro CLI commands without running `login` or writing credentials to disk:
+
+```yaml
+- name: Audit Mito UI Usage
+  env:
+    MITO_UI_LICENSE_KEY: ${{ secrets.MITO_UI_LICENSE_KEY }}
+  run: npx @emeraldemperaur/mito-ui doctor src --strict
+```
+
+### Troubleshooting Quick Reference
+
+<table>
+  <thead>
+    <tr>
+      <th>Symptom</th>
+      <th>Cause</th>
+      <th>Resolution</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>npm error E404 ... /mito-ui</code></td>
+      <td>Ran unscoped <code>npx mito-ui</code> without the package installed locally.</td>
+      <td>Run <code>{"npx @emeraldemperaur/mito-ui <command>"}</code> instead.</td>
+    </tr>
+    <tr>
+      <td><code>[dry-run] Would write ...</code> and no files created</td>
+      <td><code>--dry-run</code> flag was passed.</td>
+      <td>Re-run the command without <code>--dry-run</code>.</td>
+    </tr>
+    <tr>
+      <td><code>HTTP 401 / 403</code> License rejected</td>
+      <td>Key was rotated or revoked in the dashboard.</td>
+      <td>Run <code>{"npx @emeraldemperaur/mito-ui login --key <NEW_KEY>"}</code> or update <code>MITO_UI_LICENSE_KEY</code>.</td>
+    </tr>
+    <tr>
+      <td><code>HTTP 429</code> Seat limit reached</td>
+      <td>All 3 workstation seats are bound.</td>
+      <td>Visit <code>https://mito-ui.vercel.app/dashboard</code> and click <strong>Rotate Key &amp; Reset Seats</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>Non-interactive terminal detected</code></td>
+      <td><code>login</code> ran without <code>--key</code> in a headless CI runner.</td>
+      <td>Provide <code>MITO_UI_LICENSE_KEY</code> as an environment variable or pass <code>{"--key <mk_...>"}</code>.</td>
+    </tr>
+  </tbody>
+</table>

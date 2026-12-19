@@ -1,40 +1,234 @@
 import { Meta } from "@storybook/addon-docs/blocks";
 
-<Meta title="Model Context Protocol" />
+<Meta title="Model Context Protocol (MCP)" />
 
 # Model Context Protocol (MCP)
 
-Mito's zero-trust MCP server strictly governs how large language models interact with your codebase, feeding them deterministic structural guidelines to entirely eliminate UI hallucinations.
+The Mito UI MCP Server (`@emeraldemperaur/mito-ui-mcp`) connects AI coding agents—**Cursor**, **VS Code Copilot**, **Claude Code**, and **Windsurf**—directly to Mito UI's verified component AST registry, offline Storybook manifests, design system rules, and full-stack scaffolding engine.
 
-## Core Capabilities
+Instead of letting an LLM guess prop names or invent nonexistent primitives (such as `<DataGrid />`, `<Skeleton />`, or `<VectorSigma />` as a JSX tag), the MCP server supplies deterministic contracts and validates generated TSX before it reaches your codebase.
 
-* **Context Streaming:** Injects enterprise React patterns directly into Cursor or Windsurf.
-* **Component Awareness:** Forces the LLM to utilize your custom `uiComponentView` primitives rather than hallucinating generic HTML.
-* **Security Boundaries:** Enforces strict role-based access controls and prevents the LLM from executing unauthorized data mutations.
+---
 
-## Remote Implementation
+## Beginner: Quick Start (Zero-Config IDE Setup)
 
-For cloud-hosted agentic environments, configure the SSE transport layer:
+The fastest way to register the MCP server in your IDE is via the Mito UI CLI.
 
+### 1. Authenticate Your Workstation
+```bash
+npx @emeraldemperaur/mito-ui login --key <mk_your_license_key>
+```
+
+### 2. Auto-Configure Your IDE
+Choose **keyless OAuth 2.1 + PKCE** (recommended for team repos—no secrets committed to Git) or **local stdio** (offline execution):
+
+```bash
+# Recommended: Keyless Remote HTTP (OAuth 2.1 + PKCE)
+npx @emeraldemperaur/mito-ui init-mcp --oauth --cursor   # writes .cursor/mcp.json
+npx @emeraldemperaur/mito-ui init-mcp --oauth --vscode   # writes .vscode/mcp.json
+npx @emeraldemperaur/mito-ui init-mcp --oauth --claude   # writes .mcp.json
+
+# Offline / Air-Gapped: Local stdio
+npx @emeraldemperaur/mito-ui init-mcp --local --cursor
+```
+
+### 3. Verify Connection
+Restart or reload your IDE's MCP client and ask your agent:
+> *"Use Mito MCP to list available flagship components and scaffold a `VectorSigma` form in `codex` wizard mode."*
+
+---
+
+## Intermediate: Connection Modes & Manual Configuration
+
+`@emeraldemperaur/mito-ui-mcp` supports **three authentication and transport modes** using the MCP Streamable HTTP (`POST/GET /mcp`) and `stdio` specifications.
+
+### Option A: Remote Streamable HTTP — OAuth 2.1 + PKCE (Git-Safe)
+No license key is stored in config files. On first tool call, the server responds with `401` + RFC 9728 `WWW-Authenticate` metadata (`/.well-known/oauth-protected-resource`), prompting your IDE to sign in via browser OAuth.
+
+**Cursor (`.cursor/mcp.json`) / Claude Code (`.mcp.json`):**
 ```json
-"mcpServers": {
-  "mito-remote": {
-    "url": "[https://api.yourdomain.com/mcp](https://api.yourdomain.com/mcp)",
-    "transport": "sse",
-    "auth": "Bearer <YOUR_MITO_LICENSE_KEY>"
+{
+  "mcpServers": {
+    "mito-ui": {
+      "url": "[https://mito-ui-mcp.onrender.com/mcp](https://mito-ui-mcp.onrender.com/mcp)"
+    }
   }
 }
 ```
 
-## Local Implementation (stdio)
-
-To enable structural context streaming directly within your local IDE (Cursor, Windsurf, etc.), configure the standard I/O (stdio) transport layer:
-
+**VS Code (`.vscode/mcp.json`):**
 ```json
-"mcpServers": {
-  "mito-local": {
-    "command": "npx",
-    "args": ["-y", "@mito/mcp-server", "--transport", "stdio"]
+{
+  "servers": {
+    "mito-ui": {
+      "type": "http",
+      "url": "[https://mito-ui-mcp.onrender.com/mcp](https://mito-ui-mcp.onrender.com/mcp)"
+    }
   }
 }
+```
+
+### Option B: Remote Streamable HTTP — Bearer License Key
+Ideal for headless agents or environments where interactive browser OAuth is unavailable. Pass `X-Mito-Machine-Id` (printed by `npx @emeraldemperaur/mito-ui whoami`) to unify your remote seat with your local workstation seat.
+
+```json
+{
+  "mcpServers": {
+    "mito-ui": {
+      "url": "[https://mito-ui-mcp.onrender.com/mcp](https://mito-ui-mcp.onrender.com/mcp)",
+      "headers": {
+        "Authorization": "Bearer <mk_your_license_key>",
+        "X-Mito-Machine-Id": "<your_32_char_machine_id>"
+      }
+    }
+  }
+}
+```
+
+### Option C: Local Execution (`stdio`)
+Runs the MCP server locally over standard I/O using bundled offline `registry.json` and Storybook `manifests/*`—only the initial license handshake requires network access.
+
+```json
+{
+  "mcpServers": {
+    "mito-ui": {
+      "command": "npx",
+      "args": ["-y", "@emeraldemperaur/mito-ui-mcp", "--local", "--key", "<mk_your_license_key>"]
+    }
+  }
+}
+```
+
+> **Tip:** You can omit `--key` from `args` and supply `MITO_UI_LICENSE_KEY` via your shell or IDE environment block instead.
+
+---
+
+## Intermediate: The 12 MCP Tools, Resources & Prompt
+
+### Production Tool Catalog (12 Tools)
+
+<table>
+  <thead>
+    <tr>
+      <th>Category</th>
+      <th>Tool / Module</th>
+      <th>Purpose &amp; When Agents Call It</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>CLI Guidance</strong></td>
+      <td><code>consult_cli_guide</code></td>
+      <td>Builds exact <code>npx @emeraldemperaur/mito-ui</code> commands, explains auth/seat rules, and troubleshoots CLI errors.</td>
+    </tr>
+    <tr>
+      <td><strong>Discovery &amp; Docs</strong></td>
+      <td><code>storybook_docs</code></td>
+      <td>Queries bundled offline Storybook manifests (<code>docs-list</code> &rarr; <code>docs-show</code> &rarr; <code>docs-show-story</code>) for live usage examples.</td>
+    </tr>
+    <tr>
+      <td><strong>Discovery &amp; Docs</strong></td>
+      <td><code>search_components</code></td>
+      <td>Searches across all 57 <code>@emeraldemperaur/mito-ui</code> exports and domain categories by keyword.</td>
+    </tr>
+    <tr>
+      <td><strong>Schema &amp; Contracts</strong></td>
+      <td><code>inspect_component_schema</code></td>
+      <td>Returns AST-extracted TypeScript prop contracts, composite slots, and imperative ref handle methods.</td>
+    </tr>
+    <tr>
+      <td><strong>Static Verification</strong></td>
+      <td><code>validate_mito_usage</code></td>
+      <td>Lints generated TSX for hallucinated components, deprecated props (e.g., <code>enableColorChecker</code> vs <code>enableChromaChecker</code>), and class misuse (<code>{"<VectorSigma />"}</code>).</td>
+    </tr>
+    <tr>
+      <td><strong>Full-Stack Scaffolding</strong></td>
+      <td><code>scaffold_feature</code></td>
+      <td>Generates multi-file frontend + BFF/IPC integration projects for all 7 flagship modules (<code>AISportello</code>, <code>VectorSigma</code>, <code>Intercom</code>, <code>MediaPlayer</code>, <code>AuthenticationUI</code>, <code>ProductCard</code>, <code>UserProfileCard</code>) across <code>turnkey</code>, <code>slot-overrides</code>, and <code>compound-root</code> tiers.</td>
+    </tr>
+    <tr>
+      <td><strong>Architecture</strong></td>
+      <td><code>consult_solutions_architect</code></td>
+      <td>Recommends monorepo topologies, ORM/database wiring, and BFF boundaries for Mito UI apps.</td>
+    </tr>
+    <tr>
+      <td><strong>Architecture</strong></td>
+      <td><code>analyze_component_backend_pairing</code></td>
+      <td>Maps UI workflows (<code>data-heavy-table</code>, <code>auth-and-billing</code>, <code>forms-and-mutations</code>, <code>realtime-notifications</code>) to Next.js, Remix, or Vite runtimes and CLI hydration commands.</td>
+    </tr>
+    <tr>
+      <td><strong>Design System</strong></td>
+      <td><code>consult_design_system_principles</code></td>
+      <td>Enforces 4px/8px spatial grids, <code>material</code> / <code>outline</code> / <code>neumorphic</code> / <code>skeuomorphic</code> + <code>trueGlass</code> rules, Vinci 3D shadow contrast, and WCAG 2.2 AA standards.</td>
+    </tr>
+    <tr>
+      <td><strong>Design System</strong></td>
+      <td>Theme Token Generator (<code>GenerateThemeTokensTool</code>)</td>
+      <td>Generates accessible light/dark CSS and <code>GlobalUIProvider</code> <code>themeColors</code> palettes from a brand hex.</td>
+    </tr>
+    <tr>
+      <td><strong>Reference Blueprints</strong></td>
+      <td>Reference Demo Templates (<code>ReferenceDemoTemplatesTool</code>)</td>
+      <td>Supplies verified multi-component screen layouts (CRUD admin tables, auth portals, analytics views).</td>
+    </tr>
+    <tr>
+      <td><strong>DevOps &amp; CI</strong></td>
+      <td>DevOps Helper (<code>DevOpsHelperTool</code>)</td>
+      <td>Emits GitHub Actions CI, Dockerfiles, and deployment configs tuned for Mito UI workspaces.</td>
+    </tr>
+  </tbody>
+</table>
+
+### MCP Resources & Orchestrated Prompt
+
+<table>
+  <thead>
+    <tr>
+      <th>Primitive</th>
+      <th>URI / Name</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Resource</strong></td>
+      <td><code>{"mito://components/{name}/status"}</code></td>
+      <td>Returns stability, version, and deprecation status for any registered component.</td>
+    </tr>
+    <tr>
+      <td><strong>Resource</strong></td>
+      <td><code>{"mito://components/{name}/blueprint"}</code></td>
+      <td>Returns the full JSON prop schema, examples, and MDX guidelines for a component.</td>
+    </tr>
+    <tr>
+      <td><strong>Prompt</strong></td>
+      <td><code>mito_architect_feature</code></td>
+      <td>End-to-end agent workflow: plans architecture &rarr; scaffolds flagship modules &rarr; inspects Storybook/AST schemas &rarr; checks design system compliance &rarr; validates final TSX with <code>validate_mito_usage</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## Advanced: Enterprise Security, Seat Quotas & Debugging
+
+### Unified Workstation Seat Enforcement
+- Standard Pro licenses include **3 hardware seats** (`maxSeats`), enforced identically across the CLI, local `stdio` MCP, and remote HTTP `/mcp`.
+- Local mode derives a deterministic 32-character SHA-256 machine fingerprint (`platform | arch | hostname | username`). Passing `X-Mito-Machine-Id` on remote HTTP requests binds to that same seat rather than consuming an extra slot.
+- If all seats are occupied (`HTTP 429`), rotate your key and reset seats at `https://mito-ui.vercel.app/dashboard`.
+
+### Anti-Hallucination Guardrails Enforced by `validate_mito_usage`
+Agents running the `mito_architect_feature` loop automatically catch and self-correct:
+- Rendering `<VectorSigma />` as JSX instead of `new VectorSigma(schema).transform(options)`.
+- Importing `<GlobalUIContext>` instead of `<GlobalUIProvider>` + `useGlobalUIContext()`.
+- Passing `enableColorChecker` instead of `enableChromaChecker` on `<MediaPlayer />`.
+- Using lowercase message roles (`'user'`) instead of `'USER' | 'ASSISTANT' | 'SYSTEM'` in `<AISportello />`.
+- Inventing `<Skeleton />`, `<Spinner />`, or `<DataGrid />` instead of `<Loader />`, `<LoaderGate />`, and `<DataTable />`.
+
+### Interactive Debugging with MCP Inspector
+Test local `stdio` tool registration and payloads directly from your terminal:
+
+```bash
+pnpm dlx @modelcontextprotocol/inspector \
+  npx -y @emeraldemperaur/mito-ui-mcp --local --key <mk_your_license_key>
 ```
