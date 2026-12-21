@@ -501,6 +501,7 @@ export function MitoCliTerminal({
 
           .mito-term-wrapper {
             width: 100%;
+            min-width: 0;
             max-width: 880px;
             margin: 1.5rem auto;
             font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -544,13 +545,13 @@ export function MitoCliTerminal({
           }
 
           .mito-term-wrapper[data-chassis="obsidian"] .mito-term-chassis {
-            background-color: #181e29;
+            background-color: #000000;
             background-image: linear-gradient(
               180deg,
-              #262f3f 0%,
-              #1a202c 18%,
-              #121722 85%,
-              #0d111a 100%
+              #000000 0%,
+              #000000 18%,
+              #0c0c0c 85%,
+              #1e1e1e 100%
             );
             border: 1px solid rgba(0, 0, 0, 0.72);
             border-top: 1px solid rgba(255, 255, 255, 0.18);
@@ -963,6 +964,8 @@ export function MitoCliTerminal({
           .mito-term-cmd-text {
             color: #f8fafc;
             flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere;
           }
 
           /* Syntax Tokens */
@@ -979,6 +982,8 @@ export function MitoCliTerminal({
             display: flex;
             flex-direction: column;
             gap: 0.12rem;
+            min-width: 0;
+            overflow-wrap: anywhere;
           }
 
           .mito-term-out-success { color: #34d399; }
@@ -1027,16 +1032,85 @@ export function MitoCliTerminal({
           }
 
           @media (max-width: 640px) {
+            .mito-term-chassis {
+              border-radius: 16px;
+              padding: 0.6rem;
+              gap: 0.5rem;
+            }
+
             .mito-term-header {
               flex-wrap: wrap;
+              gap: 0.45rem;
+              padding: 0.1rem 0.15rem;
             }
+
             .mito-term-title {
               display: none;
             }
+
+            .mito-term-seat-badge {
+              font-size: 0.62rem;
+              padding: 0.16rem 0.45rem;
+            }
+
+            .mito-term-tactile-btn {
+              min-width: auto;
+              padding: 0.26rem 0.52rem;
+              font-size: 0.68rem;
+            }
+
+            .mito-term-tabbar {
+              flex-direction: column;
+              align-items: stretch;
+              gap: 0.4rem;
+              padding: 0.3rem;
+            }
+
+            .mito-term-tabs {
+              flex-wrap: nowrap;
+              overflow-x: auto;
+              -webkit-overflow-scrolling: touch;
+              scrollbar-width: none;
+              padding-bottom: 2px;
+            }
+
+            .mito-term-tabs::-webkit-scrollbar {
+              display: none;
+            }
+
+            .mito-term-tab {
+              flex-shrink: 0;
+              white-space: nowrap;
+              font-size: 0.7rem;
+              padding: 0.3rem 0.6rem;
+            }
+
+            .mito-term-playback-controls {
+              justify-content: flex-end;
+              padding-right: 0;
+            }
+
             .mito-term-viewport {
-              height: 310px;
-              font-size: 0.74rem;
-              padding: 0.85rem 0.75rem 1rem 0.9rem;
+              height: 300px;
+              font-size: 0.72rem;
+              line-height: 1.55;
+              padding: 0.8rem 0.65rem 0.95rem 0.8rem;
+              -webkit-overflow-scrolling: touch;
+            }
+
+            .mito-term-viewport::-webkit-scrollbar {
+              width: 10px;
+            }
+
+            .mito-term-cwd {
+              display: none;
+            }
+
+            .mito-term-statusbar {
+              flex-wrap: wrap;
+              gap: 0.25rem 0.75rem;
+              font-size: 0.64rem;
+              padding: 0 0.2rem;
             }
           }
         `,
