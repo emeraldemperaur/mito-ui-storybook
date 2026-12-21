@@ -489,7 +489,7 @@ const QuickFillSqlChip: React.FC<{ onFilled?: () => void }> = ({ onFilled }) => 
 
 const openStoryInStandaloneTab = (storySlug: string) => {
   if (typeof window === 'undefined') return;
-  const fullStoryId = `intelligence-aisportello--${storySlug}`;
+  const fullStoryId = `ai-aisportello--${storySlug}`;
   const basePath = window.location.pathname.endsWith('iframe.html')
     ? window.location.pathname
     : '/iframe.html';
