@@ -18,7 +18,7 @@ const mitoBrandSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`
     <text
       x="56"
       y="32"
-      font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+      font-family="Mozilla Headline, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
       font-weight="800"
       font-size="24"
       letter-spacing="-0.5"
