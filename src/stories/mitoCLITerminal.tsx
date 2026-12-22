@@ -301,12 +301,10 @@ export function MitoCliTerminal({
     [scenarios, activeScenarioId]
   );
 
-  // Window state controls (_, fullscreen, x)
   const [isMinimized, setIsMinimized] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isClosedState, setIsClosedState] = useState(false);
 
-  // Simulation playback state
   const [completedCount, setCompletedCount] = useState<number>(0);
   const [typedChars, setTypedChars] = useState<number>(0);
   const [isProcessingCommand, setIsProcessingCommand] = useState<boolean>(false);
@@ -377,7 +375,6 @@ export function MitoCliTerminal({
     });
   }, [activeScenario.steps.length, scrollToBottom]);
 
-  // Respect prefers-reduced-motion on initial mount
   useEffect(() => {
     if (
       typeof window !== "undefined" &&
@@ -388,7 +385,6 @@ export function MitoCliTerminal({
     }
   }, [completeInstantly]);
 
-  // Typewriter & command-execution state machine
   useEffect(() => {
     if (!isPlaying || isMinimized || isClosedState || isFinished) return;
 
@@ -426,7 +422,6 @@ export function MitoCliTerminal({
     typingSpeedMs,
   ]);
 
-  // Smoothly track active command & output whenever new lines appear, without interrupting in-flight scroll
   useEffect(() => {
     const el = viewportRef.current;
     if (!el || userScrolledUpRef.current) return;
@@ -441,7 +436,6 @@ export function MitoCliTerminal({
     }
   }, [completedCount, isProcessingCommand, scrollToBottom, typedChars]);
 
-  // Ensure step transitions always bring the active prompt smoothly into view
   useEffect(() => {
     if (userScrolledUpRef.current) return;
     if (completedCount > 0 || isProcessingCommand) {
@@ -449,7 +443,6 @@ export function MitoCliTerminal({
     }
   }, [completedCount, isProcessingCommand, scrollToBottom]);
 
-  // Allow user to inspect earlier lines with wheel/trackpad without fighting auto-scroll
   const handleViewportWheel = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
     if (e.deltaY < 0) {
@@ -477,7 +470,6 @@ export function MitoCliTerminal({
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard blocked in non-HTTPS iframe
     }
   }, [activeScenario]);
 
@@ -516,6 +508,10 @@ export function MitoCliTerminal({
           /* SKEUOMORPHIC MACHINED CHASSIS (SILVER & OBSIDIAN)    */
           /* ---------------------------------------------------- */
           .mito-term-chassis {
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            overflow: hidden;
             border-radius: 20px;
             padding: 0.75rem 0.85rem 0.85rem;
             display: flex;
@@ -566,6 +562,8 @@ export function MitoCliTerminal({
           /* MACOS STYLE HEADER (x, _, fullscreen)                */
           /* ---------------------------------------------------- */
           .mito-term-header {
+            width: 100%;
+            min-width: 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -652,6 +650,7 @@ export function MitoCliTerminal({
             gap: 0.55rem;
             flex-wrap: wrap;
             justify-content: center;
+            min-width: 0;
           }
 
           .mito-term-title {
@@ -749,6 +748,9 @@ export function MitoCliTerminal({
           /* RECESSED SCENARIO TAB WELL                           */
           /* ---------------------------------------------------- */
           .mito-term-tabbar {
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -776,6 +778,8 @@ export function MitoCliTerminal({
             align-items: center;
             gap: 0.28rem;
             flex-wrap: wrap;
+            min-width: 0;
+            max-width: 100%;
           }
 
           .mito-term-tab {
@@ -826,6 +830,9 @@ export function MitoCliTerminal({
           /* LOCKED-HEIGHT CONSOLE VIEWPORT & MACOS SCROLLBAR     */
           /* ---------------------------------------------------- */
           .mito-term-viewport {
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
             position: relative;
             height: var(--mito-term-viewport-h, 350px);
             flex-shrink: 0;
@@ -1021,6 +1028,8 @@ export function MitoCliTerminal({
 
           /* Footer Status Strip */
           .mito-term-statusbar {
+            width: 100%;
+            min-width: 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -1032,6 +1041,11 @@ export function MitoCliTerminal({
           }
 
           @media (max-width: 640px) {
+            .mito-term-wrapper {
+              margin: 0.5rem auto;
+              max-width: 100%;
+            }
+
             .mito-term-chassis {
               border-radius: 16px;
               padding: 0.6rem;
@@ -1061,12 +1075,14 @@ export function MitoCliTerminal({
 
             .mito-term-tabbar {
               flex-direction: column;
+              flex-wrap: nowrap;
               align-items: stretch;
               gap: 0.4rem;
               padding: 0.3rem;
             }
 
             .mito-term-tabs {
+              width: 100%;
               flex-wrap: nowrap;
               overflow-x: auto;
               -webkit-overflow-scrolling: touch;
@@ -1075,7 +1091,9 @@ export function MitoCliTerminal({
             }
 
             .mito-term-tabs::-webkit-scrollbar {
-              display: none;
+              display: none !important;
+              width: 0 !important;
+              height: 0 !important;
             }
 
             .mito-term-tab {
@@ -1086,6 +1104,8 @@ export function MitoCliTerminal({
             }
 
             .mito-term-playback-controls {
+              width: 100%;
+              min-width: 0;
               justify-content: flex-end;
               padding-right: 0;
             }
@@ -1179,7 +1199,6 @@ export function MitoCliTerminal({
           </div>
         </header>
 
-        {/* Scenario Switcher & Playback Controls (hidden when minimized) */}
         {!isMinimized && (
           <>
             <div className="mito-term-tabbar">
@@ -1240,7 +1259,6 @@ export function MitoCliTerminal({
               </div>
             </div>
 
-            {/* Locked-Height Recessed Obsidian Console Screen */}
             <div
               className="mito-term-viewport"
               ref={viewportRef}
@@ -1262,7 +1280,6 @@ export function MitoCliTerminal({
                 </div>
               ) : (
                 <>
-                  {/* Already executed commands & outputs */}
                   {activeScenario.steps.slice(0, completedCount).map((step, index) => (
                     <div key={`${activeScenario.id}-done-${index}`} className="mito-term-step-block">
                       {step.comment && <div className="mito-term-comment">{step.comment}</div>}
@@ -1286,7 +1303,6 @@ export function MitoCliTerminal({
                     </div>
                   ))}
 
-                  {/* Currently typing / executing command */}
                   {currentStep && (
                     <div className="mito-term-step-block">
                       {currentStep.comment && (
