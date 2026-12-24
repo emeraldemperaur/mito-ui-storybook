@@ -5,7 +5,7 @@ import { getIn, type FormikContextType, FormikContext } from "formik";
 import { Slot } from '@radix-ui/react-slot';
 import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import { Icon } from "../../components/icons/Icons";
-import { Column } from "../Layout/Column"; 
+import { Column } from "..//Layout/Column";
 import { adjustColor, getNearestParentBackground } from "../../utils/Vinci";
 import { type InputDesign } from "./Input";
 
@@ -50,7 +50,7 @@ export interface TextAreaProps extends Omit<React.TextareaHTMLAttributes<HTMLTex
   rows?: number;
   /** Physical column count dictating the character width threshold. */
   cols?: number;
-  /** HTML wrap attribute behavior ('soft', 'hard', 'off'). */
+  /** HTML wrap attribute behavior ('soft', 'hard', 'off'). @default 'soft' */
   wrap?: 'soft' | 'hard' | 'off';
   /** Typographic line-height override for legibility. @default '1.6' */
   lineHeight?: string | number;
@@ -125,7 +125,7 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
   design = 'outline',
   rows = 4,
   cols,
-  wrap,
+  wrap = 'soft',
   lineHeight = 1.6,
   sourceCode = false,
   sourceLang,
@@ -196,14 +196,18 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
 
   useEffect(() => {
     if ((design === 'neumorphic' || design === 'skeuomorphic') && containerRef.current) {
-      const parentBg = backgroundColor || getNearestParentBackground(containerRef.current.parentElement) || '#e0e5ec';
+      const explicitBg = darkMode ? (darkBackgroundColor || backgroundColor) : backgroundColor;
+      const parentBg =
+        explicitBg ||
+        getNearestParentBackground(containerRef.current.parentElement) ||
+        (darkMode ? '#1f2937' : '#e0e5ec');
       setNeuVars({
         '--mito-input-bg-env': parentBg,
         '--mito-input-shadow-dark': adjustColor(parentBg, -15), 
         '--mito-input-shadow-light': adjustColor(parentBg, 15),
       } as React.CSSProperties);
     }
-  }, [design, backgroundColor]);
+  }, [design, darkMode, backgroundColor, darkBackgroundColor]);
 
   const codeFont = '"Fira Code", "JetBrains Mono", Consolas, Monaco, "Courier New", monospace';
   const resolvedFont = sourceCode ? codeFont : (fontFamily || 'system-ui, -apple-system, sans-serif');
@@ -247,7 +251,7 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
         style={customStyles}
       >
         <style dangerouslySetInnerHTML={{ __html: `
-          .mito-input-wrapper {
+          .mito-textarea-wrapper {
             --scoped-bg: var(--mito-input-bg, #ffffff);
             --scoped-text: var(--mito-input-text, #111827);
             --scoped-placeholder: #9ca3af;
@@ -263,7 +267,7 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
             position: relative;
           }
           
-          .mito-input-wrapper.mito-input-dark {
+          .mito-textarea-wrapper.mito-input-dark {
             --scoped-bg: var(--mito-input-bg-dark, #1f2937);
             --scoped-text: var(--mito-input-text-dark, #f9fafb);
             --scoped-placeholder: #6b7280;
@@ -271,7 +275,7 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
             --scoped-error: var(--mito-input-error-dark, #f87171);
           }
 
-          .mito-input-label-static {
+          .mito-textarea-wrapper .mito-input-label-static {
             font-size: 0.875rem;
             font-weight: 600;
             color: var(--scoped-text);
@@ -281,7 +285,7 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
             gap: 0.35rem;
           }
 
-          .mito-input-base {
+          .mito-textarea-wrapper .mito-input-base {
             position: relative;
             display: flex;
             width: 100%;
@@ -289,9 +293,10 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
             transition: all 0.3s ease;
           }
 
-          /* --- TEXTAREA SPECIFIC --- */
-          .mito-input-field {
+          /* --- TEXTAREA SPECIFIC (SCOPED TO PREVENT SINGLE-LINE INPUT BLEED) --- */
+          .mito-textarea-wrapper .mito-input-field {
             width: 100%;
+            margin: 0;
             font-family: inherit;
             font-size: 0.95rem;
             line-height: var(--mito-input-lh, 1.6);
@@ -300,13 +305,15 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
             border: none;
             outline: none;
             box-sizing: border-box;
-            resize: vertical; 
+            resize: vertical;
             min-height: 80px;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
             transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
           }
           
-          .mito-input-field::placeholder { color: var(--scoped-placeholder); opacity: 1; transition: opacity 0.2s ease; }
-          .mito-input-field:focus::placeholder { opacity: 0.5; }
+          .mito-textarea-wrapper .mito-input-field::placeholder { color: var(--scoped-placeholder); opacity: 1; transition: opacity 0.2s ease; }
+          .mito-textarea-wrapper .mito-input-field:focus::placeholder { opacity: 0.5; }
 
           /* --- MAC-OS ENTERPRISE SCROLLBAR SCOPED --- */
           .mito-textarea-wrapper .mito-input-field {
@@ -334,14 +341,14 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
           }
 
           /* --- CODE EDITOR OVERRIDES --- */
-          .mito-input-field.is-code-wrapper {
+          .mito-textarea-wrapper .mito-input-field.is-code-wrapper {
             display: flex;
             padding: 0 !important;
             align-items: flex-start;
             overflow-y: auto;
             resize: vertical;
           }
-          .mito-code-gutter {
+          .mito-textarea-wrapper .mito-code-gutter {
             display: flex;
             flex-direction: column;
             padding: 16px 12px;
@@ -354,22 +361,22 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
             min-width: 44px;
             box-sizing: border-box;
           }
-          .mito-gutter-line {
+          .mito-textarea-wrapper .mito-gutter-line {
             line-height: var(--mito-input-lh, 1.6);
           }
-          .mito-code-editor-core {
+          .mito-textarea-wrapper .mito-code-editor-core {
             flex-grow: 1;
             font-family: inherit !important;
             font-size: 0.85rem !important;
             line-height: var(--mito-input-lh, 1.6) !important;
           }
-          .mito-code-editor-core textarea {
+          .mito-textarea-wrapper .mito-code-editor-core textarea {
             outline: none !important;
             color: var(--scoped-text) !important;
           }
           
           /* Language Badge */
-          .mito-code-badge {
+          .mito-textarea-wrapper .mito-code-badge {
             position: absolute;
             top: 8px;
             right: 18px;
@@ -387,23 +394,23 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
             z-index: 5;
             box-shadow: 0 2px 4px rgba(0,0,0,0.05);
           }
-          .mito-input-dark .mito-code-badge {
-             background-color: var(--scoped-bg);
-             border: 1px solid rgba(255,255,255,0.1);
+          .mito-textarea-wrapper.mito-input-dark .mito-code-badge {
+            background-color: var(--scoped-bg);
+            border: 1px solid rgba(255,255,255,0.1);
           }
 
           /* --- Outline Variant --- */
-          .mito-input-outline {
+          .mito-textarea-wrapper .mito-input-outline {
             background-color: var(--scoped-bg);
             border: 1px solid var(--scoped-border);
             border-radius: 6px;
           }
-          .mito-input-outline .mito-input-field { padding: 12px 14px; }
-          .mito-input-outline:focus-within { border-color: var(--scoped-active); box-shadow: 0 0 0 1px var(--scoped-active); }
-          .mito-input-outline[data-error="true"] { border-color: var(--scoped-error); box-shadow: 0 0 0 1px var(--scoped-error); }
+          .mito-textarea-wrapper .mito-input-outline .mito-input-field { padding: 12px 14px; }
+          .mito-textarea-wrapper .mito-input-outline:focus-within { border-color: var(--scoped-active); box-shadow: 0 0 0 1px var(--scoped-active); }
+          .mito-textarea-wrapper .mito-input-outline[data-error="true"] { border-color: var(--scoped-error); box-shadow: 0 0 0 1px var(--scoped-error); }
           
           /* Floating Label Logic (Outline only) */
-          .mito-input-floating-label {
+          .mito-textarea-wrapper .mito-input-floating-label {
             position: absolute;
             left: 14px;
             top: 14px;
@@ -416,7 +423,7 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
             z-index: 6;
             margin-left: -4px;
           }
-          .mito-input-floating-label.floating {
+          .mito-textarea-wrapper .mito-input-floating-label.floating {
             top: 0;
             left: 10px;
             transform: translateY(-50%);
@@ -424,81 +431,81 @@ export const TextAreaInput = React.forwardRef<HTMLTextAreaElement, TextAreaProps
             color: var(--scoped-active);
             font-weight: 500;
           }
-          .mito-input-outline[data-error="true"] .mito-input-floating-label.floating { color: var(--scoped-error); }
+          .mito-textarea-wrapper .mito-input-outline[data-error="true"] .mito-input-floating-label.floating { color: var(--scoped-error); }
 
           /* --- Material Variant --- */
-          .mito-input-material {
+          .mito-textarea-wrapper .mito-input-material {
             background-color: transparent;
             border-bottom: 2px solid var(--scoped-border);
             border-radius: 4px 4px 0 0;
           }
-          .mito-input-material .mito-input-field { padding: 12px 0 8px 0; }
-          .mito-input-material:focus-within {
+          .mito-textarea-wrapper .mito-input-material .mito-input-field { padding: 12px 0 8px 0; }
+          .mito-textarea-wrapper .mito-input-material:focus-within {
             border-image: linear-gradient(to right, var(--scoped-active), #0202020a);
             border-image-slice: 1;
             border-bottom-width: 2px;
             background-color: rgba(156, 163, 175, 0.05);
           }
-          .mito-input-material[data-error="true"] { border-bottom-color: var(--scoped-error); border-image: none; }
+          .mito-textarea-wrapper .mito-input-material[data-error="true"] { border-bottom-color: var(--scoped-error); border-image: none; }
           
           /* Material Floating Label */
-          .mito-input-material .mito-input-floating-label {
+          .mito-textarea-wrapper .mito-input-material .mito-input-floating-label {
             left: 0;
             top: 12px;
             background: transparent;
             margin-left: 0;
           }
-          .mito-input-material .mito-input-floating-label.floating {
+          .mito-textarea-wrapper .mito-input-material .mito-input-floating-label.floating {
             top: -12px;
             left: 0;
             transform: translateY(0);
           }
 
           /* --- Neumorphic Variant --- */
-          .mito-input-neumorphic {
+          .mito-textarea-wrapper .mito-input-neumorphic {
             background-color: var(--mito-input-bg-env);
             border-radius: 8px;
             box-shadow: inset 3px 3px 6px var(--mito-input-shadow-dark), inset -3px -3px 6px var(--mito-input-shadow-light);
             border: 1px solid transparent;
           }
-          .mito-input-neumorphic .mito-input-field { padding: 14px 16px; }
-          .mito-input-neumorphic:focus-within { box-shadow: inset 4px 4px 8px var(--mito-input-shadow-dark), inset -4px -4px 8px var(--mito-input-shadow-light); }
-          .mito-input-neumorphic[data-error="true"] { border-color: var(--scoped-error); }
-          .mito-input-neumorphic .mito-input-floating-label { background: transparent; }
+          .mito-textarea-wrapper .mito-input-neumorphic .mito-input-field { padding: 14px 16px; }
+          .mito-textarea-wrapper .mito-input-neumorphic:focus-within { box-shadow: inset 4px 4px 8px var(--mito-input-shadow-dark), inset -4px -4px 8px var(--mito-input-shadow-light); }
+          .mito-textarea-wrapper .mito-input-neumorphic[data-error="true"] { border-color: var(--scoped-error); }
+          .mito-textarea-wrapper .mito-input-neumorphic .mito-input-floating-label { background: transparent; }
           
           /* Neumorphic Scrollbar Override */
-          .mito-design-neumorphic .mito-input-field::-webkit-scrollbar-track {
+          .mito-textarea-wrapper .mito-design-neumorphic .mito-input-field::-webkit-scrollbar-track {
             box-shadow: inset 0 0 4px rgba(0,0,0,0.03);
           }
-          .mito-input-dark.mito-design-neumorphic .mito-input-field::-webkit-scrollbar-track {
+          .mito-textarea-wrapper.mito-input-dark .mito-design-neumorphic .mito-input-field::-webkit-scrollbar-track {
             box-shadow: inset 0 0 4px rgba(0,0,0,0.2);
           }
 
           /* --- Skeuomorphic Variant --- */
-          .mito-input-skeuomorphic {
+          .mito-textarea-wrapper .mito-input-skeuomorphic {
             background-color: var(--mito-input-bg-env);
             background-image: linear-gradient(to bottom, rgba(0,0,0,0.06) 0%, rgba(255,255,255,0) 100%);
             border-radius: 6px;
             box-shadow: inset 0 2px 4px rgba(0,0,0,0.15), 0 1px 0 rgba(255,255,255,0.8);
             border: 1px solid rgba(0,0,0,0.2);
           }
-          .mito-input-wrapper.mito-input-dark .mito-input-skeuomorphic {
+          .mito-textarea-wrapper.mito-input-dark .mito-input-skeuomorphic {
             background-image: linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(255,255,255,0) 100%);
             box-shadow: inset 0 2px 6px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.1);
             border-color: rgba(255,255,255,0.1);
           }
-          .mito-input-skeuomorphic .mito-input-field { padding: 12px 14px; }
-          .mito-input-skeuomorphic:focus-within { box-shadow: inset 0 2px 6px rgba(0,0,0,0.2), 0 0 0 2px rgba(37, 99, 235, 0.4); }
-          .mito-input-skeuomorphic[data-error="true"] { border-color: var(--scoped-error); box-shadow: inset 0 2px 6px rgba(0,0,0,0.2), 0 0 0 1px var(--scoped-error); }
+          .mito-textarea-wrapper .mito-input-skeuomorphic .mito-input-field { padding: 12px 14px; }
+          .mito-textarea-wrapper .mito-input-skeuomorphic:focus-within { box-shadow: inset 0 2px 6px rgba(0,0,0,0.2), 0 0 0 2px rgba(37, 99, 235, 0.4); }
+          .mito-textarea-wrapper .mito-input-skeuomorphic[data-error="true"] { border-color: var(--scoped-error); box-shadow: inset 0 2px 6px rgba(0,0,0,0.2), 0 0 0 1px var(--scoped-error); }
           
           /* Skeuomorphic Scrollbar Override */
-          .mito-design-skeuomorphic .mito-input-field::-webkit-scrollbar-thumb {
+          .mito-textarea-wrapper .mito-design-skeuomorphic .mito-input-field::-webkit-scrollbar-thumb {
             border: 3px solid transparent;
             background-image: linear-gradient(180deg, rgba(255,255,255,0.1) 0%, rgba(0,0,0,0.05) 100%);
           }
 
           /* Validation Text */
-          .mito-input-error-text {
+          .mito-textarea-wrapper .mito-input-error-text {
             font-size: 0.75rem;
             color: var(--scoped-error);
             margin-top: 6px;
