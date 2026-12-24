@@ -46,6 +46,32 @@ export interface VectorSigmaRenderProps<T extends Record<string, any> = Record<s
     submitButtonHoverTextColor?: string;
 }
 
+const isLightColorToken = (color?: string): boolean => {
+    if (!color) return false;
+    const trimmed = color.trim();
+    if (/^white$/i.test(trimmed)) return true;
+
+    const hex = trimmed.replace('#', '');
+    if (/^[0-9a-fA-F]{3}([0-9a-fA-F]{3})?([0-9a-fA-F]{2})?$/.test(hex)) {
+        const full =
+            hex.length === 3
+                ? hex.split('').map((c) => c + c).join('')
+                : hex.slice(0, 6);
+        const r = parseInt(full.slice(0, 2), 16);
+        const g = parseInt(full.slice(2, 4), 16);
+        const b = parseInt(full.slice(4, 6), 16);
+        return (r * 299 + g * 587 + b * 114) / 1000 > 185;
+    }
+
+    const rgbMatch = trimmed.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if (rgbMatch) {
+        const [, r, g, b] = rgbMatch.map(Number);
+        return (r * 299 + g * 587 + b * 114) / 1000 > 185;
+    }
+
+    return false;
+};
+
 const FormikStateObserver = <T extends Record<string, any>>({ instance }: { instance: VectorSigma<T> }): null => {
     const formikContext = useFormikContext<T>();
     
@@ -146,7 +172,6 @@ export class VectorSigma<T extends Record<string, any> = Record<string, any>> {
             "selectmultiple", "selectmultipleinput", "selectmultiple-input", "input-selectmultiple", "inputselectmultiple",
             "countrymultiselect", "countrymultiselectinput", "countrymultiselect-input", "input-countrymultiselect", "inputcountrymultiselect",
             "range", "rangeslider", "rangeinput", "rangesliderinput", "rangeslider-input", "range-input", "input-rangeslider", "inputrangeslider",
-            
         ];
 
         const booleanTypes = [
@@ -293,9 +318,22 @@ export class VectorSigma<T extends Record<string, any> = Record<string, any>> {
         const isCodexMode = options?.displayMode === 'codex';
         const resolvedButtonVariant = options?.design || 'material';
         const isBulkyButton = resolvedButtonVariant === 'neumorphic' || resolvedButtonVariant === 'skeuomorphic';
+        const isDarkTheme = !!options?.darkModeColors;
+
+        const resolvedSubmitTextColor =
+            resolvedButtonVariant === 'neumorphic'
+                ? isDarkTheme
+                    ? (options?.submitButtonTextColor || '#f8fafc')
+                    : (
+                          (!isLightColorToken(options?.submitButtonTextColor) ? options?.submitButtonTextColor : undefined) ||
+                          (!isLightColorToken(options?.submitButtonColor) ? options?.submitButtonColor : undefined) ||
+                          (!isLightColorToken(sanitizedData.brandColor) ? sanitizedData.brandColor : undefined) ||
+                          '#1e293b'
+                      )
+                : (options?.submitButtonTextColor || (resolvedButtonVariant === 'material' ? '#ffffff' : undefined));
         
         const themeConfig: ThemeProps = {
-            appearance: options?.darkModeColors ? 'dark' : 'light', 
+            appearance: isDarkTheme ? 'dark' : 'light', 
             accentColor: 'blue',
             radius: 'medium',
             ...options?.theme
@@ -385,8 +423,9 @@ export class VectorSigma<T extends Record<string, any> = Record<string, any>> {
                                 flexDirection: 'column',
                                 flexGrow: 1,
                                 boxSizing: 'border-box',
-                                overflowX: 'hidden'
-                            }} className={options?.darkModeColors ? 'mito-theme-dark' : 'mito-theme-light'}>
+                                overflowX: 'hidden',
+                                padding: isCodexMode && isBulkyButton ? '0 8px 14px 8px' : undefined
+                            }} className={isDarkTheme ? 'mito-theme-dark' : 'mito-theme-light'}>
                                 
                                 {options?.headingPosition === 'belowLogo' ? (
                                     <>
@@ -422,17 +461,20 @@ export class VectorSigma<T extends Record<string, any> = Record<string, any>> {
                                         paddingBottom: isBulkyButton ? '16px' : '0',
                                         paddingRight: isBulkyButton ? '8px' : '0',
                                         marginTop: '24px',
-                                        borderTop: `1px solid ${options?.darkModeColors ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)'}` 
+                                        borderTop: `1px solid ${isDarkTheme ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)'}` 
                                     }}>
                                         <Button 
                                             type="submit" 
                                             variant={resolvedButtonVariant}
-                                            darkMode={!!options?.darkModeColors}
+                                            darkMode={isDarkTheme}
                                             backgroundColor={options?.submitButtonColor || sanitizedData.brandColor || '#000000'}
                                             darkBackgroundColor={options?.submitButtonColor || options?.darkModeColors?.dark || sanitizedData.brandColor}
-                                            textColor={options?.submitButtonTextColor || (resolvedButtonVariant === 'material' ? '#ffffff' : undefined)}
+                                            textColor={resolvedSubmitTextColor}
+                                            darkTextColor={resolvedSubmitTextColor}
                                             hoverColor={options?.submitButtonHoverColor}
+                                            darkHoverColor={options?.submitButtonHoverColor}
                                             hoverTextColor={options?.submitButtonHoverTextColor}
+                                            darkHoverTextColor={options?.submitButtonHoverTextColor}
                                             fontFamily={options?.fontFamily}
                                             isLoading={isSubmitting}
                                         >

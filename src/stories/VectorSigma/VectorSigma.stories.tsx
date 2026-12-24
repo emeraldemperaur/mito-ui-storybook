@@ -271,6 +271,8 @@ const meta: Meta<typeof VectorSigmaRenderer> = {
 
     stepButtonColor: { control: 'color', table: { category: 'Codex Button Settings' } },
     stepButtonTextColor: { control: 'color', table: { category: 'Codex Button Settings' } },
+    stepButtonHoverColor: { control: 'color', table: { category: 'Codex Button Settings' } },
+    stepButtonHoverTextColor: { control: 'color', table: { category: 'Codex Button Settings' } },
   },
   args: {
     displayMode: 'codice',
@@ -293,8 +295,8 @@ type Story = StoryObj<typeof VectorSigmaRenderer>;
 export const InteractivePlayground: Story = {
   args: {
     schemaToLoad: teleoperationSchema,
-    displayMode: 'codice',
-    design: 'skeuomorphic',
+    displayMode: 'codex',
+    design: 'neumorphic',
     fontFamily: 'Raleway',
     title: 'Teleoperation Uplink',
     description: 'Establish secure neural handshake with the MekaGodzilla™',
@@ -603,8 +605,8 @@ export const DarkNeumorphic: Story = {
     submitButtonTextColor: '#ffffff',
   },
   render: (args) => (
-    <div style={{ backgroundColor: '#18181b', padding: '24px', borderRadius: '12px', width: '100%' }}>
-      <VectorSigmaRenderer {...args} />
+    <div style={{ backgroundColor: args.darkModeLight || '#18181b', padding: '24px', borderRadius: '12px', width: '100%' }}>
+      <VectorSigmaRenderer key={`${args.design}-${args.displayMode}`} {...args} />
     </div>
   ),
   parameters: {

@@ -73,6 +73,32 @@ interface TeletraanContextValue {
 const TeletraanContext = createContext<TeletraanContextValue | null>(null);
 export const useTeletraanContext = () => useContext(TeletraanContext);
 
+const isLightColorToken = (color?: string): boolean => {
+    if (!color) return false;
+    const trimmed = color.trim();
+    if (/^white$/i.test(trimmed)) return true;
+
+    const hex = trimmed.replace('#', '');
+    if (/^[0-9a-fA-F]{3}([0-9a-fA-F]{3})?([0-9a-fA-F]{2})?$/.test(hex)) {
+        const full =
+            hex.length === 3
+                ? hex.split('').map((c) => c + c).join('')
+                : hex.slice(0, 6);
+        const r = parseInt(full.slice(0, 2), 16);
+        const g = parseInt(full.slice(2, 4), 16);
+        const b = parseInt(full.slice(4, 6), 16);
+        return (r * 299 + g * 587 + b * 114) / 1000 > 185;
+    }
+
+    const rgbMatch = trimmed.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if (rgbMatch) {
+        const [, r, g, b] = rgbMatch.map(Number);
+        return (r * 299 + g * 587 + b * 114) / 1000 > 185;
+    }
+
+    return false;
+};
+
 export const Teletraan1 = ({ 
     xFormModel, 
     design = 'outline',
@@ -334,11 +360,35 @@ export const Teletraan1 = ({
                     </Accordion.Root>
                 );
 
-            case 'codex':
+            case 'codex': {
+                const isDark = !!darkModeColors;
+                const isNeumorphic = design === 'neumorphic';
+
+                const resolvedNeuText = isDark
+                    ? (stepButtonTextColor || '#f8fafc')
+                    : (
+                          (!isLightColorToken(stepButtonTextColor) ? stepButtonTextColor : undefined) ||
+                          (!isLightColorToken(stepButtonColor) ? stepButtonColor : undefined) ||
+                          (!isLightColorToken(brandColor) ? brandColor : undefined) ||
+                          '#1e293b'
+                      );
+
+                const resolvedNeuHoverText = isDark
+                    ? (stepButtonHoverTextColor || resolvedNeuText)
+                    : ((!isLightColorToken(stepButtonHoverTextColor) ? stepButtonHoverTextColor : undefined) || resolvedNeuText);
+
+                const resolvedLightStepBg = stepButtonColor;
+                const resolvedDarkStepBg = isNeumorphic
+                    ? (stepButtonColor || darkModeColors?.dark || darkModeColors?.light)
+                    : stepButtonColor;
+
+                const resolvedStepText = isNeumorphic ? resolvedNeuText : stepButtonTextColor;
+                const resolvedStepHoverText = isNeumorphic ? resolvedNeuHoverText : stepButtonHoverTextColor;
+
                 return (
                     <Codex.Root 
                         design={design}
-                        darkMode={!!darkModeColors}
+                        darkMode={isDark}
                         activeColor={brandColor}
                         strictValidation={strictValidation}
                     >
@@ -347,7 +397,6 @@ export const Teletraan1 = ({
                                 if (strictValidation && formikContext) {
                                     const errors = await formikContext.validateForm();
                                     let hasError = false;
-                                    // Relaxed the type to any to satisfy Formik's nested touched object signature
                                     const touched: Record<string, any> = { ...formikContext.touched };
                                     
                                     const checkErrors = (queries: XFormQuery[]) => {
@@ -386,29 +435,30 @@ export const Teletraan1 = ({
                                         onPrev={onPrev}
                                         onNext={handleNextClick}
                                         onFinish={() => onFinish}
-                                        nextBackgroundColor={stepButtonColor}
-                                        darkNextBackgroundColor={stepButtonColor}
-                                        nextTextColor={stepButtonTextColor}
-                                        darkNextTextColor={stepButtonTextColor}
+                                        nextBackgroundColor={isDark ? resolvedDarkStepBg : resolvedLightStepBg}
+                                        darkNextBackgroundColor={isDark ? resolvedDarkStepBg : resolvedLightStepBg}
+                                        nextTextColor={resolvedStepText}
+                                        darkNextTextColor={resolvedStepText}
                                         nextHoverColor={stepButtonHoverColor}
                                         darkNextHoverColor={stepButtonHoverColor}
-                                        nextHoverTextColor={stepButtonHoverTextColor}
-                                        darkNextHoverTextColor={stepButtonHoverTextColor}
-                                        prevBackgroundColor={stepButtonColor}
-                                        darkPrevBackgroundColor={stepButtonColor}
-                                        prevTextColor={stepButtonTextColor}
-                                        darkPrevTextColor={stepButtonTextColor}
+                                        nextHoverTextColor={resolvedStepHoverText}
+                                        darkNextHoverTextColor={resolvedStepHoverText}
+                                        prevBackgroundColor={isDark ? resolvedDarkStepBg : resolvedLightStepBg}
+                                        darkPrevBackgroundColor={isDark ? resolvedDarkStepBg : resolvedLightStepBg}
+                                        prevTextColor={resolvedStepText}
+                                        darkPrevTextColor={resolvedStepText}
                                         prevHoverColor={stepButtonHoverColor}
                                         darkPrevHoverColor={stepButtonHoverColor}
-                                        prevHoverTextColor={stepButtonHoverTextColor}
-                                        darkPrevHoverTextColor={stepButtonHoverTextColor}
+                                        prevHoverTextColor={resolvedStepHoverText}
+                                        darkPrevHoverTextColor={resolvedStepHoverText}
                                     />
                                 </Codex.Item>
                             );
                         })}
                     </Codex.Root>
                 );
-
+            }
+            
             case 'codice':
             default:
                 return (
