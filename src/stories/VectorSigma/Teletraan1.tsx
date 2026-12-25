@@ -1,7 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState, type JSX, type ReactNode} from 'react';
-import { useFormikContext, type FormikHelpers } from 'formik';
+import React, { useState, useEffect, useRef, createContext, useContext, type JSX, type ReactNode } from 'react';
+import { type FormikHelpers, useFormikContext } from 'formik';
 import { Accordion } from '../Layout/Accordion';
 import { Codex } from '../Layout/Codex';
 import { Row } from '../Layout/Row';
@@ -23,17 +23,18 @@ import { SliderInput } from '../Inputs/SliderInput';
 import { ToggleInput } from '../Inputs/ToggleInput'; 
 import { ConditionalTrigger } from '../Inputs/ConditionalTrigger';
 import { CountrySelectInput } from '../Inputs/CountrySelectInput';
+import { TextAreaInput } from '../Inputs/TextAreaInput';
 
 import { InputOptionsPlaceholder } from "../../utils/Vinci";
 import { 
     buttonInputType, checkboxInputType, conditionalInputType, countrydropdownInputType, countrymultiselectInputType, creditCardInputType, 
     currencyInputType, datePickerInputType, dateRangePickerInputType, dateTimePickerInputType, dropdownInputType, 
     fileInputType, fileMultipleInputType, passwordInputType, radioInputType, rangeSliderInputType, selectInputType, 
-    sliderInputType, stockInputType, textareaInputType, textInputType, toggleInputType 
+    sliderInputType, stockInputType, textInputType, toggleInputType, 
+    textareaInputType
 } from "../../utils/Voltaire";
-import {  type XFormQuery, type XFormType } from '../../utils/Voltron';
+import type { XFormType, XFormQuery } from '../../utils/Voltron';
 import { VectorSigma } from './VectorSigma';
-import { TextAreaInput } from '../Inputs/TextAreaInput';
 
 export type Teletraan1Display = 'accordion' | 'codice' | 'codex' | 'dual';
 export type Teletraan1Design = 'material' | 'outline' | 'neumorphic' | 'skeuomorphic';
@@ -72,6 +73,62 @@ interface TeletraanContextValue {
 }
 const TeletraanContext = createContext<TeletraanContextValue | null>(null);
 export const useTeletraanContext = () => useContext(TeletraanContext);
+
+const TELETRAAN_RESPONSIVE_STYLES = `
+  .mito-input-wrapper:has(.mito-input-field) .mito-input-base {
+    padding: 0 !important;
+  }
+  .mito-teletraan-host {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+  }
+  .mito-teletraan-query-row {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .mito-teletraan-query-row > .mito-layout-col {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Stack multi-column queries cleanly into 1 column on narrow mobile viewports & mobile preview frames */
+  .mito-teletraan-host.mito-teletraan-compact .mito-teletraan-query-row {
+    gap: 14px !important;
+  }
+  .mito-teletraan-host.mito-teletraan-compact .mito-teletraan-query-row > .mito-layout-col,
+  .mito-teletraan-host.mito-teletraan-compact .mito-teletraan-query-row > * {
+    grid-column: 1 / -1 !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  .mito-teletraan-host.mito-teletraan-compact .mito-teletraan-query-row label {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  @media (max-width: 640px) {
+    .mito-teletraan-host .mito-teletraan-query-row {
+      gap: 14px !important;
+    }
+    .mito-teletraan-host .mito-teletraan-query-row > .mito-layout-col,
+    .mito-teletraan-host .mito-teletraan-query-row > * {
+      grid-column: 1 / -1 !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }
+    .mito-teletraan-host .mito-teletraan-query-row label {
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+  }
+`;
 
 const isLightColorToken = (color?: string): boolean => {
     if (!color) return false;
@@ -119,8 +176,26 @@ export const Teletraan1 = ({
 }: Teletraan1Props): JSX.Element => {
 
     const [dualToggled, setDualToggled] = useState(false);
+    const [isCompactContainer, setIsCompactContainer] = useState(false);
+    const hostRef = useRef<HTMLDivElement | null>(null);
+
     const contextValue = { readOnlyMode, brandColor, design, darkModeColors };
     const formikContext = useFormikContext<any>();
+
+    useEffect(() => {
+        const el = hostRef.current;
+        if (!el || typeof ResizeObserver === 'undefined') return;
+
+        const syncCompact = () => {
+            const w = el.getBoundingClientRect().width;
+            setIsCompactContainer(w > 0 && w < 480);
+        };
+
+        syncCompact();
+        const observer = new ResizeObserver(syncCompact);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
 
     const renderInput = (query: XFormQuery, toggledNode?: ReactNode): JSX.Element => {
         const normalizedType = query.inputType.toLocaleLowerCase();
@@ -314,7 +389,7 @@ export const Teletraan1 = ({
                                         subtitle={formsection.subtitle} 
                                         icon={<Icon name={(formsection.icon || "fontfamily") as any}/>}
                                     >
-                                        <Row>{renderQueries(formsection.queries)}</Row>
+                                        <Row className="mito-teletraan-query-row">{renderQueries(formsection.queries)}</Row>
                                     </Accordion.Item>
                                 ))}
                             </Accordion.Root>
@@ -330,7 +405,7 @@ export const Teletraan1 = ({
                                         subTitle={formsection.subtitle} 
                                         icon={<Icon name={(formsection.icon || "fontfamily") as any} color={resolvedHeadingText} />}
                                     />
-                                    <Row>{renderQueries(formsection.queries)}</Row>
+                                    <Row className="mito-teletraan-query-row">{renderQueries(formsection.queries)}</Row>
                                 </React.Fragment>
                             ))
                         }
@@ -354,7 +429,7 @@ export const Teletraan1 = ({
                                 subtitle={formsection.subtitle} 
                                 icon={<Icon name={(formsection.icon || "fontfamily") as any}/>}
                             >
-                                <Row>{renderQueries(formsection.queries)}</Row>
+                                <Row className="mito-teletraan-query-row">{renderQueries(formsection.queries)}</Row>
                             </Accordion.Item>
                         ))}
                     </Accordion.Root>
@@ -428,7 +503,7 @@ export const Teletraan1 = ({
                                     subtitleDescription={formsection.subtitle} 
                                     icon={<Icon name={(formsection.icon || "fontfamily") as any}/>}
                                 >
-                                    <Row>{renderQueries(formsection.queries)}</Row>
+                                    <Row className="mito-teletraan-query-row">{renderQueries(formsection.queries)}</Row>
                                     <Codex.Controls 
                                         prevStepId={index > 0 ? String(array[index - 1].sectionId) : undefined} 
                                         nextStepId={index < array.length - 1 ? String(array[index + 1].sectionId) : undefined}
@@ -458,7 +533,6 @@ export const Teletraan1 = ({
                     </Codex.Root>
                 );
             }
-            
             case 'codice':
             default:
                 return (
@@ -474,7 +548,7 @@ export const Teletraan1 = ({
                                     subTitle={formsection.subtitle} 
                                     icon={<Icon name={(formsection.icon || "fontfamily") as any} color={resolvedHeadingText} />}
                                 />
-                                <Row>{renderQueries(formsection.queries)}</Row>
+                                <Row className="mito-teletraan-query-row">{renderQueries(formsection.queries)}</Row>
                             </React.Fragment>
                         ))}
                     </React.Fragment>
@@ -484,12 +558,13 @@ export const Teletraan1 = ({
 
     return (
         <TeletraanContext.Provider value={contextValue}>
-            <style dangerouslySetInnerHTML={{ __html: `
-                .mito-input-wrapper:has(.mito-input-field) .mito-input-base {
-                    padding: 0 !important;
-                }
-            `}} />
-            {renderDisplayMode()}
+            <style dangerouslySetInnerHTML={{ __html: TELETRAAN_RESPONSIVE_STYLES }} />
+            <div
+                ref={hostRef}
+                className={`mito-teletraan-host ${isCompactContainer ? 'mito-teletraan-compact' : ''}`.trim()}
+            >
+                {renderDisplayMode()}
+            </div>
         </TeletraanContext.Provider>
     );
 };

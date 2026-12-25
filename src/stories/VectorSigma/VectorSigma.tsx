@@ -46,6 +46,51 @@ export interface VectorSigmaRenderProps<T extends Record<string, any> = Record<s
     submitButtonHoverTextColor?: string;
 }
 
+const VECTOR_SIGMA_MOBILE_STYLES = `
+  .mito-vs-root {
+    overflow-x: hidden;
+  }
+  @media (max-width: 640px) {
+    .mito-vs-root {
+      min-width: 0;
+      overflow-x: clip;
+    }
+    .mito-vs-heading {
+      margin-bottom: 16px !important;
+    }
+    .mito-vs-heading.mito-vs-heading-filled {
+      padding: 18px 16px !important;
+    }
+    .mito-vs-heading:not(.mito-vs-heading-filled) {
+      padding-bottom: 16px !important;
+    }
+    .mito-vs-heading-title {
+      font-size: 1.25rem !important;
+      line-height: 1.28 !important;
+      overflow-wrap: break-word;
+    }
+    .mito-vs-heading-desc {
+      font-size: 0.875rem !important;
+      line-height: 1.45 !important;
+      overflow-wrap: break-word;
+    }
+    .mito-vs-logo-row {
+      margin-bottom: 16px !important;
+    }
+    .mito-vs-logo-img {
+      max-height: 48px !important;
+    }
+    .mito-vs-submit-bar {
+      margin-top: 18px !important;
+      padding-top: 16px !important;
+    }
+    .mito-vs-submit-bar .mito-btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+`;
+
 const isLightColorToken = (color?: string): boolean => {
     if (!color) return false;
     const trimmed = color.trim();
@@ -342,17 +387,28 @@ export class VectorSigma<T extends Record<string, any> = Record<string, any>> {
         const renderHeadingBlock = () => {
             if (!options?.title && !options?.description) return null;
             return (
-                <div style={{
-                    backgroundColor: options.headingBackgroundColor || 'transparent',
-                    color: options.headingTextColor || 'inherit',
-                    padding: options.headingBackgroundColor ? '24px' : '0 0 24px 0',
-                    borderRadius: '0px',
-                    marginBottom: '24px',
-                    width: '100%',
-                    boxSizing: 'border-box'
-                }}>
-                    {options.title && <h2 style={{ margin: '0 0 8px 0', fontSize: '1.5rem', fontWeight: 600 }}>{options.title}</h2>}
-                    {options.description && <p style={{ margin: 0, opacity: 0.85, fontSize: '0.95rem' }}>{options.description}</p>}
+                <div
+                    className={`mito-vs-heading ${options.headingBackgroundColor ? 'mito-vs-heading-filled' : ''}`.trim()}
+                    style={{
+                        backgroundColor: options.headingBackgroundColor || 'transparent',
+                        color: options.headingTextColor || 'inherit',
+                        padding: options.headingBackgroundColor ? '24px' : '0 0 24px 0',
+                        borderRadius: '0px',
+                        marginBottom: '24px',
+                        width: '100%',
+                        boxSizing: 'border-box'
+                    }}
+                >
+                    {options.title && (
+                        <h2 className="mito-vs-heading-title" style={{ margin: '0 0 8px 0', fontSize: '1.5rem', fontWeight: 600 }}>
+                            {options.title}
+                        </h2>
+                    )}
+                    {options.description && (
+                        <p className="mito-vs-heading-desc" style={{ margin: 0, opacity: 0.85, fontSize: '0.95rem' }}>
+                            {options.description}
+                        </p>
+                    )}
                 </div>
             );
         };
@@ -361,17 +417,23 @@ export class VectorSigma<T extends Record<string, any> = Record<string, any>> {
             if (!sanitizedData.logo) return null;
             const resolvedLogoPosition = options?.logoPosition || sanitizedData.logoPosition || 'left';
             return (
-                <div style={{ 
-                    display: 'flex', width: '100%', marginBottom: '24px', 
-                    justifyContent: 
-                        resolvedLogoPosition === 'center' ? 'center' :
-                        resolvedLogoPosition === 'right' ? 'flex-end' : 
-                        'flex-start',
-                    visibility: options?.hideLogo ? 'hidden' : 'visible'
-                }}>
+                <div
+                    className="mito-vs-logo-row"
+                    style={{ 
+                        display: 'flex',
+                        width: '100%',
+                        marginBottom: '24px', 
+                        justifyContent: 
+                            resolvedLogoPosition === 'center' ? 'center' :
+                            resolvedLogoPosition === 'right' ? 'flex-end' : 
+                            'flex-start',
+                        visibility: options?.hideLogo ? 'hidden' : 'visible'
+                    }}
+                >
                     <img 
                         src={sanitizedData.logo} 
                         alt={`${sanitizedData.name || 'Form'} Logo`} 
+                        className="mito-vs-logo-img"
                         style={{ maxHeight: '64px', maxWidth: '100%', objectFit: 'contain' }} 
                         onError={(e) => {
                             if (options?.fallbackLogo) {
@@ -414,19 +476,21 @@ export class VectorSigma<T extends Record<string, any> = Record<string, any>> {
                         <Form style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
                             {isSubmitting ? this.isSubmitting = isSubmitting : null}
                             <FormikStateObserver<T> instance={this} />
+                            <style dangerouslySetInnerHTML={{ __html: VECTOR_SIGMA_MOBILE_STYLES }} />
 
-                            <div style={{
-                                fontFamily: options?.fontFamily || 'inherit',
-                                width: '100%',
-                                maxWidth: '100%',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                flexGrow: 1,
-                                boxSizing: 'border-box',
-                                overflowX: 'hidden',
-                                padding: isCodexMode && isBulkyButton ? '0 8px 14px 8px' : undefined
-                            }} className={isDarkTheme ? 'mito-theme-dark' : 'mito-theme-light'}>
-                                
+                            <div
+                                style={{
+                                    fontFamily: options?.fontFamily || 'inherit',
+                                    width: '100%',
+                                    maxWidth: '100%',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    flexGrow: 1,
+                                    boxSizing: 'border-box',
+                                    padding: isCodexMode && isBulkyButton ? '0 8px 14px 8px' : undefined
+                                }}
+                                className={`mito-vs-root ${isDarkTheme ? 'mito-theme-dark' : 'mito-theme-light'}`}
+                            >
                                 {options?.headingPosition === 'belowLogo' ? (
                                     <>
                                         {renderLogoBlock()}
@@ -451,18 +515,21 @@ export class VectorSigma<T extends Record<string, any> = Record<string, any>> {
                                 />
                                 
                                 {!isCodexMode && !options?.readOnlyMode && !options?.buttonOverride && (
-                                    <div style={{ 
-                                        display: 'flex', 
-                                        justifyContent: 'flex-end',
-                                        alignItems: 'center',
-                                        width: '100%', 
-                                        boxSizing: 'border-box',
-                                        paddingTop: '20px', 
-                                        paddingBottom: isBulkyButton ? '16px' : '0',
-                                        paddingRight: isBulkyButton ? '8px' : '0',
-                                        marginTop: '24px',
-                                        borderTop: `1px solid ${isDarkTheme ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)'}` 
-                                    }}>
+                                    <div
+                                        className="mito-vs-submit-bar"
+                                        style={{ 
+                                            display: 'flex', 
+                                            justifyContent: 'flex-end',
+                                            alignItems: 'center',
+                                            width: '100%', 
+                                            boxSizing: 'border-box',
+                                            paddingTop: '20px', 
+                                            paddingBottom: isBulkyButton ? '16px' : '0',
+                                            paddingRight: isBulkyButton ? '8px' : '0',
+                                            marginTop: '24px',
+                                            borderTop: `1px solid ${isDarkTheme ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)'}` 
+                                        }}
+                                    >
                                         <Button 
                                             type="submit" 
                                             variant={resolvedButtonVariant}

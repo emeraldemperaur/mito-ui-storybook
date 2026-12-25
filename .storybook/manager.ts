@@ -6,7 +6,7 @@ const mitoBrandSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 48" width="176" height="48">
     <g transform="translate(26, 24) scale(0.095)">
       <path
-        fill="#800020"
+        fill="#4f46e5"
         transform="translate(22, 22)"
         d="M120,-157.6C152.7,-141.5,174.3,-102.6,194.8,-58.8C215.3,-14.9,234.6,33.8,228.4,80.8C222.2,127.8,190.4,173.1,148.1,184C105.8,195,52.9,171.5,-2.4,174.8C-57.8,178.2,-115.6,208.4,-137.5,190.9C-159.3,173.3,-145.3,108,-153,56.3C-160.7,4.6,-190.2,-33.4,-178.3,-54.2C-166.4,-75.1,-113.2,-78.8,-76.6,-93.6C-40,-108.3,-20,-134.2,11.9,-150.5C43.7,-166.8,87.4,-173.6,120,-157.6Z"
       />
@@ -24,7 +24,7 @@ const mitoBrandSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`
       letter-spacing="-0.5"
       fill="#000000"
     >
-      MITO <tspan fill="#800020">UI</tspan>
+      MITO <tspan fill="#4f46e5">UI</tspan>
     </text>
   </svg>
 `)}`;
@@ -38,7 +38,7 @@ const mitoManagerTheme = create({
   brandImage: mitoBrandSvg,
   brandTarget: '_self',
 
-  colorPrimary: '#800020',
+  colorPrimary: '#4f46e5',
   colorSecondary: '#000000',
 
   appBg: '#fcfbfb',
@@ -54,8 +54,8 @@ const mitoManagerTheme = create({
   textInverseColor: '#ffffff',
   textMutedColor: '#4a4a52',
   barTextColor: '#4a4a52',
-  barHoverColor: '#800020',
-  barSelectedColor: '#800020',
+  barHoverColor: '#4f46e5',
+  barSelectedColor: '#4f46e5',
   barBg: '#ffffff',
 
   inputBg: '#ffffff',

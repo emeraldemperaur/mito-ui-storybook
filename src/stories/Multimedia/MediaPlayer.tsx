@@ -15,7 +15,7 @@ import React, {
   type CSSProperties,
 } from "react";
 import { Slot } from "@radix-ui/react-slot";
-import { adjustColor, getNearestParentBackground } from "../../utils/Vinci";
+import { adjustColor, getNearestParentBackground, resolveThemeSafeEnvBg } from "../../utils/Vinci";
 import { useGlobalUIContext } from "../Layout/GlobalUIContext";
 import { MediaControls, formatMediaTime, type MediaControlsHandle } from "./MediaControls";
 import { MediaPlayerInfoModal } from "./MediaPlayerInfoModal";
@@ -45,8 +45,6 @@ export {
   useDominantColor,
   MediaPlayerInfoModal,
 };
-
-
 
 const NOISE_SVG = `url("data:image/svg+xml;utf8,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E")`;
 
@@ -95,15 +93,22 @@ const MEDIA_PLAYER_STYLES = `
   }
   .mito-mplayer-design-neumorphic {
     background-color: var(--mito-mp-env-bg, var(--mito-mp-surface));
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.82);
     box-shadow: var(
       --mito-mp-custom-shadow,
-      var(--mito-mp-x, 10px) var(--mito-mp-y, 10px) var(--mito-mp-blur, 20px) var(--mito-mp-shadow-dark, rgba(0, 0, 0, 0.25)),
-      calc(var(--mito-mp-x, 10px) * -1) calc(var(--mito-mp-y, 10px) * -1) var(--mito-mp-blur, 20px) var(--mito-mp-shadow-light, rgba(255, 255, 255, 0.75))
+      inset 1px 1px 0 rgba(255, 255, 255, 0.9),
+      var(--mito-mp-x, 10px) var(--mito-mp-y, 10px) var(--mito-mp-blur, 20px) var(--mito-mp-shadow-dark, rgba(15, 23, 42, 0.18)),
+      calc(var(--mito-mp-x, 10px) * -1) calc(var(--mito-mp-y, 10px) * -1) var(--mito-mp-blur, 20px) var(--mito-mp-shadow-light, rgba(255, 255, 255, 0.88))
     );
   }
   .mito-mplayer-dark.mito-mplayer-design-neumorphic {
-    border-color: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.07);
+    box-shadow: var(
+      --mito-mp-custom-shadow,
+      inset 1px 1px 0 rgba(255, 255, 255, 0.06),
+      var(--mito-mp-x, 10px) var(--mito-mp-y, 10px) var(--mito-mp-blur, 20px) var(--mito-mp-shadow-dark, rgba(0, 0, 0, 0.55)),
+      calc(var(--mito-mp-x, 10px) * -1) calc(var(--mito-mp-y, 10px) * -1) var(--mito-mp-blur, 20px) var(--mito-mp-shadow-light, rgba(255, 255, 255, 0.06))
+    );
   }
   .mito-mplayer-design-skeuomorphic {
     background-color: var(--mito-mp-env-bg, var(--mito-mp-surface));
@@ -184,6 +189,13 @@ const MEDIA_PLAYER_STYLES = `
     background: linear-gradient(180deg, rgba(6, 8, 14, 0.72) 0%, transparent 100%);
     color: #f8fafc;
     transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  }
+  .mito-mplayer-topbar.is-embed-passthrough {
+    background: transparent;
+    pointer-events: none;
+  }
+  .mito-mplayer-topbar.is-embed-passthrough .mito-mplayer-top-actions {
+    pointer-events: auto;
   }
   .mito-mplayer-mode-audio .mito-mplayer-topbar {
     position: relative;
@@ -386,6 +398,24 @@ const MEDIA_PLAYER_STYLES = `
     padding: 0.75rem 0.9rem 0.85rem;
     background: linear-gradient(0deg, rgba(5, 7, 12, 0.82) 0%, rgba(5, 7, 12, 0.35) 68%, transparent 100%);
   }
+  .mito-mplayer-controls-dock.is-overlay.is-neu-overlay-light {
+    background: linear-gradient(0deg, rgba(15, 23, 42, 0.38) 0%, rgba(15, 23, 42, 0.1) 65%, transparent 100%);
+  }
+  .mito-mplayer-controls-dock.is-overlay.is-neu-overlay-light .mito-mctrl-root {
+    background-color: var(--mito-mp-env-bg, var(--mito-mp-surface)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.9) !important;
+    box-shadow:
+      0 14px 32px rgba(15, 23, 42, 0.34),
+      inset 1px 1px 0 rgba(255, 255, 255, 0.95),
+      inset -1px -1px 0 rgba(15, 23, 42, 0.08) !important;
+  }
+  .mito-mplayer-controls-dock.is-overlay.is-neu-overlay-dark .mito-mctrl-root {
+    background-color: #181c26 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow:
+      0 16px 36px rgba(0, 0, 0, 0.58),
+      inset 1px 1px 0 rgba(255, 255, 255, 0.07) !important;
+  }
   .mito-mplayer-controls-dock.is-overlay.is-slid-down {
     transform: translateY(calc(100% + 14px));
     opacity: 0;
@@ -582,6 +612,7 @@ interface MediaPlayerContextValue {
   activeTrack: MediaTrackItem;
   activeTrackIndex: number;
   sourceInfo: ResolvedSourceInfo;
+  resolvedEmbedUrl?: string;
   isPlaying: boolean;
   currentTime: number;
   duration: number;
@@ -603,7 +634,9 @@ interface MediaPlayerContextValue {
   showPlaylistDrawer: boolean;
   seekStepSeconds: number;
   mediaElementRef: React.MutableRefObject<HTMLMediaElement | null>;
+  iframeRef: React.MutableRefObject<HTMLIFrameElement | null>;
   controlsRef: React.RefObject<MediaControlsHandle | null>;
+  registerEmbedListeners: () => void;
   selectTrack: (idx: number, playNow?: boolean) => void;
   nextTrack: () => void;
   previousTrack: () => void;
@@ -620,8 +653,8 @@ interface MediaPlayerContextValue {
 const MediaPlayerContext = createContext<MediaPlayerContextValue | undefined>(undefined);
 
 /**
- * @function useMediaPlayerContext
- * @description Hook giving composite subcomponents (`Header`, `Viewport`, `AudioStage`, `ControlsOverlay`, `Playlist`) access to `MediaPlayer` state.
+- @function useMediaPlayerContext
+- @description Hook giving composite subcomponents (`Header`, `Viewport`, `AudioStage`, `ControlsOverlay`, `Playlist`) access to `MediaPlayer` state.
  */
 export const useMediaPlayerContext = (): MediaPlayerContextValue => {
   const ctx = useContext(MediaPlayerContext);
@@ -634,8 +667,8 @@ export const useMediaPlayerContext = (): MediaPlayerContextValue => {
 };
 
 /**
- * @component MediaPlayerHeader
- * @description Composite top bar rendering optional brand logo, track/movie titles, subtitle `[CC]` switcher, playlist toggle, PiP, Fullscreen, and the `(i)` Vanguard Info Modal button.
+- @component MediaPlayerHeader
+- @description Composite top bar rendering optional brand logo, track/movie titles, subtitle `[CC]` switcher, playlist toggle, PiP, Fullscreen, and the `(i)` Vanguard Info Modal button.
  */
 export const MediaPlayerHeader = forwardRef<HTMLDivElement, MediaPlayerSubComponentProps>(
   ({ asChild = false, className = "", children, ...props }, ref): JSX.Element => {
@@ -664,7 +697,11 @@ export const MediaPlayerHeader = forwardRef<HTMLDivElement, MediaPlayerSubCompon
 
     const Comp = asChild ? Slot : "div";
     const isAudio = mode === "audio";
-    const showHeaderTitle = !isAudio || sourceInfo.isEmbed;
+    const hideTitleForExternalEmbed =
+      !isAudio &&
+      sourceInfo.isEmbed &&
+      (sourceInfo.platform === "youtube" || sourceInfo.platform === "vimeo");
+    const showHeaderTitle = (!isAudio && !hideTitleForExternalEmbed) || (isAudio && sourceInfo.isEmbed);
     const hideTopBar =
       !isAudio && controlsBehavior !== "static" && isPlaying && !controlsVisible;
 
@@ -679,7 +716,9 @@ export const MediaPlayerHeader = forwardRef<HTMLDivElement, MediaPlayerSubCompon
     return (
       <Comp
         ref={ref}
-        className={`mito-mplayer-topbar ${hideTopBar ? "is-hidden" : ""} ${className}`.trim()}
+        className={`mito-mplayer-topbar ${hideTopBar ? "is-hidden" : ""} ${
+          hideTitleForExternalEmbed ? "is-embed-passthrough" : ""
+        } ${className}`.trim()}
         {...props}
       >
         {children ? (
@@ -768,19 +807,36 @@ export const MediaPlayerHeader = forwardRef<HTMLDivElement, MediaPlayerSubCompon
 MediaPlayerHeader.displayName = "MediaPlayerHeader";
 
 /**
- * @component MediaPlayerViewport
- * @description Composite video, HLS/DASH stream, and web-embed (YouTube, Vimeo, Spotify, SoundCloud) stage with `<track>` subtitle rendering.
+- @component MediaPlayerViewport
+- @description Composite video, HLS/DASH stream, and web-embed (YouTube, Vimeo, Spotify, SoundCloud) stage with `<track>` subtitle rendering.
  */
 export const MediaPlayerViewport = forwardRef<HTMLDivElement, MediaPlayerSubComponentProps>(
   ({ asChild = false, className = "", onDoubleClick, ...props }, ref): JSX.Element => {
     const {
       activeTrack,
       sourceInfo,
+      resolvedEmbedUrl,
       mediaElementRef,
+      iframeRef,
       controlsRef,
+      registerEmbedListeners,
       toggleFullscreen,
     } = useMediaPlayerContext();
     const Comp = asChild ? Slot : "div";
+
+    // Only request CORS on <video> when subtitles load from an external cross-origin URL (not inline data:text/vtt)
+    const needsCrossOriginForSubtitles = useMemo(() => {
+      if (!activeTrack.subtitles?.length) return false;
+      return activeTrack.subtitles.some((sub) => {
+        if (!sub.src || sub.src.startsWith("data:") || sub.src.startsWith("/")) return false;
+        try {
+          if (typeof window === "undefined") return false;
+          return new URL(sub.src, window.location.href).origin !== window.location.origin;
+        } catch {
+          return false;
+        }
+      });
+    }, [activeTrack.subtitles]);
 
     return (
       <Comp
@@ -792,14 +848,18 @@ export const MediaPlayerViewport = forwardRef<HTMLDivElement, MediaPlayerSubComp
         }}
         {...props}
       >
-        {sourceInfo.isEmbed && sourceInfo.embedUrl ? (
+        {sourceInfo.isEmbed && resolvedEmbedUrl ? (
           <iframe
-            key={sourceInfo.embedUrl}
-            src={sourceInfo.embedUrl}
+            key={resolvedEmbedUrl}
+            ref={(el) => {
+              iframeRef.current = el;
+            }}
+            src={resolvedEmbedUrl}
             title={activeTrack.songTitle || activeTrack.title}
             className="mito-mplayer-embed-iframe"
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             allowFullScreen
+            onLoad={registerEmbedListeners}
           />
         ) : (
           <video
@@ -808,8 +868,9 @@ export const MediaPlayerViewport = forwardRef<HTMLDivElement, MediaPlayerSubComp
               mediaElementRef.current = el;
             }}
             poster={activeTrack.backdropUrl || activeTrack.coverArt}
+            preload="metadata"
             playsInline
-            crossOrigin={activeTrack.subtitles?.length ? "anonymous" : undefined}
+            crossOrigin={needsCrossOriginForSubtitles ? "anonymous" : undefined}
             className="mito-mplayer-video-el"
             onClick={() => controlsRef.current?.togglePlay()}
           >
@@ -834,21 +895,25 @@ export const MediaPlayerViewport = forwardRef<HTMLDivElement, MediaPlayerSubComp
 MediaPlayerViewport.displayName = "MediaPlayerViewport";
 
 /**
- * @component MediaPlayerAudioStage
- * @description Composite Apple/YouTube Music inspired Audio Stage with dynamic Chroma Checker ambient aura, cover artwork, optional logo, and hidden `<audio>` engine.
+- @component MediaPlayerAudioStage
+- @description Composite Apple/YouTube Music inspired Audio Stage with dynamic Chroma Checker ambient aura, cover artwork, optional logo, and hidden `<audio>` engine.
  */
 export const MediaPlayerAudioStage = forwardRef<HTMLDivElement, MediaPlayerSubComponentProps>(
   ({ asChild = false, className = "", ...props }, ref): JSX.Element => {
-    const { logo, activeTrack, sourceInfo, isPlaying, mediaElementRef } = useMediaPlayerContext();
+    const { logo, activeTrack, sourceInfo, resolvedEmbedUrl, isPlaying, mediaElementRef, iframeRef } =
+      useMediaPlayerContext();
     const Comp = asChild ? Slot : "div";
 
-    if (sourceInfo.isEmbed && sourceInfo.embedUrl) {
+    if (sourceInfo.isEmbed && resolvedEmbedUrl) {
       return (
         <Comp ref={ref} className={`mito-mplayer-audio-stage ${className}`.trim()} {...props}>
           <div className="mito-mplayer-audio-ambient" aria-hidden="true" />
           <iframe
-            key={sourceInfo.embedUrl}
-            src={sourceInfo.embedUrl}
+            key={resolvedEmbedUrl}
+            ref={(el) => {
+              iframeRef.current = el;
+            }}
+            src={resolvedEmbedUrl}
             title={activeTrack.songTitle || activeTrack.title}
             style={{ width: "100%", minHeight: "166px", border: "none", borderRadius: "16px" }}
             allow="autoplay; encrypted-media"
@@ -905,8 +970,8 @@ export const MediaPlayerAudioStage = forwardRef<HTMLDivElement, MediaPlayerSubCo
 MediaPlayerAudioStage.displayName = "MediaPlayerAudioStage";
 
 /**
- * @component MediaPlayerControlsOverlay
- * @description Composite dock wrapping `<MediaControls />` with video-compatible translucent glass styling and `'static'` vs. `'hover-slide'` motion.
+- @component MediaPlayerControlsOverlay
+- @description Composite dock wrapping `<MediaControls />` with video-compatible translucent glass styling and `'static'` vs. `'hover-slide'` motion.
  */
 export const MediaPlayerControlsOverlay = forwardRef<HTMLDivElement, MediaPlayerSubComponentProps>(
   ({ asChild = false, className = "", children, ...props }, ref): JSX.Element | null => {
@@ -938,6 +1003,18 @@ export const MediaPlayerControlsOverlay = forwardRef<HTMLDivElement, MediaPlayer
     const isOverlay = !isAudio && controlsBehavior !== "static";
     const slidDown = isOverlay && isPlaying && !controlsVisible;
 
+    const isPureNeumorphicOverlay = isOverlay && design === "neumorphic" && !trueGlass;
+    const useTranslucentOverlay = isOverlay && transparentControls && !isPureNeumorphicOverlay;
+    const effectiveControlsDark = isPureNeumorphicOverlay
+      ? darkMode
+      : isOverlay
+        ? true
+        : darkMode;
+    const effectiveControlsGlass = trueGlass || useTranslucentOverlay;
+
+    const neuSurfaceLight = "#e4ebf5";
+    const neuSurfaceDark = "#181c26";
+
     const Comp = asChild ? Slot : "div";
 
     return (
@@ -945,8 +1022,12 @@ export const MediaPlayerControlsOverlay = forwardRef<HTMLDivElement, MediaPlayer
         ref={ref}
         className={`mito-mplayer-controls-dock ${isOverlay ? "is-overlay" : "is-static"} ${
           slidDown ? "is-slid-down" : ""
-        } ${
-          transparentControls && !isAudio ? "is-transparent" : ""
+        } ${useTranslucentOverlay ? "is-transparent" : ""} ${
+          isPureNeumorphicOverlay
+            ? darkMode
+              ? "is-neu-overlay-dark"
+              : "is-neu-overlay-light"
+            : ""
         } ${className}`.trim()}
         {...props}
       >
@@ -954,12 +1035,21 @@ export const MediaPlayerControlsOverlay = forwardRef<HTMLDivElement, MediaPlayer
           children
         ) : (
           <MediaControls
+            key={`${activeTrack.id}-${activeTrack.src}-${sourceInfo.isEmbed ? "embed" : "native"}`}
             ref={controlsRef}
             mediaRef={sourceInfo.isEmbed ? undefined : mediaElementRef}
             layout={isAudio ? "stacked" : "inline"}
             design={design}
-            trueGlass={trueGlass || (transparentControls && !isAudio)}
-            darkMode={isOverlay ? true : darkMode}
+            trueGlass={effectiveControlsGlass}
+            darkMode={effectiveControlsDark}
+            backgroundColor={design === "neumorphic" ? neuSurfaceLight : undefined}
+            darkBackgroundColor={
+              design === "neumorphic"
+                ? neuSurfaceDark
+                : effectiveControlsDark
+                  ? "#141824"
+                  : undefined
+            }
             accentColor={ambientColor}
             darkAccentColor={ambientColor}
             duration={duration}
@@ -983,8 +1073,8 @@ export const MediaPlayerControlsOverlay = forwardRef<HTMLDivElement, MediaPlayer
 MediaPlayerControlsOverlay.displayName = "MediaPlayerControlsOverlay";
 
 /**
- * @component MediaPlayerPlaylist
- * @description Composite interactive playlist queue drawer rendering artwork thumbnails, artist/movie metadata, and durations for `mediaPlaylist`.
+- @component MediaPlayerPlaylist
+- @description Composite interactive playlist queue drawer rendering artwork thumbnails, artist/movie metadata, and durations for `mediaPlaylist`.
  */
 export const MediaPlayerPlaylist = forwardRef<HTMLDivElement, MediaPlayerSubComponentProps>(
   ({ asChild = false, className = "", ...props }, ref): JSX.Element | null => {
@@ -1144,8 +1234,12 @@ const MediaPlayerBase = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
 
     const rootRef = useRef<HTMLDivElement | null>(null);
     const mediaElementRef = useRef<HTMLMediaElement | null>(null);
+    const iframeRef = useRef<HTMLIFrameElement | null>(null);
     const controlsRef = useRef<MediaControlsHandle | null>(null);
     const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const embedHandshakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const syncingFromEmbedRef = useRef<boolean>(false);
+    const isPlayingRef = useRef<boolean>(autoPlay);
 
     const singleFallbackTrack: MediaTrackItem = useMemo(
       () => ({
@@ -1250,6 +1344,10 @@ const MediaPlayerBase = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
     );
     const [neuVars, setNeuVars] = useState<CSSProperties>({});
 
+    useEffect(() => {
+      isPlayingRef.current = isPlaying;
+    }, [isPlaying]);
+
     const sourceInfo = useMemo(
       () =>
         detectMediaSourceInfo(effectiveTrack.src, {
@@ -1259,6 +1357,61 @@ const MediaPlayerBase = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
         }),
       [effectiveTrack.src, effectiveTrack.mimeType, autoPlay, darkMode]
     );
+
+    // Enable YouTube postMessage bridge (enablejsapi=1) so MediaControls can control playback, seek, volume, and speed
+    const resolvedEmbedUrl = useMemo(() => {
+      if (!sourceInfo.isEmbed || !sourceInfo.embedUrl) return sourceInfo.embedUrl;
+      if (sourceInfo.platform === "youtube") {
+        try {
+          const u = new URL(sourceInfo.embedUrl);
+          u.searchParams.set("enablejsapi", "1");
+          u.searchParams.set("playsinline", "1");
+          if (typeof window !== "undefined" && window.location.origin.startsWith("http")) {
+            u.searchParams.set("origin", window.location.origin);
+          }
+          return u.toString();
+        } catch {
+          return sourceInfo.embedUrl;
+        }
+      }
+      return sourceInfo.embedUrl;
+    }, [sourceInfo.isEmbed, sourceInfo.embedUrl, sourceInfo.platform]);
+
+    const postEmbedCommand = useCallback(
+      (func: string, args: unknown[] | string = []) => {
+        const win = iframeRef.current?.contentWindow;
+        if (!win) return;
+        if (sourceInfo.platform === "youtube") {
+          win.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+        } else if (sourceInfo.platform === "vimeo") {
+          win.postMessage(
+            JSON.stringify(
+              Array.isArray(args) && args.length > 0
+                ? { method: func, value: args[0] }
+                : { method: func }
+            ),
+            "*"
+          );
+        }
+      },
+      [sourceInfo.platform]
+    );
+
+    const registerEmbedListeners = useCallback(() => {
+      if (embedHandshakeTimerRef.current) clearTimeout(embedHandshakeTimerRef.current);
+      if (sourceInfo.platform !== "youtube") return;
+      const sendHandshake = () => {
+        const win = iframeRef.current?.contentWindow;
+        if (!win) return;
+        win.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*");
+        win.postMessage(
+          JSON.stringify({ event: "command", func: "addEventListener", args: ["onStateChange"] }),
+          "*"
+        );
+      };
+      sendHandshake();
+      embedHandshakeTimerRef.current = setTimeout(sendHandshake, 500);
+    }, [sourceInfo.platform]);
 
     const effectiveStageIsAudio =
       mode === "audio" ||
@@ -1311,6 +1464,60 @@ const MediaPlayerBase = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
         resolvedAmbient,
       ]
     );
+
+    // Receive live time, duration, and play-state telemetry from YouTube IFrame API
+    useEffect(() => {
+      if (!sourceInfo.isEmbed || sourceInfo.platform !== "youtube" || typeof window === "undefined") {
+        return;
+      }
+      const handleMessage = (event: MessageEvent) => {
+        if (!iframeRef.current || event.source !== iframeRef.current.contentWindow) return;
+        if (typeof event.data !== "string") return;
+        try {
+          const parsed = JSON.parse(event.data);
+          if (parsed?.event === "infoDelivery" && parsed.info) {
+            if (typeof parsed.info.duration === "number" && parsed.info.duration > 0) {
+              setDuration(parsed.info.duration);
+            }
+            if (typeof parsed.info.currentTime === "number") {
+              const nextSec = parsed.info.currentTime;
+              syncingFromEmbedRef.current = true;
+              setCurrentTime(nextSec);
+              controlsRef.current?.seek(nextSec);
+              onTimeUpdate?.(nextSec, getSnapshot({ currentTime: nextSec }));
+              queueMicrotask(() => {
+                syncingFromEmbedRef.current = false;
+              });
+            }
+            if (typeof parsed.info.playerState === "number") {
+              const ytPlaying = parsed.info.playerState === 1;
+              const ytStopped = parsed.info.playerState === 2 || parsed.info.playerState === 0;
+              if (ytPlaying && !isPlayingRef.current) {
+                syncingFromEmbedRef.current = true;
+                setIsPlaying(true);
+                controlsRef.current?.play();
+                onPlay?.(getSnapshot({ isPlaying: true }));
+                queueMicrotask(() => {
+                  syncingFromEmbedRef.current = false;
+                });
+              } else if (ytStopped && isPlayingRef.current) {
+                syncingFromEmbedRef.current = true;
+                setIsPlaying(false);
+                controlsRef.current?.pause();
+                onPause?.(getSnapshot({ isPlaying: false }));
+                queueMicrotask(() => {
+                  syncingFromEmbedRef.current = false;
+                });
+              }
+            }
+          }
+        } catch {
+          // Ignore non-JSON postMessage payloads
+        }
+      };
+      window.addEventListener("message", handleMessage);
+      return () => window.removeEventListener("message", handleMessage);
+    }, [sourceInfo.isEmbed, sourceInfo.platform, getSnapshot, onTimeUpdate, onPlay, onPause]);
 
     const selectTrack = useCallback(
       (idx: number, playNow = true) => {
@@ -1416,6 +1623,7 @@ const MediaPlayerBase = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
 
     useEffect(() => () => {
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      if (embedHandshakeTimerRef.current) clearTimeout(embedHandshakeTimerRef.current);
     }, []);
 
     const nextTrack = useCallback(() => {
@@ -1540,12 +1748,13 @@ const MediaPlayerBase = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
         return;
       }
       const explicit = darkMode ? darkBackgroundColor || backgroundColor : backgroundColor;
-      const envBg =
-        explicit ||
-        (typeof document !== "undefined"
+      const sampledParent =
+        !explicit && typeof document !== "undefined"
           ? getNearestParentBackground(rootRef.current.parentElement || document.body)
-          : resolvedSurface) ||
-        resolvedSurface;
+          : null;
+
+      const envBg =
+        explicit || resolveThemeSafeEnvBg(sampledParent, resolvedSurface, darkMode);
 
       const x = lightSource.includes("left") ? elevation : -elevation;
       const y = lightSource.includes("top") ? elevation : -elevation;
@@ -1598,6 +1807,7 @@ const MediaPlayerBase = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
       activeTrack: effectiveTrack,
       activeTrackIndex: activeIdx,
       sourceInfo,
+      resolvedEmbedUrl,
       isPlaying,
       currentTime,
       duration,
@@ -1619,7 +1829,9 @@ const MediaPlayerBase = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
       showPlaylistDrawer,
       seekStepSeconds,
       mediaElementRef,
+      iframeRef,
       controlsRef,
+      registerEmbedListeners,
       selectTrack,
       nextTrack,
       previousTrack,
@@ -1629,11 +1841,25 @@ const MediaPlayerBase = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
       openInfoModal: () => setInfoModalOpen(true),
       setPlayerPlaying: (playing) => {
         setIsPlaying(playing);
+        if (sourceInfo.isEmbed && !syncingFromEmbedRef.current) {
+          if (sourceInfo.platform === "youtube") {
+            postEmbedCommand(playing ? "playVideo" : "pauseVideo", []);
+          } else if (sourceInfo.platform === "vimeo") {
+            postEmbedCommand(playing ? "play" : "pause", []);
+          }
+        }
         if (playing) onPlay?.(getSnapshot({ isPlaying: true }));
         else onPause?.(getSnapshot({ isPlaying: false }));
       },
       setPlayerTime: (sec) => {
         setCurrentTime(sec);
+        if (sourceInfo.isEmbed && !syncingFromEmbedRef.current) {
+          if (sourceInfo.platform === "youtube") {
+            postEmbedCommand("seekTo", [sec, true]);
+          } else if (sourceInfo.platform === "vimeo") {
+            postEmbedCommand("setCurrentTime", [sec]);
+          }
+        }
         const el = mediaElementRef.current;
         if (el?.buffered && el.buffered.length > 0) {
           setBufferedTime(el.buffered.end(el.buffered.length - 1));
@@ -1643,10 +1869,25 @@ const MediaPlayerBase = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
       setPlayerVolume: (vol, isMuted) => {
         setVolume(vol);
         setMuted(isMuted);
+        if (sourceInfo.isEmbed && !syncingFromEmbedRef.current) {
+          if (sourceInfo.platform === "youtube") {
+            postEmbedCommand(isMuted ? "mute" : "unMute", []);
+            postEmbedCommand("setVolume", [Math.round(vol * 100)]);
+          } else if (sourceInfo.platform === "vimeo") {
+            postEmbedCommand("setVolume", [isMuted ? 0 : vol]);
+          }
+        }
         onVolumeChange?.(vol, isMuted);
       },
       setPlayerRate: (rate) => {
         setPlaybackRate(rate);
+        if (sourceInfo.isEmbed && !syncingFromEmbedRef.current) {
+          if (sourceInfo.platform === "youtube") {
+            postEmbedCommand("setPlaybackRate", [rate]);
+          } else if (sourceInfo.platform === "vimeo") {
+            postEmbedCommand("setPlaybackRate", [rate]);
+          }
+        }
         onRateChange?.(rate);
       },
     };
@@ -1728,15 +1969,15 @@ const MediaPlayerBase = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
 MediaPlayerBase.displayName = "MediaPlayer";
 
 /**
- * @component MediaPlayerRoot
- * @description Explicit compound-component root alias for `MediaPlayer` when composing custom player layouts.
+- @component MediaPlayerRoot
+- @description Explicit compound-component root alias for `MediaPlayer` when composing custom player layouts.
  */
 export const MediaPlayerRoot = MediaPlayerBase;
 
 /**
- * @component MediaPlayer
- * @description Enterprise-grade Audio, Video, Live Stream, and Playlist Multimedia Player with dynamic Chroma Checker
- * ambient lighting, Web Media Session API integration, Vanguard Fullscreen Metadata Modal, and multi-variant 3D / `trueGlass` surfaces.
+- @component MediaPlayer
+- @description Enterprise-grade Audio, Video, Live Stream, and Playlist Multimedia Player with dynamic Chroma Checker
+- ambient lighting, Web Media Session API integration, Vanguard Fullscreen Metadata Modal, and multi-variant 3D / `trueGlass` surfaces.
  */
 export const MediaPlayer = Object.assign(MediaPlayerBase, {
   Root: MediaPlayerRoot,

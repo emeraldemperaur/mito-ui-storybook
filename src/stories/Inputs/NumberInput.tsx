@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect, type JSX, useId, useContext } from "react";
-import { FormikContext, getIn, type FormikContextType } from "formik";
+import { getIn, type FormikContextType, FormikContext } from "formik";
 import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import { IMaskInput } from 'react-imask';
 import { Icon } from "../../components/icons/Icons";
@@ -167,6 +167,8 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
   style,
   formikContext,
   value,
+  min,
+  max,
   onChange,
   onFocus,
   onBlur,
@@ -193,6 +195,16 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
   const isFloating = floatingLabel && (isFocused || hasValue);
 
   const themeClass = darkMode ? 'mito-input-dark' : '';
+
+  // Resolve IMask v7-safe numeric bounds without leaking deprecated `signed` boolean to DOM <input>
+  const parsedMin =
+    min !== undefined && min !== "" ? Number(min) : allowNegative ? undefined : 0;
+  const resolvedMin =
+    parsedMin !== undefined && !Number.isNaN(parsedMin) ? parsedMin : undefined;
+
+  const parsedMax = max !== undefined && max !== "" ? Number(max) : undefined;
+  const resolvedMax =
+    parsedMax !== undefined && !Number.isNaN(parsedMax) ? parsedMax : undefined;
 
   const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     setIsFocused(true);
@@ -474,7 +486,8 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
             {...({
               mask: Number,
               scale: decimals,
-              signed: allowNegative,
+              ...(resolvedMin !== undefined ? { min: resolvedMin } : {}),
+              ...(resolvedMax !== undefined ? { max: resolvedMax } : {}),
               thousandsSeparator: ",",
               padFractionalZeros: decimals > 0,
               normalizeZeros: true,
@@ -497,8 +510,9 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
             placeholder={floatingLabel && !isFocused ? '' : placeholder}
             aria-invalid={hasError}
             aria-describedby={hasError ? `${alias}-error` : undefined}
+            inputMode={decimals > 0 ? "decimal" : "numeric"}
             className={`mito-input-field ${icon ? `has-icon-${iconPosition}` : ''}`}
-            style={{ textAlign: 'right' }} // Align numerical inputs right per enterprise standard
+            style={{ textAlign: 'right' }}
             {...props}
           />
         </div>

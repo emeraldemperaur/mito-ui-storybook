@@ -15,7 +15,7 @@ import React, {
   type CSSProperties,
 } from "react";
 import { Slot } from "@radix-ui/react-slot";
-import { adjustColor, getNearestParentBackground } from "../../utils/Vinci";
+import { adjustColor, getNearestParentBackground, resolveThemeSafeEnvBg } from "../../utils/Vinci";
 import { useGlobalUIContext } from "../Layout/GlobalUIContext";
 import { Button } from "../Buttons/Button";
 
@@ -24,36 +24,36 @@ import { Button } from "../Buttons/Button";
 /* -------------------------------------------------------------------------- */
 
 /**
- * @type MediaCardDesignVariant
- * @description Supported enterprise architectural design variants governing surface depth, borders, and tactile lighting.
+- @type MediaCardDesignVariant
+- @description Supported enterprise architectural design variants governing surface depth, borders, and tactile lighting.
  */
 export type MediaCardDesignVariant = "material" | "outline" | "neumorphic" | "skeuomorphic";
 
 /**
- * @type MediaCardLayout
- * @description Structural presentation preset adapting the three reference movie card paradigms plus compact server tiles.
- * - `'cinematic'`: Widescreen showcase with floating mini-poster (`locandina`), right-aligned backdrop art, and ambient glow.
- * - `'poster'`: Vertical 2:3 theatrical card with a hover/focus-activated sliding drawer, genre tags, and cast avatars.
- * - `'banner'`: Widescreen backdrop card with directional scrim, star ratings, synopsis, and stateful Watch/Resume CTA.
- * - `'compact'`: Streamlined horizontal media tile tailored for queues, episode rows, music players, or pill/circle shapes.
+- @type MediaCardLayout
+- @description Structural presentation preset adapting the three reference movie card paradigms plus compact server tiles.
+- - `'cinematic'`: Widescreen showcase with floating mini-poster (`locandina`), right-aligned backdrop art, and ambient glow.
+- - `'poster'`: Vertical 2:3 theatrical card with a hover/focus-activated sliding drawer, genre tags, and cast avatars.
+- - `'banner'`: Widescreen backdrop card with directional scrim, star ratings, synopsis, and stateful Watch/Resume CTA.
+- - `'compact'`: Streamlined horizontal media tile tailored for queues, episode rows, music players, or pill/circle shapes.
  */
 export type MediaCardLayout = "cinematic" | "poster" | "banner" | "compact";
 
 /**
- * @type MediaCardShape
- * @description Geometric outer contour of the `MediaCard` container.
+- @type MediaCardShape
+- @description Geometric outer contour of the `MediaCard` container.
  */
 export type MediaCardShape = "rounded" | "rectangle" | "squircle" | "square" | "circle" | "pill";
 
 /**
- * @type MediaContentType
- * @description Classification of the media asset for home media server libraries and streaming catalogs.
+- @type MediaContentType
+- @description Classification of the media asset for home media server libraries and streaming catalogs.
  */
 export type MediaContentType = "movie" | "series" | "episode" | "music" | "audiobook" | "live";
 
 /**
- * @interface MediaGenreTag
- * @description Rich genre or category tag supporting custom badge accent colors.
+- @interface MediaGenreTag
+- @description Rich genre or category tag supporting custom badge accent colors.
  */
 export interface MediaGenreTag {
   /** Human-readable genre or category label (e.g., `'Sci-Fi'`, `'Action'`, `'Cyberpunk'`). */
@@ -63,8 +63,8 @@ export interface MediaGenreTag {
 }
 
 /**
- * @interface MediaCastMember
- * @description Actor, director, or creator descriptor rendered in the circular cast avatar strip.
+- @interface MediaCastMember
+- @description Actor, director, or creator descriptor rendered in the circular cast avatar strip.
  */
 export interface MediaCastMember {
   /** Unique identifier or actor slug. */
@@ -78,8 +78,8 @@ export interface MediaCastMember {
 }
 
 /**
- * @interface MediaStreamMetadata
- * @description Technical encoding and playback stream telemetry for home media servers (Plex, Jellyfin, Emby).
+- @interface MediaStreamMetadata
+- @description Technical encoding and playback stream telemetry for home media servers (Plex, Jellyfin, Emby).
  */
 export interface MediaStreamMetadata {
   /** Video resolution badge (e.g., `'4K'`, `'1080p'`, `'720p'`). */
@@ -97,8 +97,8 @@ export interface MediaStreamMetadata {
 }
 
 /**
- * @interface MediaItemData
- * @description Standardized, framework-agnostic media payload consumed and emitted by `MediaCard` and its server normalizers.
+- @interface MediaItemData
+- @description Standardized, framework-agnostic media payload consumed and emitted by `MediaCard` and its server normalizers.
  */
 export interface MediaItemData {
   /** Unique media library or database identifier (e.g., TMDB ID, IMDb ID, Jellyfin ItemId, Plex ratingKey). */
@@ -154,8 +154,8 @@ export interface MediaItemData {
 }
 
 /**
- * @interface MediaCardHandle
- * @description Imperative ref handle exposed by `MediaCard` for keyboard navigation, remote controls, and downstream automation.
+- @interface MediaCardHandle
+- @description Imperative ref handle exposed by `MediaCard` for keyboard navigation, remote controls, and downstream automation.
  */
 export interface MediaCardHandle {
   /** Triggers the primary Play / Resume action for the active media item. */
@@ -175,8 +175,8 @@ export interface MediaCardHandle {
 /* -------------------------------------------------------------------------- */
 
 /**
- * @function formatMediaRuntime
- * @description Formats a duration in minutes into either `'2h 14m'` (`'hm'`) or `'134 min'` (`'minutes'`).
+- @function formatMediaRuntime
+- @description Formats a duration in minutes into either `'2h 14m'` (`'hm'`) or `'134 min'` (`'minutes'`).
  */
 export const formatMediaRuntime = (
   minutes?: number,
@@ -194,8 +194,8 @@ export const formatMediaRuntime = (
 };
 
 /**
- * @function formatPlaybackTimestamp
- * @description Formats a playback position in seconds into `'MM:SS'` or `'H:MM:SS'` for resume buttons and tooltips.
+- @function formatPlaybackTimestamp
+- @description Formats a playback position in seconds into `'MM:SS'` or `'H:MM:SS'` for resume buttons and tooltips.
  */
 export const formatPlaybackTimestamp = (seconds?: number): string => {
   if (seconds === undefined || seconds === null || Number.isNaN(seconds) || seconds < 0) {
@@ -210,8 +210,8 @@ export const formatPlaybackTimestamp = (seconds?: number): string => {
 };
 
 /**
- * @function calculatePlaybackProgress
- * @description Computes a clamped `0`–`100` progress percentage from resume and total duration seconds.
+- @function calculatePlaybackProgress
+- @description Computes a clamped `0`–`100` progress percentage from resume and total duration seconds.
  */
 export const calculatePlaybackProgress = (
   resumePositionSeconds?: number,
@@ -222,8 +222,8 @@ export const calculatePlaybackProgress = (
 };
 
 /**
- * @function normalizeTMDBMedia
- * @description Convenience adapter converting a raw TMDB API movie or TV object into `MediaItemData`.
+- @function normalizeTMDBMedia
+- @description Convenience adapter converting a raw TMDB API movie or TV object into `MediaItemData`.
  */
 export const normalizeTMDBMedia = (
   raw: Record<string, unknown>,
@@ -273,8 +273,8 @@ export const normalizeTMDBMedia = (
 };
 
 /**
- * @function normalizeJellyfinMedia
- * @description Convenience adapter converting a Jellyfin or Emby `BaseItemDto` payload into `MediaItemData`.
+- @function normalizeJellyfinMedia
+- @description Convenience adapter converting a Jellyfin or Emby `BaseItemDto` payload into `MediaItemData`.
  */
 export const normalizeJellyfinMedia = (
   raw: Record<string, unknown>,
@@ -367,8 +367,8 @@ export const normalizeJellyfinMedia = (
 };
 
 /**
- * @function normalizePlexMedia
- * @description Convenience adapter converting a Plex Media Server `Metadata` item into `MediaItemData`.
+- @function normalizePlexMedia
+- @description Convenience adapter converting a Plex Media Server `Metadata` item into `MediaItemData`.
  */
 export const normalizePlexMedia = (
   raw: Record<string, unknown>,
@@ -487,6 +487,33 @@ const getReadableContrast = (color: string, fallback = "#ffffff"): string => {
   return yiq >= 165 ? "#0a0a0c" : "#ffffff";
 };
 
+const safeHoverColor = (color: string, delta: number): string => {
+  try {
+    if (color.startsWith("#") || color.startsWith("rgb")) {
+      return adjustColor(color, delta);
+    }
+    return color;
+  } catch {
+    return color;
+  }
+};
+
+const ensureReadableOnLightSurface = (color: string): string => {
+  const c = color.trim();
+  if (!c.startsWith("#")) return color;
+  const hex = c.slice(1);
+  const full =
+    hex.length === 3
+      ? hex.split("").map((ch) => ch + ch).join("")
+      : hex.slice(0, 6);
+  if (full.length !== 6) return color;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+  return yiq > 140 ? safeHoverColor(c, -52) : color;
+};
+
 const StarRatingStrip: React.FC<{
   rating?: number;
   maxRating?: number;
@@ -596,8 +623,8 @@ interface MediaCardContextValue {
 const MediaCardContext = createContext<MediaCardContextValue | undefined>(undefined);
 
 /**
- * @function useMediaCardContext
- * @description Hook providing composite subcomponents (`MediaCardHeader`, `MediaCardContent`, `MediaCardFooter`, etc.) access to the active `MediaCard` state and handlers.
+- @function useMediaCardContext
+- @description Hook providing composite subcomponents (`MediaCardHeader`, `MediaCardContent`, `MediaCardFooter`, etc.) access to the active `MediaCard` state and handlers.
  */
 export const useMediaCardContext = (): MediaCardContextValue => {
   const ctx = useContext(MediaCardContext);
@@ -614,8 +641,8 @@ export const useMediaCardContext = (): MediaCardContextValue => {
 /* -------------------------------------------------------------------------- */
 
 /**
- * @interface MediaCardBadgesProps
- * @description Props for rendering technical stream, maturity, runtime, and genre badges.
+- @interface MediaCardBadgesProps
+- @description Props for rendering technical stream, maturity, runtime, and genre badges.
  */
 export interface MediaCardBadgesProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Toggles display of genre tags inside the badge strip. @default true */
@@ -627,8 +654,8 @@ export interface MediaCardBadgesProps extends React.HTMLAttributes<HTMLDivElemen
 }
 
 /**
- * @component MediaCardBadges
- * @description Renders enterprise-styled runtime, maturity certification, 4K/HDR/Atmos server stream pills, and colored genre tags.
+- @component MediaCardBadges
+- @description Renders enterprise-styled runtime, maturity certification, 4K/HDR/Atmos server stream pills, and colored genre tags.
  */
 export const MediaCardBadges = forwardRef<HTMLDivElement, MediaCardBadgesProps>(
   ({ showGenres = true, showStreamBadges = true, asChild = false, className = "", ...props }, ref) => {
@@ -701,8 +728,8 @@ export const MediaCardBadges = forwardRef<HTMLDivElement, MediaCardBadgesProps>(
 MediaCardBadges.displayName = "MediaCardBadges";
 
 /**
- * @interface MediaCardHeaderProps
- * @description Props configuring the `MediaCardHeader` composite subcomponent.
+- @interface MediaCardHeaderProps
+- @description Props configuring the `MediaCardHeader` composite subcomponent.
  */
 export interface MediaCardHeaderProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
@@ -721,9 +748,9 @@ export interface MediaCardHeaderProps
 }
 
 /**
- * @component MediaCardHeader
- * @description Composite header slot displaying the optional mini-poster (`locandina`), media title,
- * release year/director credit, star rating, and stream/genre badges.
+- @component MediaCardHeader
+- @description Composite header slot displaying the optional mini-poster (`locandina`), media title,
+- release year/director credit, star rating, and stream/genre badges.
  */
 export const MediaCardHeader = forwardRef<HTMLDivElement, MediaCardHeaderProps>(
   (
@@ -806,8 +833,8 @@ export const MediaCardHeader = forwardRef<HTMLDivElement, MediaCardHeaderProps>(
 MediaCardHeader.displayName = "MediaCardHeader";
 
 /**
- * @interface MediaCardCastProps
- * @description Props configuring the circular cast avatar strip adapted from the RockyKev Movie Card UI.
+- @interface MediaCardCastProps
+- @description Props configuring the circular cast avatar strip adapted from the RockyKev Movie Card UI.
  */
 export interface MediaCardCastProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Maximum number of cast avatars displayed before showing a `+N` overflow badge. @default 5 */
@@ -819,8 +846,8 @@ export interface MediaCardCastProps extends React.HTMLAttributes<HTMLDivElement>
 }
 
 /**
- * @component MediaCardCast
- * @description Renders overlapping or spaced circular actor headshots with character tooltips and click extensibility.
+- @component MediaCardCast
+- @description Renders overlapping or spaced circular actor headshots with character tooltips and click extensibility.
  */
 export const MediaCardCast = forwardRef<HTMLDivElement, MediaCardCastProps>(
   ({ maxVisible = 5, heading = "Cast", asChild = false, className = "", ...props }, ref) => {
@@ -879,8 +906,8 @@ export const MediaCardCast = forwardRef<HTMLDivElement, MediaCardCastProps>(
 MediaCardCast.displayName = "MediaCardCast";
 
 /**
- * @interface MediaCardContentProps
- * @description Props configuring the `MediaCardContent` composite subcomponent.
+- @interface MediaCardContentProps
+- @description Props configuring the `MediaCardContent` composite subcomponent.
  */
 export interface MediaCardContentProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Optional custom synopsis text or ReactNode overriding `media.synopsis`. */
@@ -894,8 +921,8 @@ export interface MediaCardContentProps extends React.HTMLAttributes<HTMLDivEleme
 }
 
 /**
- * @component MediaCardContent
- * @description Composite body slot rendering the line-clamped plot synopsis and optional circular cast avatar strip.
+- @component MediaCardContent
+- @description Composite body slot rendering the line-clamped plot synopsis and optional circular cast avatar strip.
  */
 export const MediaCardContent = forwardRef<HTMLDivElement, MediaCardContentProps>(
   ({ synopsis, maxLines, showCast, asChild = false, className = "", children, ...props }, ref) => {
@@ -945,8 +972,8 @@ export const MediaCardContent = forwardRef<HTMLDivElement, MediaCardContentProps
 MediaCardContent.displayName = "MediaCardContent";
 
 /**
- * @interface MediaCardActionsProps
- * @description Props configuring the interactive playback CTA and social/media-server utility buttons.
+- @interface MediaCardActionsProps
+- @description Props configuring the interactive playback CTA and social/media-server utility buttons.
  */
 export interface MediaCardActionsProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Overrides visibility of the primary Watch / Resume CTA button. */
@@ -962,9 +989,9 @@ export interface MediaCardActionsProps extends React.HTMLAttributes<HTMLDivEleme
 }
 
 /**
- * @component MediaCardActions
- * @description Renders the stateful `"Watch Movie"` / `"Resume"` / `"Watch Again"` CTA and secondary utility triggers
- * using Mito UI's `<Button />` primitive so all interactive controls strictly match the library's variant aesthetic.
+- @component MediaCardActions
+- @description Renders the stateful `"Watch Movie"` / `"Resume"` / `"Watch Again"` CTA and secondary utility triggers
+- using Mito UI's `<Button />` primitive so all interactive controls strictly match the library's variant aesthetic.
  */
 export const MediaCardActions = forwardRef<HTMLDivElement, MediaCardActionsProps>(
   (
@@ -981,6 +1008,7 @@ export const MediaCardActions = forwardRef<HTMLDivElement, MediaCardActionsProps
   ) => {
     const {
       design,
+      darkMode,
       effectiveButtonDark,
       fontFamily,
       resolvedAccent,
@@ -1010,6 +1038,11 @@ export const MediaCardActions = forwardRef<HTMLDivElement, MediaCardActionsProps
 
     const activeBtnVariant = buttonVariant || design;
     const accentForeground = getReadableContrast(resolvedAccent);
+    const neuBtnSurface =
+      effectiveButtonDark && !darkMode ? "#1b202c" : resolvedSurface;
+    const neuReadableAccent = effectiveButtonDark
+      ? resolvedAccent
+      : ensureReadableOnLightSurface(resolvedAccent);
 
     // Calibrate primary CTA colors per Button.tsx variant expectations
     const ctaBg =
@@ -1017,19 +1050,23 @@ export const MediaCardActions = forwardRef<HTMLDivElement, MediaCardActionsProps
         ? effectiveButtonDark
           ? "#2a2d36"
           : "#f8f8f8"
-        : resolvedAccent;
+        : activeBtnVariant === "neumorphic"
+          ? neuBtnSurface
+          : resolvedAccent;
 
     const ctaText =
-      activeBtnVariant === "neumorphic" || activeBtnVariant === "outline"
-        ? resolvedAccent
-        : activeBtnVariant === "skeuomorphic"
+      activeBtnVariant === "neumorphic"
+        ? neuReadableAccent
+        : activeBtnVariant === "outline" || activeBtnVariant === "skeuomorphic"
           ? resolvedAccent
           : accentForeground;
 
     const ctaHoverBg =
       activeBtnVariant === "outline"
         ? resolvedAccent
-        : safeHoverColor(resolvedAccent, effectiveButtonDark ? 18 : -16);
+        : activeBtnVariant === "neumorphic"
+          ? neuBtnSurface
+          : safeHoverColor(resolvedAccent, effectiveButtonDark ? 18 : -16);
 
     const ctaHoverText =
       activeBtnVariant === "outline" ? accentForeground : ctaText;
@@ -1037,7 +1074,9 @@ export const MediaCardActions = forwardRef<HTMLDivElement, MediaCardActionsProps
     // Calibrate secondary utility icon Button colors per variant
     const getUtilColors = (activeColor?: string) => {
       if (activeBtnVariant === "outline") {
-        const stroke = activeColor || (effectiveButtonDark ? "rgba(255,255,255,0.68)" : "rgba(15,23,42,0.68)");
+        const stroke =
+          activeColor ||
+          (effectiveButtonDark ? "rgba(255,255,255,0.68)" : "rgba(15,23,42,0.68)");
         return {
           bg: stroke,
           text: stroke,
@@ -1046,11 +1085,16 @@ export const MediaCardActions = forwardRef<HTMLDivElement, MediaCardActionsProps
         };
       }
       if (activeBtnVariant === "neumorphic") {
+        const baseIconColor = effectiveButtonDark ? "#e2e8f0" : "#1e293b";
+        const resolvedActive =
+          activeColor && !effectiveButtonDark
+            ? ensureReadableOnLightSurface(activeColor)
+            : activeColor;
         return {
-          bg: resolvedSurface,
-          text: activeColor || resolvedText,
-          hoverBg: resolvedSurface,
-          hoverText: activeColor || resolvedAccent,
+          bg: neuBtnSurface,
+          text: resolvedActive || baseIconColor,
+          hoverBg: neuBtnSurface,
+          hoverText: resolvedActive || neuReadableAccent,
         };
       }
       if (activeBtnVariant === "skeuomorphic") {
@@ -1308,20 +1352,9 @@ export const MediaCardActions = forwardRef<HTMLDivElement, MediaCardActionsProps
 );
 MediaCardActions.displayName = "MediaCardActions";
 
-const safeHoverColor = (color: string, delta: number): string => {
-  try {
-    if (color.startsWith("#") || color.startsWith("rgb")) {
-      return adjustColor(color, delta);
-    }
-    return color;
-  } catch {
-    return color;
-  }
-};
-
 /**
- * @interface MediaCardProgressProps
- * @description Props for the home media server resume progress bar subcomponent.
+- @interface MediaCardProgressProps
+- @description Props for the home media server resume progress bar subcomponent.
  */
 export interface MediaCardProgressProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Optional explicit progress percentage (`0`–`100`) overriding context progress. */
@@ -1331,8 +1364,8 @@ export interface MediaCardProgressProps extends React.HTMLAttributes<HTMLDivElem
 }
 
 /**
- * @component MediaCardProgress
- * @description Renders an accessible playback continuation progress bar along the bottom edge of the card.
+- @component MediaCardProgress
+- @description Renders an accessible playback continuation progress bar along the bottom edge of the card.
  */
 export const MediaCardProgress = forwardRef<HTMLDivElement, MediaCardProgressProps>(
   ({ progress, asChild = false, className = "", ...props }, ref) => {
@@ -1365,8 +1398,8 @@ export const MediaCardProgress = forwardRef<HTMLDivElement, MediaCardProgressPro
 MediaCardProgress.displayName = "MediaCardProgress";
 
 /**
- * @interface MediaCardFooterProps
- * @description Props configuring the `MediaCardFooter` composite subcomponent.
+- @interface MediaCardFooterProps
+- @description Props configuring the `MediaCardFooter` composite subcomponent.
  */
 export interface MediaCardFooterProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Custom trailing action nodes passed down into `MediaCardActions`. */
@@ -1376,8 +1409,8 @@ export interface MediaCardFooterProps extends React.HTMLAttributes<HTMLDivElemen
 }
 
 /**
- * @component MediaCardFooter
- * @description Composite footer slot housing `MediaCardActions` and any custom server status metadata.
+- @component MediaCardFooter
+- @description Composite footer slot housing `MediaCardActions` and any custom server status metadata.
  */
 export const MediaCardFooter = forwardRef<HTMLDivElement, MediaCardFooterProps>(
   ({ extraActions, asChild = false, className = "", children, ...props }, ref) => {
@@ -1396,9 +1429,9 @@ MediaCardFooter.displayName = "MediaCardFooter";
 /* -------------------------------------------------------------------------- */
 
 /**
- * @interface MediaCardProps
- * @description Master prop contract for `MediaCard` (and `MediaCard.Root`).
- * Every prop is strictly typed and documented with rich JSDoc context for optimal downstream MCP context-injection.
+- @interface MediaCardProps
+- @description Master prop contract for `MediaCard` (and `MediaCard.Root`).
+- Every prop is strictly typed and documented with rich JSDoc context for optimal downstream MCP context-injection.
  */
 export interface MediaCardProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, "title" | "onPlay"> {
@@ -1883,33 +1916,43 @@ const MediaCardBase = forwardRef<MediaCardHandle, MediaCardProps>(
     const effectiveLayout: MediaCardLayout =
       shape === "pill" ? "compact" : layout;
 
+    // In Light Mode Neumorphic, `banner` uses a sculpted light porcelain directional scrim
+    const isLightNeumorphicBanner =
+      !darkMode && design === "neumorphic" && effectiveLayout === "banner" && shape !== "circle";
+
     const isFullBleedDarkPhotoOverlay =
+      !isLightNeumorphicBanner &&
       (effectiveLayout === "poster" || effectiveLayout === "banner" || shape === "circle") &&
       Boolean(mergedMedia.posterUrl || mergedMedia.backdropUrl);
 
     const effectiveButtonDark = darkMode || isFullBleedDarkPhotoOverlay;
 
+    const defaultLightSurface =
+      design === "neumorphic" || design === "skeuomorphic" ? "#e4ebf5" : "#ffffff";
+    const defaultDarkSurface =
+      design === "neumorphic" || design === "skeuomorphic" ? "#181c26" : "#0d0e12";
+
     const resolvedSurface = darkMode
-      ? darkBackgroundColor || backgroundColor || "#0d0e12"
-      : backgroundColor || "#ffffff";
+      ? darkBackgroundColor || backgroundColor || defaultDarkSurface
+      : backgroundColor || defaultLightSurface;
 
     const resolvedText = darkMode
       ? darkTextColor || textColor || "#f8fafc"
       : textColor || (isFullBleedDarkPhotoOverlay ? "#f8fafc" : "#0f172a");
 
-    const resolvedMuted = darkMode || isFullBleedDarkPhotoOverlay
-      ? "rgba(226, 232, 240, 0.76)"
-      : "#475569";
+    const resolvedMuted =
+      darkMode || isFullBleedDarkPhotoOverlay ? "rgba(226, 232, 240, 0.76)" : "#334155";
 
     useEffect(() => {
       if ((design === "neumorphic" || design === "skeuomorphic") && rootRef.current) {
         const explicitBg = darkMode ? darkBackgroundColor || backgroundColor : backgroundColor;
-        const envBg =
-          explicitBg ||
-          (typeof document !== "undefined"
+        const sampledParent =
+          !explicitBg && typeof document !== "undefined"
             ? getNearestParentBackground(rootRef.current.parentElement || document.body)
-            : resolvedSurface) ||
-          resolvedSurface;
+            : null;
+
+        const envBg =
+          explicitBg || resolveThemeSafeEnvBg(sampledParent, resolvedSurface, darkMode);
 
         const x = lightSource.includes("left") ? elevation : -elevation;
         const y = lightSource.includes("top") ? elevation : -elevation;
@@ -2115,15 +2158,24 @@ const MediaCardBase = forwardRef<MediaCardHandle, MediaCardProps>(
             }
             .mito-mc-design-neumorphic {
               background-color: var(--mito-mc-env-bg, var(--mito-mc-surface));
-              border: 1px solid rgba(255, 255, 255, 0.2);
+              border: 1px solid rgba(255, 255, 255, 0.86);
               box-shadow: var(
                 --mito-mc-custom-shadow,
-                var(--mito-mc-x, 12px) var(--mito-mc-y, 12px) var(--mito-mc-blur, 24px) var(--mito-mc-shadow-dark, rgba(0, 0, 0, 0.22)),
-                calc(var(--mito-mc-x, 12px) * -1) calc(var(--mito-mc-y, 12px) * -1) var(--mito-mc-blur, 24px) var(--mito-mc-shadow-light, rgba(255, 255, 255, 0.78))
+                inset 1px 1px 0 rgba(255, 255, 255, 0.92),
+                inset -1px -1px 0 rgba(15, 23, 42, 0.06),
+                0 0 0 1px rgba(15, 23, 42, 0.04),
+                8px 8px 18px var(--mito-mc-shadow-dark, rgba(15, 23, 42, 0.16)),
+                -6px -6px 14px var(--mito-mc-shadow-light, rgba(255, 255, 255, 0.9))
               );
             }
             .mito-mc-dark.mito-mc-design-neumorphic {
-              border: 1px solid rgba(255, 255, 255, 0.06);
+              border: 1px solid rgba(255, 255, 255, 0.07);
+              box-shadow: var(
+                --mito-mc-custom-shadow,
+                inset 1px 1px 0 rgba(255, 255, 255, 0.06),
+                var(--mito-mc-x, 10px) var(--mito-mc-y, 10px) var(--mito-mc-blur, 20px) var(--mito-mc-shadow-dark, rgba(0, 0, 0, 0.55)),
+                calc(var(--mito-mc-x, 10px) * -1) calc(var(--mito-mc-y, 10px) * -1) var(--mito-mc-blur, 20px) var(--mito-mc-shadow-light, rgba(255, 255, 255, 0.06))
+              );
             }
             .mito-mc-design-skeuomorphic {
               background-color: var(--mito-mc-env-bg, var(--mito-mc-surface));
@@ -2268,6 +2320,21 @@ const MediaCardBase = forwardRef<MediaCardHandle, MediaCardProps>(
                 rgba(16, 18, 28, 0.74) 55%,
                 rgba(16, 18, 28, 0.25) 100%
               );
+            }
+            .mito-mc-light.mito-mc-design-neumorphic.mito-mc-layout-banner.has-media-art .mito-mc-scrim {
+              background: linear-gradient(
+                90deg,
+                var(--mito-mc-surface) 0%,
+                color-mix(in srgb, var(--mito-mc-surface) 95%, transparent) 48%,
+                color-mix(in srgb, var(--mito-mc-surface) 66%, transparent) 78%,
+                color-mix(in srgb, var(--mito-mc-surface) 30%, transparent) 100%
+              );
+            }
+            .mito-mc-light.mito-mc-design-neumorphic.mito-mc-layout-compact .mito-mc-media-layer {
+              width: 46%;
+              opacity: 0.16;
+              mask-image: linear-gradient(90deg, transparent 0%, transparent 22%, #000000 85%);
+              -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 22%, #000000 85%);
             }
             .mito-mc-layout-poster.has-media-art .mito-mc-scrim {
               background: linear-gradient(
@@ -2520,6 +2587,15 @@ const MediaCardBase = forwardRef<MediaCardHandle, MediaCardProps>(
               color: inherit;
               font-family: inherit;
             }
+            .mito-mc-light.mito-mc-design-neumorphic:not(.mito-mc-layout-poster) .mito-mc-pill,
+            .mito-mc-light.mito-mc-design-neumorphic:not(.mito-mc-layout-poster) .mito-mc-genre-tag {
+              background: var(--mito-mc-env-bg, var(--mito-mc-surface));
+              border: 1px solid rgba(255, 255, 255, 0.82);
+              color: #1e293b;
+              box-shadow:
+                1.5px 1.5px 3.5px var(--mito-mc-shadow-dark, rgba(15, 23, 42, 0.12)),
+                -1.5px -1.5px 3.5px rgba(255, 255, 255, 0.9);
+            }
             .mito-mc-pill-cert {
               font-weight: 700;
               letter-spacing: 0.05em;
@@ -2601,6 +2677,14 @@ const MediaCardBase = forwardRef<MediaCardHandle, MediaCardProps>(
               box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
               transition: transform 0.18s ease, border-color 0.18s ease;
             }
+            .mito-mc-light.mito-mc-design-neumorphic:not(.mito-mc-layout-poster) .mito-mc-cast-avatar {
+              border-color: rgba(255, 255, 255, 0.92);
+              background: var(--mito-mc-env-bg, var(--mito-mc-surface));
+              color: #1e293b;
+              box-shadow:
+                2px 2px 5px var(--mito-mc-shadow-dark, rgba(15, 23, 42, 0.16)),
+                -2px -2px 5px rgba(255, 255, 255, 0.9);
+            }
             .mito-mc-light:not(.has-media-art) .mito-mc-cast-avatar {
               border-color: rgba(15, 23, 42, 0.18);
             }
@@ -2680,19 +2764,74 @@ const MediaCardBase = forwardRef<MediaCardHandle, MediaCardProps>(
               backdrop-filter: blur(8px);
               -webkit-backdrop-filter: blur(8px);
             }
-            /* Adapt Neumorphic Button shadow tokens to card's ambient Vinci environment */
-            .mito-mc-design-neumorphic .mito-btn-neumorphic.mito-mc-cta-btn,
-            .mito-mc-design-neumorphic .mito-btn-neumorphic.mito-mc-util-btn {
-              background-color: var(--mito-mc-env-bg, var(--mito-mc-surface));
-              box-shadow:
-                4px 4px 10px var(--mito-mc-shadow-dark, rgba(0, 0, 0, 0.16)),
-                -4px -4px 10px var(--mito-mc-shadow-light, rgba(255, 255, 255, 0.78));
+            .mito-mc-design-neumorphic .mito-btn.mito-mc-util-btn {
+              backdrop-filter: none;
+              -webkit-backdrop-filter: none;
             }
-            .mito-mc-design-neumorphic .mito-btn-neumorphic.mito-mc-cta-btn:active,
-            .mito-mc-design-neumorphic .mito-btn-neumorphic.mito-mc-util-btn:active {
+
+            /* Light-mode Neumorphic CTA & recessed corner utility well (eliminates white halo bloom over dark photos) */
+            .mito-mc-light.mito-mc-design-neumorphic:not(.mito-mc-layout-poster) .mito-mc-social-bar {
+              padding: 5px 6px;
+              border-radius: 14px;
+              background: color-mix(in srgb, var(--mito-mc-env-bg, #e4ebf5) 95%, #ffffff);
+              border: 1px solid rgba(255, 255, 255, 0.88);
               box-shadow:
-                inset 3px 3px 7px var(--mito-mc-shadow-dark, rgba(0, 0, 0, 0.22)),
-                inset -3px -3px 7px var(--mito-mc-shadow-light, rgba(255, 255, 255, 0.72));
+                0 6px 16px rgba(15, 23, 42, 0.18),
+                inset 2px 2px 4px var(--mito-mc-shadow-dark, rgba(15, 23, 42, 0.14)),
+                inset -2px -2px 4px rgba(255, 255, 255, 0.92);
+            }
+            .mito-mc-light.mito-mc-design-neumorphic:not(.mito-mc-layout-poster) .mito-btn-neumorphic.mito-mc-cta-btn {
+              background-color: var(--mito-mc-env-bg, var(--mito-mc-surface)) !important;
+              border: 1px solid rgba(255, 255, 255, 0.88) !important;
+              font-weight: 700;
+              text-shadow: none !important;
+              box-shadow:
+                3px 3px 7px rgba(15, 23, 42, 0.15),
+                -2.5px -2.5px 6px rgba(255, 255, 255, 0.92),
+                inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+            }
+            .mito-mc-light.mito-mc-design-neumorphic:not(.mito-mc-layout-poster) .mito-btn-neumorphic.mito-mc-util-btn {
+              width: 34px;
+              height: 34px;
+              min-width: 34px;
+              border-radius: 10px;
+              background-color: var(--mito-mc-env-bg, var(--mito-mc-surface)) !important;
+              border: 1px solid rgba(255, 255, 255, 0.84) !important;
+              box-shadow:
+                2px 2px 4px rgba(15, 23, 42, 0.14),
+                -1.5px -1.5px 3.5px rgba(255, 255, 255, 0.94),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+            }
+            .mito-mc-light.mito-mc-design-neumorphic:not(.mito-mc-layout-poster) .mito-btn-neumorphic.mito-mc-cta-btn:hover,
+            .mito-mc-light.mito-mc-design-neumorphic:not(.mito-mc-layout-poster) .mito-btn-neumorphic.mito-mc-util-btn:hover {
+              transform: translateY(-1px);
+            }
+            .mito-mc-light.mito-mc-design-neumorphic:not(.mito-mc-layout-poster) .mito-btn-neumorphic.mito-mc-cta-btn:active,
+            .mito-mc-light.mito-mc-design-neumorphic:not(.mito-mc-layout-poster) .mito-btn-neumorphic.mito-mc-util-btn:active {
+              transform: translateY(0);
+              box-shadow:
+                inset 2.5px 2.5px 5px var(--mito-mc-shadow-dark, rgba(15, 23, 42, 0.2)),
+                inset -2px -2px 4px rgba(255, 255, 255, 0.9) !important;
+            }
+
+            /* Dark-mode & Dark Poster-Drawer Neumorphic Buttons */
+            .mito-mc-dark.mito-mc-design-neumorphic .mito-btn-neumorphic.mito-mc-cta-btn,
+            .mito-mc-dark.mito-mc-design-neumorphic .mito-btn-neumorphic.mito-mc-util-btn,
+            .mito-mc-light.mito-mc-design-neumorphic.mito-mc-layout-poster .mito-btn-neumorphic.mito-mc-cta-btn,
+            .mito-mc-light.mito-mc-design-neumorphic.mito-mc-layout-poster .mito-btn-neumorphic.mito-mc-util-btn {
+              background-color: #1b202c !important;
+              border: 1px solid rgba(255, 255, 255, 0.08) !important;
+              box-shadow:
+                4px 4px 9px rgba(0, 0, 0, 0.55),
+                -2px -2px 6px rgba(255, 255, 255, 0.06) !important;
+            }
+            .mito-mc-dark.mito-mc-design-neumorphic .mito-btn-neumorphic.mito-mc-cta-btn:active,
+            .mito-mc-dark.mito-mc-design-neumorphic .mito-btn-neumorphic.mito-mc-util-btn:active,
+            .mito-mc-light.mito-mc-design-neumorphic.mito-mc-layout-poster .mito-btn-neumorphic.mito-mc-cta-btn:active,
+            .mito-mc-light.mito-mc-design-neumorphic.mito-mc-layout-poster .mito-btn-neumorphic.mito-mc-util-btn:active {
+              box-shadow:
+                inset 3px 3px 7px rgba(0, 0, 0, 0.65),
+                inset -2px -2px 5px rgba(255, 255, 255, 0.05) !important;
             }
 
             /* Bottom Media Server Progress Track */
@@ -2824,15 +2963,15 @@ const MediaCardBase = forwardRef<MediaCardHandle, MediaCardProps>(
 MediaCardBase.displayName = "MediaCard";
 
 /**
- * @component MediaCardRoot
- * @description Explicit compound-component root alias for `MediaCard` when authoring custom composite trees.
+- @component MediaCardRoot
+- @description Explicit compound-component root alias for `MediaCard` when authoring custom composite trees.
  */
 export const MediaCardRoot = MediaCardBase;
 
 /**
- * @component MediaCard
- * @description Enterprise-grade responsive Movie, Series, & Home Media Server Card synthesizing cinematic backdrops,
- * sliding theatrical poster drawers, cast strips, playback resume telemetry, and multi-variant 3D / `trueGlass` surfaces.
+- @component MediaCard
+- @description Enterprise-grade responsive Movie, Series, & Home Media Server Card synthesizing cinematic backdrops,
+- sliding theatrical poster drawers, cast strips, playback resume telemetry, and multi-variant 3D / `trueGlass` surfaces.
  */
 export const MediaCard = Object.assign(MediaCardBase, {
   Root: MediaCardRoot,

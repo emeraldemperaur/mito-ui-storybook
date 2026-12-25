@@ -9,16 +9,16 @@ import { adjustColor, getNearestParentBackground } from "../../utils/Vinci";
 import { Button } from "../Buttons/Button"; 
 
 /** 
- * @type CodexDesign 
- * @description Strong string literal union representing permitted enterprise design motifs. 
+- @type CodexDesign 
+- @description Strong string literal union representing permitted enterprise design motifs. 
  */
 export type CodexDesign = 'material' | 'outline' | 'neumorphic' | 'skeuomorphic';
 
 /**
- * @interface CodexContextProps
- * @description Internal state management contract for the Codex stepper. 
- * Facilitates reactive synchronization between the Root layout, the timeline indicator, 
- * the active Item panels, and the navigation Controls.
+- @interface CodexContextProps
+- @description Internal state management contract for the Codex stepper. 
+- Facilitates reactive synchronization between the Root layout, the timeline indicator, 
+- the active Item panels, and the navigation Controls.
  */
 interface CodexContextProps {
   /** The uniquely identifying string of the currently active/visible step. */
@@ -40,8 +40,8 @@ interface CodexContextProps {
 const CodexContext = createContext<CodexContextProps | null>(null);
 
 /**
- * @function useStepper
- * @description Consumes the active Codex stepper state and theme context. Throws if invoked outside `Codex.Root`.
+- @function useStepper
+- @description Consumes the active Codex stepper state and theme context. Throws if invoked outside `Codex.Root`.
  */
 export const useStepper = (): CodexContextProps => {
   const context = useContext(CodexContext);
@@ -50,9 +50,9 @@ export const useStepper = (): CodexContextProps => {
 };
 
 /**
- * @interface CodexRootProps
- * @description Strongly-typed attributes for the master state-managing wrapper of the Codex stepper.
- * Optimized for MCP context-injection to ensure deterministic linear flow and theme isolation.
+- @interface CodexRootProps
+- @description Strongly-typed attributes for the master state-managing wrapper of the Codex stepper.
+- Optimized for MCP context-injection to ensure deterministic linear flow and theme isolation.
  */
 export interface CodexRootProps {
   /** Unique identifier for the Codex container. Essential for deterministic end-to-end testing. */
@@ -100,8 +100,8 @@ export interface CodexRootProps {
 }
 
 /**
- * @interface CodexItemProps
- * @description Strongly-typed attributes for individual steps within the Codex linear array.
+- @interface CodexItemProps
+- @description Strongly-typed attributes for individual steps within the Codex linear array.
  */
 export interface CodexItemProps {
   /** Unique string key configuration value tracking placement inside linear stepper arrays. */
@@ -117,9 +117,9 @@ export interface CodexItemProps {
 }
 
 /**
- * @interface CodexControlsProps
- * @description Strongly-typed attributes for the Next/Prev/Submit linear navigation array.
- * Exposes granular light/dark mode base and hover color controls for the underlying library Button components.
+- @interface CodexControlsProps
+- @description Strongly-typed attributes for the Next/Prev/Submit linear navigation array.
+- Exposes granular light/dark mode base and hover color controls for the underlying library Button components.
  */
 export interface CodexControlsProps {
   /** The target stepId to navigate to when 'Next' is clicked. Omit on the final step. */
@@ -191,8 +191,8 @@ export interface CodexControlsProps {
 }
 
 /**
- * @component Codex.Root
- * @description Encapsulated semantic stepper system panel. Utilizes embedded style strings to map layout variants instantly.
+- @component Codex.Root
+- @description Encapsulated semantic stepper system panel. Utilizes embedded style strings to map layout variants instantly.
  */
 const CodexRoot = ({
   id,
@@ -220,6 +220,7 @@ const CodexRoot = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [neuVars, setNeuVars] = useState<React.CSSProperties>({});
   const [activeStepId, setActiveStepId] = useState<string>('');
+  const [isCompactWidth, setIsCompactWidth] = useState<boolean>(false);
 
   const themeClass = darkMode ? 'mito-codex-dark' : '';
 
@@ -249,6 +250,23 @@ const CodexRoot = ({
     }
   }, [defaultStepId, steps, activeStepId, stepIds]);
 
+  // Detect narrow mobile / phone-frame containers where fixed 148px per-step labels would collide
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const minUncollidedWidth = Math.min(540, Math.max(430, steps.length * 144));
+
+    const checkWidth = () => {
+      const w = el.getBoundingClientRect().width;
+      setIsCompactWidth(w > 0 && w < minUncollidedWidth);
+    };
+
+    checkWidth();
+    const observer = new ResizeObserver(checkWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [steps.length]);
+
   useEffect(() => {
     if ((design === 'neumorphic' || design === 'skeuomorphic') && containerRef.current) {
       const parentBg = brandcolor || getNearestParentBackground(containerRef.current.parentElement) || '#e0e5ec';
@@ -275,6 +293,8 @@ const CodexRoot = ({
   }
 
   const activeIndex = steps.findIndex(s => s.id === activeStepId);
+  const resolvedActiveIndex = activeIndex >= 0 ? activeIndex : 0;
+  const activeStep = steps[resolvedActiveIndex];
   const Wrapper = asChild ? Slot : "div";
 
   const customStyles = {
@@ -297,7 +317,7 @@ const CodexRoot = ({
         <Wrapper 
           id={id}
           ref={containerRef} 
-          className={`mito-codex-wrapper ${themeClass} ${className}`} 
+          className={`mito-codex-wrapper ${themeClass} ${isCompactWidth ? 'mito-codex-compact' : ''} ${className}`.trim()} 
           style={customStyles}
         >
           <style dangerouslySetInnerHTML={{__html: `
@@ -307,10 +327,22 @@ const CodexRoot = ({
               --scoped-active: var(--mito-codex-active, #2563eb);
               --scoped-font: var(--mito-codex-font, "Mozilla Headline", "Montserrat", sans-serif);
               font-family: var(--scoped-font);
+              box-sizing: border-box;
+              max-width: 100%;
             }
             .mito-codex-wrapper.mito-codex-dark {
               --scoped-text: var(--mito-codex-text-dark, #f9fafb);
               --scoped-muted-text: rgba(249, 250, 251, 0.6);
+            }
+
+            .mito-stepper-shell {
+              padding-top: 10px;
+              padding-bottom: 64px;
+            }
+            .mito-codex-stage {
+              position: relative;
+              margin-top: 32px;
+              margin-bottom: 32px;
             }
 
             .mito-step-circle {
@@ -328,6 +360,7 @@ const CodexRoot = ({
               color: var(--scoped-text);
               position: relative;
               z-index: 2;
+              flex-shrink: 0;
             }
             .mito-step-circle:disabled { cursor: not-allowed; opacity: 0.6; }
             .mito-step-line {
@@ -354,6 +387,127 @@ const CodexRoot = ({
               display: block;
               margin-top: 4px;
               color: var(--scoped-muted-text);
+            }
+
+            /* Mobile In-Flow Active Step Readout (Hidden on Tablet/Desktop) */
+            .mito-step-mobile-summary {
+              display: none;
+            }
+            .mito-step-mobile-kicker {
+              font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+              font-size: 0.66rem;
+              font-weight: 700;
+              letter-spacing: 0.08em;
+              text-transform: uppercase;
+              color: var(--scoped-active);
+            }
+            .mito-step-mobile-title {
+              font-family: var(--scoped-font, "Mozilla Headline", "Montserrat", sans-serif);
+              font-size: 0.94rem;
+              font-weight: 700;
+              line-height: 1.3;
+              color: var(--scoped-text);
+              overflow-wrap: break-word;
+            }
+            .mito-step-mobile-desc {
+              font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+              font-size: 0.73rem;
+              font-weight: 300;
+              line-height: 1.35;
+              color: var(--scoped-muted-text);
+              overflow-wrap: break-word;
+            }
+
+            .mito-codex-controls {
+              display: flex;
+              gap: 12px;
+              margin-top: 24px;
+              justify-content: space-between;
+              align-items: center;
+              padding-top: 24px;
+              width: 100%;
+              box-sizing: border-box;
+            }
+
+            /* Compact / Mobile Viewport Mode (Tablet & Desktop Untouched) */
+            .mito-codex-wrapper.mito-codex-compact .mito-stepper-shell {
+              padding-top: 6px;
+              padding-bottom: 4px;
+            }
+            .mito-codex-wrapper.mito-codex-compact .mito-step-circle {
+              width: 36px;
+              height: 36px;
+            }
+            .mito-codex-wrapper.mito-codex-compact .mito-step-line {
+              margin: 0 6px;
+            }
+            .mito-codex-wrapper.mito-codex-compact .mito-step-label-desktop {
+              display: none !important;
+            }
+            .mito-codex-wrapper.mito-codex-compact .mito-step-mobile-summary {
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              text-align: center;
+              gap: 3px;
+              margin-top: 14px;
+              padding: 0 4px;
+            }
+            .mito-codex-wrapper.mito-codex-compact .mito-codex-stage {
+              margin-top: 18px;
+              margin-bottom: 20px;
+            }
+            .mito-codex-wrapper.mito-codex-compact .mito-codex-controls {
+              margin-top: 18px;
+              padding-top: 18px;
+              gap: 10px;
+              flex-wrap: wrap;
+            }
+            .mito-codex-wrapper.mito-codex-compact .mito-codex-controls .mito-btn {
+              padding: 11px 16px;
+              font-size: 0.82rem;
+              min-width: 0;
+            }
+
+            @media (max-width: 640px) {
+              .mito-codex-wrapper .mito-stepper-shell {
+                padding-top: 6px;
+                padding-bottom: 4px;
+              }
+              .mito-codex-wrapper .mito-step-circle {
+                width: 36px;
+                height: 36px;
+              }
+              .mito-codex-wrapper .mito-step-line {
+                margin: 0 6px;
+              }
+              .mito-codex-wrapper .mito-step-label-desktop {
+                display: none !important;
+              }
+              .mito-codex-wrapper .mito-step-mobile-summary {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                gap: 3px;
+                margin-top: 14px;
+                padding: 0 4px;
+              }
+              .mito-codex-wrapper .mito-codex-stage {
+                margin-top: 18px;
+                margin-bottom: 20px;
+              }
+              .mito-codex-wrapper .mito-codex-controls {
+                margin-top: 18px;
+                padding-top: 18px;
+                gap: 10px;
+                flex-wrap: wrap;
+              }
+              .mito-codex-wrapper .mito-codex-controls .mito-btn {
+                padding: 11px 16px;
+                font-size: 0.82rem;
+                min-width: 0;
+              }
             }
 
             /* --- Outline Variant --- */
@@ -472,7 +626,7 @@ const CodexRoot = ({
           `}} />
 
           <nav aria-label="Progress">
-            <div className={`mito-stepper-${design}`} style={{ paddingBottom: '64px', paddingTop: '10px' }}>
+            <div className={`mito-stepper-${design} mito-stepper-shell`}>
               <ol style={{ display: 'flex', width: '100%', margin: 0, padding: 0, listStyle: 'none', alignItems: 'center' }}>
                 {steps.map((step, index) => {
                   const isCompleted = index < activeIndex;
@@ -503,7 +657,19 @@ const CodexRoot = ({
                           {isCompleted ? <Icon name="check" width="20" height="20" aria-hidden="true" /> : (step.icon ? step.icon : <span>{index + 1}</span>)}
                         </button>
 
-                        <div style={{ position: 'absolute', top: '100%', marginTop: '12px', width: '148px', left: isFirst ? '0' : isLast ? 'auto' : '50%', right: isLast ? '0' : 'auto', transform: (!isFirst && !isLast) ? 'translateX(-50%)' : 'none', textAlign: isFirst ? 'left' : isLast ? 'right' : 'center' }}>
+                        <div
+                          className="mito-step-label-desktop"
+                          style={{
+                            position: 'absolute',
+                            top: '100%',
+                            marginTop: '12px',
+                            width: '148px',
+                            left: isFirst ? '0' : isLast ? 'auto' : '50%',
+                            right: isLast ? '0' : 'auto',
+                            transform: (!isFirst && !isLast) ? 'translateX(-50%)' : 'none',
+                            textAlign: isFirst ? 'left' : isLast ? 'right' : 'center'
+                          }}
+                        >
                           <span
                             className="mito-step-title"
                             style={{
@@ -538,10 +704,22 @@ const CodexRoot = ({
                   );
                 })}
               </ol>
+
+              {activeStep && (
+                <div className="mito-step-mobile-summary" aria-live="polite">
+                  <span className="mito-step-mobile-kicker">
+                    Step {resolvedActiveIndex + 1} of {steps.length}
+                  </span>
+                  <span className="mito-step-mobile-title">{activeStep.title}</span>
+                  {activeStep.description && (
+                    <span className="mito-step-mobile-desc">{activeStep.description}</span>
+                  )}
+                </div>
+              )}
             </div>
           </nav>
 
-          <div style={{ position: 'relative', marginTop: '32px', marginBottom: '32px' }}>
+          <div className="mito-codex-stage">
             {content}
           </div>
         </Wrapper>
@@ -552,8 +730,8 @@ const CodexRoot = ({
 CodexRoot.displayName = "Codex.Root";
 
 /**
- * @component Codex.Item
- * @description Individual content panel for a specific step in the timeline. Automatically hides when inactive.
+- @component Codex.Item
+- @description Individual content panel for a specific step in the timeline. Automatically hides when inactive.
  */
 const CodexItem = ({ stepId, children }: CodexItemProps): JSX.Element | null => {
   const { activeStepId } = useStepper();
@@ -571,8 +749,8 @@ const CodexItem = ({ stepId, children }: CodexItemProps): JSX.Element | null => 
 CodexItem.displayName = "Codex.Item";
 
 /**
- * @component Codex.Controls
- * @description Standardized Next/Back navigation block. Supports asynchronous interceptors and deep light/dark Button theme and hover overrides.
+- @component Codex.Controls
+- @description Standardized Next/Back navigation block. Supports asynchronous interceptors and deep light/dark Button theme and hover overrides.
  */
 const CodexControls = ({
   nextStepId,
@@ -665,15 +843,9 @@ const CodexControls = ({
 
   return (
     <div
+      className="mito-codex-controls"
       style={{
-        display: 'flex',
-        gap: '12px',
-        marginTop: '24px',
-        justifyContent: 'space-between',
-        alignItems: 'center',
         borderTop: `1px solid ${resolvedDarkMode ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)'}`,
-        paddingTop: '24px',
-        width: '100%'
       }}
     >
       {resolvedPrevId ? (
@@ -697,7 +869,7 @@ const CodexControls = ({
           {prevLabel}
         </Button>
       ) : <div />}
-      &nbsp;&nbsp;
+
       <Button 
         variant={design}
         darkMode={resolvedDarkMode}

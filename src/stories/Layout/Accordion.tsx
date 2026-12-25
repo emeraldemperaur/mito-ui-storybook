@@ -7,143 +7,143 @@ import { Icon } from "../../components/icons/Icons";
 import { adjustColor, getNearestParentBackground } from "../../utils/Vinci";
 
 /** 
- * @type AccordionDesign 
- * @description Strong string literal union representing permitted enterprise design motifs. 
+- @type AccordionDesign 
+- @description Strong string literal union representing permitted enterprise design motifs. 
  */
 export type AccordionDesign = 'material' | 'outline' | 'neumorphic' | 'skeuomorphic';
 
 /** 
- * @type AccordionImagePosition 
- * @description Defines the structural placement of the synchronized image gallery relative to the accordion list. 
+- @type AccordionImagePosition 
+- @description Defines the structural placement of the synchronized image gallery relative to the accordion list. 
  */
 export type AccordionImagePosition = 'above' | 'below' | 'left' | 'right';
 
 /**
- * @interface AccordionRootProps
- * @description Strongly-typed attributes for the master state-managing wrapper of the Accordion.
- * Optimized for MCP context-injection: Agents must adhere to these strict types to prevent UI thread blocking and style pollution.
+- @interface AccordionRootProps
+- @description Strongly-typed attributes for the master state-managing wrapper of the Accordion.
+- Optimized for MCP context-injection: Agents must adhere to these strict types to prevent UI thread blocking and style pollution.
  */
 export interface AccordionRootProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'color' | 'onChange' | 'defaultValue'> {
   /**
-   * Unique identifier for the Accordion container. Essential for deterministic end-to-end testing and ARIA linking.
+- Unique identifier for the Accordion container. Essential for deterministic end-to-end testing and ARIA linking.
    */
   id?: string;
 
   /**
-   * The core architectural design variant propagating to all child items.
-   * - `material`: Contiguous block with solid surface backgrounds and elevated z-index shadows.
-   * - `outline`: Crisp, contiguous bordered aesthetic with a transparent core.
-   * - `neumorphic`: Detached, soft extruded physical surfaces adapting to the parent background.
-   * - `skeuomorphic`: High-fidelity 3D realistic mechanical modules.
-   * @default 'outline'
+- The core architectural design variant propagating to all child items.
+- - `material`: Contiguous block with solid surface backgrounds and elevated z-index shadows.
+- - `outline`: Crisp, contiguous bordered aesthetic with a transparent core.
+- - `neumorphic`: Detached, soft extruded physical surfaces adapting to the parent background.
+- - `skeuomorphic`: High-fidelity 3D realistic mechanical modules.
+- @default 'outline'
    */
   design?: AccordionDesign;
 
   /**
-   * The `sectionId` (or array of ids) that should be expanded by default on initial mount.
+- The `sectionId` (or array of ids) that should be expanded by default on initial mount.
    */
   defaultOpenId?: string | string[];
 
   /**
-   * Toggles whether multiple accordion sections can be expanded concurrently.
-   * @default false
+- Toggles whether multiple accordion sections can be expanded concurrently.
+- @default false
    */
   allowMultiple?: boolean;
 
   /**
-   * Callback fired when the expanded state of any accordion item changes.
-   * Provides the currently active sectionId(s).
+- Callback fired when the expanded state of any accordion item changes.
+- Provides the currently active sectionId(s).
    */
   onValueChange?: (value: string | string[]) => void;
 
   /** 
-   * Forces the component into dark mode, overriding system or parent theme contexts. 
-   * @default false
+- Forces the component into dark mode, overriding system or parent theme contexts. 
+- @default false
    */
   darkMode?: boolean;
 
   /* --- Image Synchronization --- */
 
   /**
-   * Activates the synchronized image gallery UX. 
-   * When true, dynamically extracts the `image` prop from child `AccordionItem`s and displays the image corresponding to the currently active section.
-   * @default false
+- Activates the synchronized image gallery UX. 
+- When true, dynamically extracts the `image` prop from child `AccordionItem`s and displays the image corresponding to the currently active section.
+- @default false
    */
   syncImage?: boolean;
 
   /**
-   * Structural placement of the synchronized image gallery relative to the accordion items.
-   * @default 'above'
+- Structural placement of the synchronized image gallery relative to the accordion items.
+- @default 'above'
    */
   imagePosition?: AccordionImagePosition;
 
   /* --- Dynamic Style Overrides --- */
 
   /**
-   * Dynamic base background color for light mode. 
-   * Injected as `--acc-bg`.
+- Dynamic base background color for light mode. 
+- Injected as `--acc-bg`.
    */
   backgroundColor?: string;
 
   /**
-   * Dynamic base background color specifically for dark mode contexts.
+- Dynamic base background color specifically for dark mode contexts.
    */
   darkBackgroundColor?: string;
 
   /**
-   * Standard text and icon color for light mode. 
-   * Injected as `--acc-text`.
+- Standard text and icon color for light mode. 
+- Injected as `--acc-text`.
    */
   textColor?: string;
 
   /**
-   * Standard text and icon color specifically for dark mode contexts.
+- Standard text and icon color specifically for dark mode contexts.
    */
   darkTextColor?: string;
 
   /**
-   * Dynamic highlight color applied to active/expanded item titles, icons, and borders.
-   * Injected as `--acc-active-color`.
+- Dynamic highlight color applied to active/expanded item titles, icons, and borders.
+- Injected as `--acc-active-color`.
    */
   activeColor?: string;
 
   /**
-   * Typographic scale injection for the item titles (e.g., '16px', '1.1rem'). 
-   * Injected as `--acc-size`.
+- Typographic scale injection for the item titles (e.g., '16px', '1.1rem'). 
+- Injected as `--acc-size`.
    */
   textSize?: string | number;
 
   /**
-   * Font family override to match specific UI brand primitives. 
-   * Injected as `--acc-font`.
+- Font family override to match specific UI brand primitives. 
+- Injected as `--acc-font`.
    */
   fontFamily?: string;
 
   /* --- Neumorphic & Skeuomorphic Tuning --- */
 
   /**
-   * Controls the perceived physical distance of the component from its background plane on the Z-axis.
-   * @default 5
+- Controls the perceived physical distance of the component from its background plane on the Z-axis.
+- @default 5
    */
   elevation?: number;
 
   /**
-   * A mathematical multiplier applied to the opacity of both the light highlight and dark shadow channels. 
-   * @default 1
+- A mathematical multiplier applied to the opacity of both the light highlight and dark shadow channels. 
+- @default 1
    */
   neuIntensity?: number;
 
   /**
-   * Dictates the simulated directional angle of the global environment light source.
-   * @default 'top-left'
+- Dictates the simulated directional angle of the global environment light source.
+- @default 'top-left'
    */
   lightSource?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
   /* --- Layout & Structural Constraints --- */
 
   /**
-   * The required viewport column width spanning across grid boundaries (1 to 12).
-   * @default 12
+- The required viewport column width spanning across grid boundaries (1 to 12).
+- @default 12
    */
   width?: number;
 
@@ -155,39 +155,39 @@ export interface AccordionRootProps extends Omit<React.HTMLAttributes<HTMLDivEle
 }
 
 /**
- * @interface AccordionItemProps
- * @description Strongly-typed attributes for individual Accordion sections.
+- @interface AccordionItemProps
+- @description Strongly-typed attributes for individual Accordion sections.
  */
 export interface AccordionItemProps {
   /**
-   * The strictly unique identifier for this specific accordion section.
+- The strictly unique identifier for this specific accordion section.
    */
   sectionId: string;
 
   /**
-   * The primary header or trigger text.
+- The primary header or trigger text.
    */
   title: ReactNode | string;
 
   /**
-   * The secondary subheader text displayed beneath the title.
+- The secondary subheader text displayed beneath the title.
    */
   subtitle?: ReactNode | string;
 
   /**
-   * Optional custom icon component rendered to the immediate left of the title.
+- Optional custom icon component rendered to the immediate left of the title.
    */
   icon?: ReactNode;
 
   /**
-   * The URL of the image to display in the synchronized gallery when this section is active.
-   * Requires `syncImage={true}` on the Accordion Root to function.
+- The URL of the image to display in the synchronized gallery when this section is active.
+- Requires `syncImage={true}` on the Accordion Root to function.
    */
   image?: string;
 
   /** 
-   * Option to lock down interaction and disable click triggers across this specific node. 
-   * @default false
+- Option to lock down interaction and disable click triggers across this specific node. 
+- @default false
    */
   disabled?: boolean;
 
@@ -203,9 +203,9 @@ interface AccordionContextValue {
 const AccordionContext = createContext<AccordionContextValue | null>(null);
 
 /**
- * @component Accordion.Root
- * @description Master state-managing wrapper. Employs embedded HTML style blocks for 
- * strict architectural isolation and dynamically synchronizes visual media with disclosure states.
+- @component Accordion.Root
+- @description Master state-managing wrapper. Employs embedded HTML style blocks for 
+- strict architectural isolation and dynamically synchronizes visual media with disclosure states.
  */
 const AccordionRoot = React.forwardRef<HTMLDivElement, AccordionRootProps>(({
   id,
@@ -232,9 +232,10 @@ const AccordionRoot = React.forwardRef<HTMLDivElement, AccordionRootProps>(({
   style,
   children,
   ...props
-}, _ref): JSX.Element => {
-  const containerRef = useRef<HTMLDivElement>(null);
+}, ref): JSX.Element => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const [neuVars, setNeuVars] = useState<React.CSSProperties>({});
+  const [isCompactWidth, setIsCompactWidth] = useState<boolean>(false);
   
   const initialValues = useMemo(() => {
     if (!defaultOpenId) return [];
@@ -249,6 +250,21 @@ const AccordionRoot = React.forwardRef<HTMLDivElement, AccordionRootProps>(({
     setActiveItems(nextValues);
     if (onValueChange) onValueChange(val);
   };
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+
+    const checkWidth = () => {
+      const w = el.getBoundingClientRect().width;
+      setIsCompactWidth(w > 0 && w < 480);
+    };
+
+    checkWidth();
+    const observer = new ResizeObserver(checkWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if ((design === 'neumorphic' || design === 'skeuomorphic') && containerRef.current) {
@@ -339,8 +355,12 @@ const AccordionRoot = React.forwardRef<HTMLDivElement, AccordionRootProps>(({
       <Column span={width} newLine={newRow}>
         <div 
           id={id}
-          ref={containerRef} 
-          className={`v-acc-root v-acc-root-${design} ${themeClass} ${className}`} 
+          ref={(node) => {
+            containerRef.current = node;
+            if (typeof ref === 'function') ref(node);
+            else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node;
+          }} 
+          className={`v-acc-root v-acc-root-${design} ${themeClass} ${isCompactWidth ? 'v-acc-compact' : ''} ${className}`.trim()} 
           style={customStyles}
           {...props}
         >
@@ -353,6 +373,7 @@ const AccordionRoot = React.forwardRef<HTMLDivElement, AccordionRootProps>(({
               
               width: 100%;
               max-width: 100%;
+              min-width: 0;
               box-sizing: border-box;
               font-family: var(--scoped-font);
             }
@@ -370,11 +391,11 @@ const AccordionRoot = React.forwardRef<HTMLDivElement, AccordionRootProps>(({
             .v-acc-content[data-state='closed'] { animation: vAccSlideUp 300ms cubic-bezier(0.87, 0, 0.13, 1); }
             
             .v-acc-trigger[data-state='open'] .v-acc-chevron { transform: rotate(180deg); color: var(--scoped-active); }
-            .v-acc-chevron { transition: transform 300ms cubic-bezier(0.87, 0, 0.13, 1); color: var(--gray-10); }
+            .v-acc-chevron { transition: transform 300ms cubic-bezier(0.87, 0, 0.13, 1); color: var(--gray-10); flex-shrink: 0; }
 
             /* Structural Layouts */
             .v-acc-layout-sync { display: flex; gap: 2rem; width: 100%; max-width: 100%; align-items: stretch; box-sizing: border-box; }
-            .v-acc-list { flex: 1; width: 100%; max-width: 100%; box-sizing: border-box; }
+            .v-acc-list { flex: 1; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
             .v-acc-gallery { flex: 1; display: flex; border-radius: 12px; overflow: hidden; position: relative; min-height: 250px; box-sizing: border-box; }
             
             @media (max-width: 768px) {
@@ -389,6 +410,7 @@ const AccordionRoot = React.forwardRef<HTMLDivElement, AccordionRootProps>(({
               display: flex;
               align-items: center;
               justify-content: space-between;
+              gap: 12px;
               width: 100%;
               padding: 20px 24px;
               cursor: pointer;
@@ -398,6 +420,32 @@ const AccordionRoot = React.forwardRef<HTMLDivElement, AccordionRootProps>(({
             .v-acc-trigger:disabled { cursor: not-allowed; opacity: 0.5; }
             .v-acc-trigger:hover:not(:disabled) { background-color: rgba(0,0,0,0.02); }
             .v-acc-root.v-acc-dark .v-acc-trigger:hover:not(:disabled) { background-color: rgba(255,255,255,0.05); }
+
+            .v-acc-trigger-main {
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              min-width: 0;
+              flex: 1;
+            }
+            .v-acc-icon-container {
+              display: flex;
+              align-items: center;
+              color: inherit;
+              padding-right: 16px;
+              flex-shrink: 0;
+            }
+            .v-acc-text-stack {
+              display: flex;
+              flex-direction: column;
+              gap: 4px;
+              text-align: left;
+              min-width: 0;
+            }
+            .v-acc-content-inner {
+              padding: 0 24px 24px 24px;
+              box-sizing: border-box;
+            }
 
             /* --- MATERIAL --- (Contiguous Block) */
             .v-acc-list-material {
@@ -464,6 +512,67 @@ const AccordionRoot = React.forwardRef<HTMLDivElement, AccordionRootProps>(({
               box-shadow: 0 2px 2px 1px rgba(255,255,255,0.05), 0 2px 4px rgba(0,0,0,0.4), inset 0 0 5px 3px rgba(0,0,0,0.3), inset 0 0 20px rgba(0,0,0,0.4);
             }
             .v-acc-item-skeuomorphic[data-state='open'] .v-acc-title-text { color: var(--scoped-active) !important; text-shadow: 0 0 8px rgba(37, 99, 235, 0.4); }
+
+            /* Compact / Mobile Viewport Refinements (Tablet & Desktop Untouched) */
+            .v-acc-root.v-acc-compact .v-acc-list-neumorphic,
+            .v-acc-root.v-acc-compact .v-acc-list-skeuomorphic {
+              padding: 6px;
+              gap: 12px;
+            }
+            .v-acc-root.v-acc-compact .v-acc-trigger {
+              padding: 15px 16px;
+              gap: 8px;
+            }
+            .v-acc-root.v-acc-compact .v-acc-trigger-main {
+              gap: 10px;
+            }
+            .v-acc-root.v-acc-compact .v-acc-icon-container {
+              padding-right: 4px;
+            }
+            .v-acc-root.v-acc-compact .v-acc-title-text {
+              font-size: var(--acc-size, 15px) !important;
+              line-height: 1.3;
+              overflow-wrap: break-word;
+            }
+            .v-acc-root.v-acc-compact .v-acc-subtitle-text {
+              font-size: 12.5px !important;
+              line-height: 1.35;
+              overflow-wrap: break-word;
+            }
+            .v-acc-root.v-acc-compact .v-acc-content-inner {
+              padding: 4px 16px 18px 16px;
+            }
+
+            @media (max-width: 640px) {
+              .v-acc-root .v-acc-list-neumorphic,
+              .v-acc-root .v-acc-list-skeuomorphic {
+                padding: 6px;
+                gap: 12px;
+              }
+              .v-acc-root .v-acc-trigger {
+                padding: 15px 16px;
+                gap: 8px;
+              }
+              .v-acc-root .v-acc-trigger-main {
+                gap: 10px;
+              }
+              .v-acc-root .v-acc-icon-container {
+                padding-right: 4px;
+              }
+              .v-acc-root .v-acc-title-text {
+                font-size: var(--acc-size, 15px) !important;
+                line-height: 1.3;
+                overflow-wrap: break-word;
+              }
+              .v-acc-root .v-acc-subtitle-text {
+                font-size: 12.5px !important;
+                line-height: 1.35;
+                overflow-wrap: break-word;
+              }
+              .v-acc-root .v-acc-content-inner {
+                padding: 4px 16px 18px 16px;
+              }
+            }
           `}} />
 
           {syncImage && galleryImages.length > 0 ? (
@@ -491,8 +600,8 @@ const AccordionRoot = React.forwardRef<HTMLDivElement, AccordionRootProps>(({
 AccordionRoot.displayName = "Accordion.Root";
 
 /**
- * @component Accordion.Item
- * @description Individual disclosure section. Automatically consumes the structural constraints and active states cascaded by the Accordion.Root.
+- @component Accordion.Item
+- @description Individual disclosure section. Automatically consumes the structural constraints and active states cascaded by the Accordion.Root.
  */
 const AccordionItem = React.forwardRef<HTMLDivElement, AccordionItemProps>(({
   sectionId,
@@ -518,13 +627,13 @@ const AccordionItem = React.forwardRef<HTMLDivElement, AccordionItemProps>(({
     >
       <RadixAccordion.Header style={{ margin: 0 }}>
         <RadixAccordion.Trigger className="v-acc-trigger">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="v-acc-trigger-main">
             {icon && (
-              <div className="v-acc-icon-container" style={{ display: 'flex', alignItems: 'center', color: 'inherit', paddingRight: '16px' }}>
+              <div className="v-acc-icon-container">
                 {icon}
               </div>
             )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', textAlign: 'left' }}>
+            <div className="v-acc-text-stack">
               <span 
                 className="v-acc-title-text"
                 style={{ color: 'var(--scoped-text)', transition: 'color 0.3s ease', fontSize: 'var(--acc-size, 16px)', fontWeight: 'bold' }}
@@ -546,8 +655,8 @@ const AccordionItem = React.forwardRef<HTMLDivElement, AccordionItemProps>(({
       </RadixAccordion.Header>
 
       <RadixAccordion.Content className="v-acc-content" style={{ overflow: 'hidden' }}>
-        <div style={{ padding: '0 24px 24px 24px' }}>
-          <div style={{ color: 'var(--scoped-text)', opacity: 0.85, fontSize: '14px' }}>
+        <div className="v-acc-content-inner">
+          <div style={{ color: 'var(--scoped-text)', opacity: 0.85, fontSize: '14px', minWidth: 0 }}>
             {children}
           </div>
         </div>

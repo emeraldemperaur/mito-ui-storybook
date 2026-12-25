@@ -15,7 +15,7 @@ import React, {
   type CSSProperties,
 } from "react";
 import { Slot } from "@radix-ui/react-slot";
-import { adjustColor, getNearestParentBackground } from "../../utils/Vinci";
+import { adjustColor, getNearestParentBackground, resolveThemeSafeEnvBg } from "../../utils/Vinci";
 import { useGlobalUIContext } from "../Layout/GlobalUIContext";
 import {
   DIALPAD_KEYS,
@@ -31,7 +31,6 @@ import {
   formatCallTimer,
   normalizeNotificationsInput,
   getInitials,
-  resolveThemeSafeEnvBg,
   NOISE_SVG,
 } from "./Intercom.utils";
 import type {
@@ -55,9 +54,6 @@ import type {
 export * from "./Intercom.types";
 export * from "./Intercom.utils";
 
-
-
-
 const renderHighlightedPhone = (phone: string, query: string): ReactNode => {
   const cleanQ = query.trim();
   if (!cleanQ) return phone;
@@ -70,6 +66,21 @@ const renderHighlightedPhone = (phone: string, query: string): ReactNode => {
       {phone.slice(idx + cleanQ.length)}
     </>
   );
+};
+
+const getAccentForeground = (color: string): string => {
+  const c = color.trim();
+  if (!c.startsWith("#")) return "#ffffff";
+  const hex = c.slice(1);
+  const full =
+    hex.length === 3
+      ? hex.split("").map((ch) => ch + ch).join("")
+      : hex.slice(0, 6);
+  if (full.length !== 6) return "#ffffff";
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 >= 165 ? "#0f172a" : "#ffffff";
 };
 
 /* -------------------------------------------------------------------------- */
@@ -291,13 +302,18 @@ const INTERCOM_STYLES = `
   .mito-ic-glass .mito-ic-pill-btn {
     background-color: var(--mito-ic-glass-el) !important;
     border-color: var(--mito-ic-glass-border);
-    box-shadow: inset 0 1px 0 var(--mito-ic-glass-rim), 0 2px 6px rgba(0, 0, 0, 0.16);
+    color: var(--mito-ic-text);
+    box-shadow: inset 0 1px 0 var(--mito-ic-glass-rim), 0 2px 6px rgba(15, 23, 42, 0.08);
+  }
+  .mito-ic-dark.mito-ic-glass .mito-ic-pill-btn {
+    box-shadow: inset 0 1px 0 var(--mito-ic-glass-rim), 0 2px 6px rgba(0, 0, 0, 0.22);
   }
   .mito-ic-glass .mito-ic-pill-btn:hover,
   .mito-ic-glass .mito-ic-pill-btn.is-active {
-    background-color: color-mix(in srgb, var(--mito-ic-accent) 22%, var(--mito-ic-glass-el)) !important;
-    border-color: color-mix(in srgb, var(--mito-ic-accent) 60%, var(--mito-ic-glass-border));
-    color: var(--mito-ic-accent);
+    background-color: var(--mito-ic-accent) !important;
+    border-color: var(--mito-ic-accent) !important;
+    color: var(--mito-ic-accent-fg, #ffffff) !important;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--mito-ic-accent) 32%, transparent);
   }
 
   .mito-ic-badge-count {
@@ -415,6 +431,13 @@ const INTERCOM_STYLES = `
     box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28), 0 0 0 2px color-mix(in srgb, var(--mito-ic-accent) 42%, transparent);
   }
   /* TrueGlass Search Input Adaptation (Preserves Each Variant's Geometry) */
+  .mito-ic-glass.mito-ic-design-material .mito-ic-search-box {
+    background-color: var(--mito-ic-glass-well);
+    border: 1px solid var(--mito-ic-glass-border);
+    border-bottom: 2px solid color-mix(in srgb, var(--mito-ic-accent) 45%, var(--mito-ic-glass-border));
+    border-radius: 8px 8px 4px 4px;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+  }
   .mito-ic-glass.mito-ic-design-outline .mito-ic-search-box {
     background-color: var(--mito-ic-glass-well); border-color: var(--mito-ic-glass-border);
   }
@@ -524,6 +547,17 @@ const INTERCOM_STYLES = `
   }
   .mito-ic-design-outline .mito-ic-mini-icon { border-radius: 6px; border-color: var(--mito-ic-input-border); }
   .mito-ic-mini-icon:hover { background: var(--mito-ic-accent); border-color: var(--mito-ic-accent); color: #ffffff; }
+  .mito-ic-glass .mito-ic-mini-icon {
+    background: var(--mito-ic-glass-el);
+    border-color: var(--mito-ic-glass-border);
+    color: var(--mito-ic-text);
+    box-shadow: inset 0 1px 0 var(--mito-ic-glass-rim);
+  }
+  .mito-ic-glass .mito-ic-mini-icon:hover {
+    background: var(--mito-ic-accent);
+    border-color: var(--mito-ic-accent);
+    color: var(--mito-ic-accent-fg, #ffffff);
+  }
 
   /* Notifications & Voicemail Inbox */
   .mito-ic-notif-item {
@@ -595,6 +629,13 @@ const INTERCOM_STYLES = `
     box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.45), 0 0 0 2px color-mix(in srgb, var(--mito-ic-accent) 28%, transparent);
   }
   /* TrueGlass Screen Overrides */
+  .mito-ic-glass.mito-ic-design-material .mito-ic-screen {
+    background-color: var(--mito-ic-glass-well);
+    border: 1px solid var(--mito-ic-glass-border);
+    border-bottom: 2px solid color-mix(in srgb, var(--mito-ic-accent) 48%, var(--mito-ic-glass-border));
+    border-radius: 10px 10px 4px 4px;
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.07);
+  }
   .mito-ic-glass.mito-ic-design-outline .mito-ic-screen {
     background-color: var(--mito-ic-glass-well); border-color: var(--mito-ic-glass-border);
   }
@@ -632,7 +673,7 @@ const INTERCOM_STYLES = `
   .mito-ic-design-material .mito-ic-key { border-radius: 999px; border: none; background: var(--mito-ic-tonal-strong); }
   .mito-ic-design-material .mito-ic-key:hover,
   .mito-ic-design-material .mito-ic-key.is-pressed {
-    background: var(--mito-ic-accent); color: #ffffff;
+    background: var(--mito-ic-accent); color: var(--mito-ic-accent-fg, #ffffff);
     box-shadow: 0 6px 16px color-mix(in srgb, var(--mito-ic-accent) 32%, transparent); transform: translateY(-1px);
   }
   .mito-ic-design-material .mito-ic-key:active, .mito-ic-design-material .mito-ic-key.is-pressed { transform: scale(0.95); }
@@ -680,16 +721,52 @@ const INTERCOM_STYLES = `
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), inset 0 2px 5px rgba(0, 0, 0, 0.42);
   }
 
-  /* TrueGlass Keycap Overrides (Smoked/Crystal Beveled Glass Keycaps) */
+  /* TrueGlass Keycap Overrides (Enterprise Material, Outline, Neumorphic & Skeuomorphic Glass) */
   .mito-ic-glass.mito-ic-design-material .mito-ic-key {
-    background: var(--mito-ic-glass-el); border: 1px solid var(--mito-ic-glass-border);
+    background: var(--mito-ic-glass-el);
+    border: 1px solid var(--mito-ic-glass-border);
+    color: var(--mito-ic-text);
+    box-shadow:
+      0 4px 10px rgba(15, 23, 42, 0.07),
+      inset 0 1px 0 var(--mito-ic-glass-rim);
+  }
+  .mito-ic-dark.mito-ic-glass.mito-ic-design-material .mito-ic-key {
+    box-shadow:
+      0 6px 14px rgba(0, 0, 0, 0.28),
+      inset 0 1px 0 var(--mito-ic-glass-rim);
+  }
+  .mito-ic-glass.mito-ic-design-material .mito-ic-key:hover {
+    background: var(--mito-ic-accent);
+    border-color: var(--mito-ic-accent);
+    color: var(--mito-ic-accent-fg, #ffffff);
+    box-shadow:
+      0 8px 20px color-mix(in srgb, var(--mito-ic-accent) 36%, rgba(0, 0, 0, 0.14)),
+      inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    transform: translateY(-1.5px);
+  }
+  .mito-ic-glass.mito-ic-design-material .mito-ic-key:active,
+  .mito-ic-glass.mito-ic-design-material .mito-ic-key.is-pressed {
+    background: color-mix(in srgb, var(--mito-ic-accent) 86%, #000000);
+    border-color: var(--mito-ic-accent);
+    color: var(--mito-ic-accent-fg, #ffffff);
+    transform: scale(0.95);
   }
   .mito-ic-glass.mito-ic-design-outline .mito-ic-key {
-    background: transparent; border-color: var(--mito-ic-glass-border);
+    background: transparent;
+    border-color: var(--mito-ic-glass-border);
   }
   .mito-ic-glass.mito-ic-design-neumorphic .mito-ic-key {
-    background: var(--mito-ic-glass-el); border: 1px solid var(--mito-ic-glass-border);
-    box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.22), -2px -2px 6px var(--mito-ic-glass-rim);
+    background: var(--mito-ic-glass-el);
+    border: 1px solid var(--mito-ic-glass-border);
+    box-shadow: 3px 3px 8px rgba(15, 23, 42, 0.12), -2px -2px 6px var(--mito-ic-glass-rim);
+  }
+  .mito-ic-dark.mito-ic-glass.mito-ic-design-neumorphic .mito-ic-key {
+    box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.32), -2px -2px 6px var(--mito-ic-glass-rim);
+  }
+  .mito-ic-glass.mito-ic-design-neumorphic .mito-ic-key:hover {
+    background: var(--mito-ic-glass-el-hover);
+    border-color: color-mix(in srgb, var(--mito-ic-accent) 55%, var(--mito-ic-glass-border));
+    color: var(--mito-ic-accent);
   }
   .mito-ic-glass.mito-ic-design-skeuomorphic .mito-ic-key {
     background-color: var(--mito-ic-glass-el);
@@ -737,7 +814,18 @@ const INTERCOM_STYLES = `
   .mito-ic-glass .mito-ic-aux-btn {
     background-color: var(--mito-ic-glass-el) !important;
     border: 1px solid var(--mito-ic-glass-border);
-    box-shadow: inset 0 1px 0 var(--mito-ic-glass-rim), 0 4px 10px rgba(0, 0, 0, 0.2);
+    color: var(--mito-ic-text);
+    box-shadow: inset 0 1px 0 var(--mito-ic-glass-rim), 0 4px 10px rgba(15, 23, 42, 0.08);
+  }
+  .mito-ic-dark.mito-ic-glass .mito-ic-aux-btn {
+    box-shadow: inset 0 1px 0 var(--mito-ic-glass-rim), 0 4px 10px rgba(0, 0, 0, 0.24);
+  }
+  .mito-ic-glass.mito-ic-design-material .mito-ic-aux-btn:hover:not(:disabled) {
+    background-color: var(--mito-ic-accent) !important;
+    border-color: var(--mito-ic-accent) !important;
+    color: var(--mito-ic-accent-fg, #ffffff) !important;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--mito-ic-accent) 34%, transparent);
+    transform: translateY(-1px);
   }
   .mito-ic-aux-btn:hover:not(:disabled) { border-color: var(--mito-ic-accent); color: var(--mito-ic-accent); }
   .mito-ic-aux-btn.is-unlocked { background: #10b981 !important; border-color: #10b981 !important; color: #ffffff !important; }
@@ -788,6 +876,16 @@ const INTERCOM_STYLES = `
   }
   .mito-ic-design-material .mito-ic-ptt-btn { border-color: transparent; }
   .mito-ic-ptt-btn:hover { border-color: var(--mito-ic-accent); color: var(--mito-ic-accent); }
+  .mito-ic-glass .mito-ic-ptt-btn {
+    background: var(--mito-ic-glass-el);
+    border: 1px solid var(--mito-ic-glass-border);
+    box-shadow: inset 0 1px 0 var(--mito-ic-glass-rim);
+  }
+  .mito-ic-glass.mito-ic-design-material .mito-ic-ptt-btn:hover {
+    background: var(--mito-ic-accent);
+    border-color: var(--mito-ic-accent);
+    color: var(--mito-ic-accent-fg, #ffffff);
+  }
   .mito-ic-ptt-btn.is-recording { background: rgba(239, 68, 68, 0.16); border-color: #ef4444; color: #ef4444; }
 
   /* Active Call & QR Overlays */
@@ -913,15 +1011,15 @@ const IntercomContext: React.Context<IntercomContextValue | undefined> =
   })();
 
 /**
- * @function useOptionalIntercomContext
- * @description Non-throwing context reader returning `undefined` when mounted outside `<Intercom>` or `<Intercom.Root>`.
+- @function useOptionalIntercomContext
+- @description Non-throwing context reader returning `undefined` when mounted outside `<Intercom>` or `<Intercom.Root>`.
  */
 export const useOptionalIntercomContext = (): IntercomContextValue | undefined =>
   useContext(IntercomContext);
 
 /**
- * @function useIntercomContext
- * @description Hook giving composite subcomponents access to `Intercom` telephony, directory, notification, and access-control state.
+- @function useIntercomContext
+- @description Hook giving composite subcomponents access to `Intercom` telephony, directory, notification, and access-control state.
  */
 export const useIntercomContext = (): IntercomContextValue => {
   const ctx = useContext(IntercomContext);
@@ -934,8 +1032,8 @@ export const useIntercomContext = (): IntercomContextValue => {
 };
 
 /**
- * @component IntercomHeader
- * @description Station header displaying brand logo, online status indicator, directory/inbox switchers, and QR button.
+- @component IntercomHeader
+- @description Station header displaying brand logo, online status indicator, directory/inbox switchers, and QR button.
  */
 export const IntercomHeader = forwardRef<HTMLDivElement, IntercomSubComponentProps>(
   ({ id, asChild = false, className = "", children, ...props }, ref): JSX.Element => {
@@ -1008,8 +1106,8 @@ export const IntercomHeader = forwardRef<HTMLDivElement, IntercomSubComponentPro
 IntercomHeader.displayName = "IntercomHeader";
 
 /**
- * @component IntercomContacts
- * @description Searchable resident, room, and staff directory with `Input.tsx`-consistent search bar, circular avatars, outer-rim presence dots, live T9/digit highlighting, and 1-tap dial/QR triggers.
+- @component IntercomContacts
+- @description Searchable resident, room, and staff directory with `Input.tsx`-consistent search bar, circular avatars, outer-rim presence dots, live T9/digit highlighting, and 1-tap dial/QR triggers.
  */
 export const IntercomContacts = forwardRef<HTMLDivElement, IntercomSubComponentProps>(
   ({ id, asChild = false, className = "", style, ...props }, ref): JSX.Element => {
@@ -1155,8 +1253,8 @@ export const IntercomContacts = forwardRef<HTMLDivElement, IntercomSubComponentP
 IntercomContacts.displayName = "IntercomContacts";
 
 /**
- * @component IntercomNotifications
- * @description Renders building/hospitality messages, package alerts, missed calls, and playable audio voicemails/pages.
+- @component IntercomNotifications
+- @description Renders building/hospitality messages, package alerts, missed calls, and playable audio voicemails/pages.
  */
 export const IntercomNotifications = forwardRef<HTMLDivElement, IntercomSubComponentProps>(
   ({ id, asChild = false, className = "", ...props }, ref): JSX.Element => {
@@ -1208,8 +1306,8 @@ export const IntercomNotifications = forwardRef<HTMLDivElement, IntercomSubCompo
 IntercomNotifications.displayName = "IntercomNotifications";
 
 /**
- * @component IntercomPager
- * @description Push-to-Talk (`MediaRecorder`) and pre-recorded audio file HTTP/Email Pager bar.
+- @component IntercomPager
+- @description Push-to-Talk (`MediaRecorder`) and pre-recorded audio file HTTP/Email Pager bar.
  */
 export const IntercomPager = forwardRef<HTMLDivElement, IntercomSubComponentProps>(
   ({ id, asChild = false, className = "", ...props }, ref): JSX.Element | null => {
@@ -1285,8 +1383,8 @@ export const IntercomPager = forwardRef<HTMLDivElement, IntercomSubComponentProp
 IntercomPager.displayName = "IntercomPager";
 
 /**
- * @component IntercomDialPad
- * @description Standalone-ready digital readout (`Input.tsx` variant parity), 4x3 DTMF keypad (`0` hold -> `+`, Backspace hold -> Clear All), and Call / Door-Unlock dock.
+- @component IntercomDialPad
+- @description Standalone-ready digital readout (`Input.tsx` variant parity), 4x3 DTMF keypad (`0` hold -> `+`, Backspace hold -> Clear All), and Call / Door-Unlock dock.
  */
 export const IntercomDialPad = forwardRef<HTMLDivElement, IntercomSubComponentProps>(
   ({ id, asChild = false, className = "", ...props }, ref): JSX.Element => {
@@ -1435,8 +1533,8 @@ export const IntercomDialPad = forwardRef<HTMLDivElement, IntercomSubComponentPr
 IntercomDialPad.displayName = "IntercomDialPad";
 
 /**
- * @component IntercomActiveCall
- * @description Animated active call & video intercom stage with Mic Mute, Speaker, Video Feed, Door Release, and Hangup controls.
+- @component IntercomActiveCall
+- @description Animated active call & video intercom stage with Mic Mute, Speaker, Video Feed, Door Release, and Hangup controls.
  */
 export const IntercomActiveCall = forwardRef<HTMLDivElement, IntercomSubComponentProps>(
   ({ id, asChild = false, className = "", ...props }, ref): JSX.Element | null => {
@@ -1556,8 +1654,8 @@ export const IntercomActiveCall = forwardRef<HTMLDivElement, IntercomSubComponen
 IntercomActiveCall.displayName = "IntercomActiveCall";
 
 /**
- * @component IntercomQRCode
- * @description Scannable SVG QR Code overlay encoding station or resident contact details (`vCard`, `Phone`, `Email`, `Instagram`, `Facebook`, `LinkedIn`).
+- @component IntercomQRCode
+- @description Scannable SVG QR Code overlay encoding station or resident contact details (`vCard`, `Phone`, `Email`, `Instagram`, `Facebook`, `LinkedIn`).
  */
 export const IntercomQRCode = forwardRef<HTMLDivElement, IntercomSubComponentProps>(
   ({ id, asChild = false, className = "", ...props }, ref): JSX.Element | null => {
@@ -2190,38 +2288,40 @@ const IntercomBase = forwardRef<IntercomHandle, IntercomProps>(
       height !== undefined ? (typeof height === "number" ? `${height}px` : height) : undefined;
     const resolvedRadius =
       typeof borderRadius === "number" ? `${borderRadius}px` : borderRadius;
+    const resolvedAccentFg = getAccentForeground(resolvedAccent);
 
     const cssVars = {
       "--mito-ic-font": fontFamily,
       "--mito-ic-accent": resolvedAccent,
+      "--mito-ic-accent-fg": resolvedAccentFg,
       "--mito-ic-surface": resolvedSurface,
       "--mito-ic-text": resolvedText,
-      "--mito-ic-muted": darkMode ? "rgba(226, 232, 240, 0.62)" : "#64748b",
-      "--mito-ic-placeholder": darkMode ? "#6b7280" : "#9ca3af",
+      "--mito-ic-muted": darkMode ? "rgba(226, 232, 240, 0.65)" : "#475569",
+      "--mito-ic-placeholder": darkMode ? "#6b7280" : "#64748b",
       "--mito-ic-input-bg": darkMode
         ? darkBackgroundColor || "#1f2937"
         : backgroundColor || "#ffffff",
-      "--mito-ic-input-border": darkMode ? "#4b5563" : "#d1d5db",
-      "--mito-ic-tonal": darkMode ? "rgba(255, 255, 255, 0.045)" : "rgba(15, 23, 42, 0.035)",
-      "--mito-ic-tonal-strong": darkMode ? "rgba(255, 255, 255, 0.075)" : "rgba(15, 23, 42, 0.06)",
-      "--mito-ic-border": darkMode ? "rgba(255, 255, 255, 0.11)" : "rgba(15, 23, 42, 0.1)",
+      "--mito-ic-input-border": darkMode ? "#4b5563" : "#cbd5e1",
+      "--mito-ic-tonal": darkMode ? "rgba(255, 255, 255, 0.045)" : "rgba(15, 23, 42, 0.04)",
+      "--mito-ic-tonal-strong": darkMode ? "rgba(255, 255, 255, 0.075)" : "rgba(15, 23, 42, 0.07)",
+      "--mito-ic-border": darkMode ? "rgba(255, 255, 255, 0.11)" : "rgba(15, 23, 42, 0.11)",
       "--mito-ic-radius": resolvedRadius,
-      "--mito-ic-glass-bg": darkMode ? "rgba(13, 17, 26, 0.64)" : "rgba(255, 255, 255, 0.64)",
+      "--mito-ic-glass-bg": darkMode ? "rgba(13, 17, 26, 0.64)" : "rgba(255, 255, 255, 0.72)",
       "--mito-ic-glass-border": darkMode
         ? "rgba(255, 255, 255, 0.14)"
-        : "rgba(255, 255, 255, 0.65)",
+        : "rgba(15, 23, 42, 0.13)",
       "--mito-ic-glass-el": darkMode
         ? "rgba(255, 255, 255, 0.065)"
-        : "rgba(255, 255, 255, 0.48)",
+        : "rgba(255, 255, 255, 0.76)",
       "--mito-ic-glass-el-hover": darkMode
-        ? "rgba(255, 255, 255, 0.11)"
-        : "rgba(255, 255, 255, 0.68)",
+        ? "rgba(255, 255, 255, 0.12)"
+        : "rgba(255, 255, 255, 0.94)",
       "--mito-ic-glass-well": darkMode
         ? "rgba(4, 7, 13, 0.48)"
-        : "rgba(255, 255, 255, 0.38)",
+        : "rgba(15, 23, 42, 0.05)",
       "--mito-ic-glass-rim": darkMode
         ? "rgba(255, 255, 255, 0.16)"
-        : "rgba(255, 255, 255, 0.78)",
+        : "rgba(255, 255, 255, 0.94)",
       ...(resolvedW ? { "--mito-ic-w": resolvedW, "--mito-ic-max-w": resolvedW } : {}),
       ...(resolvedH ? { "--mito-ic-h": resolvedH, "--mito-ic-min-h": resolvedH } : {}),
       ...(dropShadow ? { "--mito-ic-custom-shadow": dropShadow } : {}),
@@ -2358,16 +2458,16 @@ const IntercomBase = forwardRef<IntercomHandle, IntercomProps>(
 IntercomBase.displayName = "Intercom";
 
 /**
- * @component IntercomRoot
- * @description Explicit compound-component root alias for `Intercom` when building custom smart-home or hospitality layouts.
+- @component IntercomRoot
+- @description Explicit compound-component root alias for `Intercom` when building custom smart-home or hospitality layouts.
  */
 export const IntercomRoot = IntercomBase;
 
 /**
- * @component Intercom
- * @description Enterprise-grade VoIP, Smart-Building & Hospitality Intercom Console featuring ITU-T Q.23 Web Audio DTMF synthesis,
- * Twilio / ButterflyMX / SIP / HTTP-Email Audio Pager adapters, browser/SQLite persistence, scannable QR contact sharing,
- * `Input.tsx`-aligned multi-variant design language, variant-aware macOS scrollbars, and `trueGlass` / 3D surfaces.
+- @component Intercom
+- @description Enterprise-grade VoIP, Smart-Building & Hospitality Intercom Console featuring ITU-T Q.23 Web Audio DTMF synthesis,
+- Twilio / ButterflyMX / SIP / HTTP-Email Audio Pager adapters, browser/SQLite persistence, scannable QR contact sharing,
+- `Input.tsx`-aligned multi-variant design language, variant-aware macOS scrollbars, and `trueGlass` / 3D surfaces.
  */
 export const Intercom = Object.assign(IntercomBase, {
   Root: IntercomRoot,

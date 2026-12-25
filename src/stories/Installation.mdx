@@ -1,46 +1,305 @@
 import { Meta } from "@storybook/addon-docs/blocks";
 
+export const InstallHero = () => (
+  <header className="mito-doc-hero">
+    <span className="mito-doc-eyebrow">GETTING STARTED • @EMERALDEMPERAUR/MITO-UI</span>
+    <h1 className="mito-doc-title">Installation &amp; Initialization</h1>
+    <p className="mito-doc-lead">
+      Install the typed React component suite, configure <code>GlobalUIProvider</code> for
+      luminance-calibrated theme tokens, and connect your IDE to the remote Mito MCP server.
+    </p>
+  </header>
+);
+
+export const PrerequisitesTable = () => (
+  <div className="mito-doc-table-wrap">
+    <table className="mito-doc-table">
+      <thead>
+        <tr>
+          <th>Runtime / Tool</th>
+          <th>Supported Versions</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>React</strong></td>
+          <td><code>18.x</code> &amp; <code>19.x</code></td>
+          <td>Client-boundary safe (<code>"use client"</code>) for React Server Components</td>
+        </tr>
+        <tr>
+          <td><strong>Frameworks</strong></td>
+          <td>Next.js <code>14/15</code>, Vite, Remix</td>
+          <td>Dual ESM/CJS builds with isolated component styles</td>
+        </tr>
+        <tr>
+          <td><strong>TypeScript</strong></td>
+          <td><code>5.x</code></td>
+          <td>Strict AST-verified prop contracts &amp; imperative handle refs</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+);
+
+export const NextStepsCards = () => (
+  <div className="mito-doc-next-grid">
+    <a className="mito-doc-next-card" href="/?path=/docs/model-context-protocol--docs">
+      <strong>Model Context Protocol →</strong>
+      <span>Configure OAuth PKCE, Bearer auth, and IDE agent workflows.</span>
+    </a>
+    <a className="mito-doc-next-card" href="/?path=/docs/ai-usage-guide--docs">
+      <strong>AI Components →</strong>
+      <span>Stream tokens and RAG citations with AISportello.</span>
+    </a>
+    <a className="mito-doc-next-card" href="/?path=/docs/inputs-usage-guide--docs">
+      <strong>UI &amp; Data Controls →</strong>
+      <span>Explore the 22 Formik-ready inputs and VectorSigma forms.</span>
+    </a>
+    <a className="mito-doc-next-card" href="/?path=/docs/integration--docs">
+      <strong>Backend Blueprints →</strong>
+      <span>Wire Vercel AI, AWS Bedrock, Twilio, and Plex adapters.</span>
+    </a>
+  </div>
+);
+
 <Meta title="Installation" />
 
-# Installation & Initialization
+<InstallHero />
 
-Deploy Mito UI into your enterprise React architecture to instantly provision zero-trust components and autonomous agent context streaming.
+## Prerequisites
 
-## 1. Install Dependencies
+<PrerequisitesTable />
 
-Install the core component library and the MCP server via your preferred package manager:
+---
+
+## 1. Install the Package
+
+Install `@emeraldemperaur/mito-ui` with your preferred package manager:
 
 ```bash
-npm install @mito/ui-components @mito/mcp-core
+# pnpm (recommended)
+pnpm add @emeraldemperaur/mito-ui
+
+# npm
+npm install @emeraldemperaur/mito-ui
+
+# yarn
+yarn add @emeraldemperaur/mito-ui
 ```
 
+---
 
-## 2. Configure the MCP Server
- 
-To enable structural context streaming for your local AI agents (Cursor, Windsurf, etc.), add the Mito local transport to your IDE's MCP configuration file:
+## 2. Wrap Your Root with `GlobalUIProvider`
+
+Mount `GlobalUIProvider` near your application root (for Next.js App Router, place it in a `"use client"` providers wrapper inside `app/layout.tsx`). This propagates brand accents and luminance-safe surface tokens across `skeuomorphic`, `neumorphic`, `material`, `outline`, and `trueGlass` components.
+
+```tsx
+"use client";
+
+import React from "react";
+import { GlobalUIProvider } from "@emeraldemperaur/mito-ui";
+
+const themeColors = {
+  light: "#4f46e5",
+  dark: "#818cf8",
+};
+
+export function AppProviders({ children }: { children: React.ReactNode }) {
+  return (
+    <GlobalUIProvider themeColors={themeColors}>
+      {children}
+    </GlobalUIProvider>
+  );
+}
+```
+
+---
+
+## 3. Connect the Remote MCP Server
+
+Add the remote Streamable HTTP endpoint to your IDE's MCP configuration (Cursor `.cursor/mcp.json`, Windsurf, Claude Desktop, or VS Code) so coding agents receive verified TypeScript prop contracts and backend blueprints directly from Mito UI:
 
 ```json
-"mcpServers": {
-  "mito-local": {
-    "command": "npx",
-    "args": ["-y", "@mito/mcp-server", "--transport", "stdio"]
+{
+  "mcpServers": {
+    "mito-ui": {
+      "url": "[https://mito-ui-mcp.onrender.com/mcp](https://mito-ui-mcp.onrender.com/mcp)"
+    }
   }
 }
 ```
- 
-## 3. Theme Provider Setup
 
-Wrap your application root to establish the global enterprise UI styling context:
- 
-```typescript
-import { MitoProvider } from '@mito/ui-components';
+> If your MCP client uses a CLI bridge, connect via `mcp connect --transport http https://mito-ui-mcp.onrender.com/mcp` or see the [Model Context Protocol guide](/?path=/docs/model-context-protocol--docs) for OAuth PKCE and Bearer key setup.
 
-const App = () => {
+---
+
+## 4. Verify Installation & Run AST Doctor
+
+Render a component to verify imports and variant styling:
+
+```tsx
+"use client";
+
+import React from "react";
+import { Button } from "@emeraldemperaur/mito-ui";
+
+export function QuickCheck() {
   return (
-    <MitoProvider theme="dark">
-      <YourAppRoutes/>
-    </MitoProvider>
+    <Button darkMode onClick="{()" variant="skeuomorphic"> console.log("Mito UI ready")}
+    >
+      Deploy Blueprint
+    </Button>
   );
-};
+}
 ```
- 
+
+Run the Mito CLI doctor against your source tree to validate prop contracts and variant encapsulation in local development or CI:
+
+```bash
+# Audit component prop contracts & variant encapsulation
+npx @emeraldemperaur/mito-ui doctor src --strict
+
+# Optional: scaffold a turnkey AISportello RAG route & console
+npx @emeraldemperaur/mito-ui sportello --platform vercel-ai --feature SecurityCopilot --design skeuomorphic --true-glass
+```
+
+---
+
+## Next Steps
+
+<NextStepsCards />
+
+<style>
+  {`
+  .mito-doc-hero {
+    margin: 4px 0 28px;
+    padding-bottom: 22px;
+    border-bottom: 1.5px solid #000000;
+  }
+
+  .mito-doc-eyebrow {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 4px 10px;
+    border-radius: 5px;
+    border: 1px solid #000000;
+    background: rgba(79, 70, 229, 0.08);
+    color: #4f46e5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+  }
+
+  .mito-doc-title {
+    margin: 0 0 10px !important;
+    padding: 0 !important;
+    border: none !important;
+    font-size: 30px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em;
+    color: #000000 !important;
+  }
+
+  .mito-doc-lead {
+    margin: 0 !important;
+    max-width: none !important;
+    font-size: 15.5px !important;
+    line-height: 1.65 !important;
+    color: #4a4a52 !important;
+  }
+
+  .mito-doc-lead code,
+  .mito-doc-table code {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(79, 70, 229, 0.08);
+    color: #4f46e5;
+    font-size: 0.86em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .mito-doc-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 14px 0 28px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(0, 0, 0, 0.14);
+    background: #ffffff;
+  }
+
+  .mito-doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 !important;
+    font-size: 13.5px;
+    text-align: left;
+  }
+
+  .mito-doc-table th {
+    padding: 11px 16px;
+    background: #f8fafc;
+    border-bottom: 1.5px solid rgba(0, 0, 0, 0.12);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #0f172a;
+  }
+
+  .mito-doc-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    color: #334155;
+    vertical-align: top;
+    line-height: 1.5;
+  }
+
+  .mito-doc-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .mito-doc-next-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 16px 0 32px;
+  }
+
+  .mito-doc-next-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(0, 0, 0, 0.14);
+    background: #ffffff;
+    text-decoration: none !important;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .mito-doc-next-card:hover {
+    transform: translateY(-2px);
+    border-color: #000000;
+    box-shadow: 4px 4px 0 #4f46e5;
+  }
+
+  .mito-doc-next-card strong {
+    font-size: 14.5px;
+    color: #4f46e5;
+  }
+
+  .mito-doc-next-card span {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #4a4a52;
+  }
+
+  @media (max-width: 640px) {
+    .mito-doc-next-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  `}
+</style>

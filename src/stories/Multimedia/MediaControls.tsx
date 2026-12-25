@@ -15,7 +15,7 @@ import React, {
   type CSSProperties,
 } from "react";
 import { Slot } from "@radix-ui/react-slot";
-import { adjustColor, getNearestParentBackground } from "../../utils/Vinci";
+import { adjustColor, getNearestParentBackground, resolveThemeSafeEnvBg } from "../../utils/Vinci";
 import { useGlobalUIContext } from "../Layout/GlobalUIContext";
 
 /* -------------------------------------------------------------------------- */
@@ -23,29 +23,29 @@ import { useGlobalUIContext } from "../Layout/GlobalUIContext";
 /* -------------------------------------------------------------------------- */
 
 /**
- * @type MediaControlsDesignVariant
- * @description Supported enterprise architectural design variants governing surface depth, borders, and tactile lighting.
+- @type MediaControlsDesignVariant
+- @description Supported enterprise architectural design variants governing surface depth, borders, and tactile lighting.
  */
 export type MediaControlsDesignVariant = "material" | "outline" | "neumorphic" | "skeuomorphic";
 
 /**
- * @type MediaControlsLayout
- * @description Structural layout arrangement of the `MediaControls` deck.
- * - `'stacked'`: Classic two-tier layout with circular transport buttons and micro-labels above a full-width progress bar and timestamps.
- * - `'inline'`: Widescreen single-row transport bar suited for video player overlays and persistent bottom docks.
- * - `'minimal'`: Compact transport strip suited for mini-players, picture-in-picture frames, or cards.
+- @type MediaControlsLayout
+- @description Structural layout arrangement of the `MediaControls` deck.
+- - `'stacked'`: Classic two-tier layout with circular transport buttons and micro-labels above a full-width progress bar and timestamps.
+- - `'inline'`: Widescreen single-row transport bar suited for video player overlays and persistent bottom docks.
+- - `'minimal'`: Compact transport strip suited for mini-players, picture-in-picture frames, or cards.
  */
 export type MediaControlsLayout = "stacked" | "inline" | "minimal";
 
 /**
- * @type MediaControlsSize
- * @description Proportional scale preset controlling transport button diameters, icon dimensions, and typography.
+- @type MediaControlsSize
+- @description Proportional scale preset controlling transport button diameters, icon dimensions, and typography.
  */
 export type MediaControlsSize = "sm" | "md" | "lg";
 
 /**
- * @type MediaControlAction
- * @description Canonical action identifiers emitted by transport and utility buttons to `onClick`, `onHover`, and `onLongClick` handlers.
+- @type MediaControlAction
+- @description Canonical action identifiers emitted by transport and utility buttons to `onClick`, `onHover`, and `onLongClick` handlers.
  */
 export type MediaControlAction =
   | "back"
@@ -61,17 +61,17 @@ export type MediaControlAction =
   | "custom";
 
 /**
- * @type NeumorphicPulseBehavior
- * @description Controls when the dual concentric neumorphic wave rings radiate outward behind `MediaPlayPauseButton`.
- * - `'playing'`: Pulses continuously while `isPlaying` is `true` and pauses smoothly when `isPlaying` is `false`.
- * - `'always'`: Pulses continuously regardless of play/pause state.
- * - `'never'`: Disables the expanding wave rings.
+- @type NeumorphicPulseBehavior
+- @description Controls when the dual concentric neumorphic wave rings radiate outward behind `MediaPlayPauseButton`.
+- - `'playing'`: Pulses continuously while `isPlaying` is `true` and pauses smoothly when `isPlaying` is `false`.
+- - `'always'`: Pulses continuously regardless of play/pause state.
+- - `'never'`: Disables the expanding wave rings.
  */
 export type NeumorphicPulseBehavior = "playing" | "always" | "never";
 
 /**
- * @interface MediaChapter
- * @description Chapter marker descriptor for home media server (Plex, Jellyfin) and long-form audio/video timelines.
+- @interface MediaChapter
+- @description Chapter marker descriptor for home media server (Plex, Jellyfin) and long-form audio/video timelines.
  */
 export interface MediaChapter {
   /** Unique identifier for the chapter segment. */
@@ -83,8 +83,8 @@ export interface MediaChapter {
 }
 
 /**
- * @interface MediaNowPlayingMeta
- * @description Optional track, episode, or stream metadata header rendered inside `MediaControls`.
+- @interface MediaNowPlayingMeta
+- @description Optional track, episode, or stream metadata header rendered inside `MediaControls`.
  */
 export interface MediaNowPlayingMeta {
   /** Primary track, episode, or movie title. */
@@ -98,8 +98,8 @@ export interface MediaNowPlayingMeta {
 }
 
 /**
- * @interface MediaTelemetrySnapshot
- * @description Complete playback telemetry state snapshot emitted to lifecycle callbacks and `getTelemetry()`.
+- @interface MediaTelemetrySnapshot
+- @description Complete playback telemetry state snapshot emitted to lifecycle callbacks and `getTelemetry()`.
  */
 export interface MediaTelemetrySnapshot {
   /** Indicates whether media playback is currently active. */
@@ -123,8 +123,8 @@ export interface MediaTelemetrySnapshot {
 }
 
 /**
- * @interface MediaThemeProps
- * @description Shared aesthetic, color, typography, glassmorphism, and 3D lighting props supported on both `MediaControls` and standalone subcomponents.
+- @interface MediaThemeProps
+- @description Shared aesthetic, color, typography, glassmorphism, and 3D lighting props supported on both `MediaControls` and standalone subcomponents.
  */
 export interface MediaThemeProps {
   /** Enterprise architectural design variant (`'material'`, `'outline'`, `'neumorphic'`, `'skeuomorphic'`). @default 'material' */
@@ -166,8 +166,8 @@ export interface MediaThemeProps {
 }
 
 /**
- * @interface MediaControlsHandle
- * @description Imperative ref API exposed by `MediaControls` for programmatic player orchestration, remote controls, and media server sync.
+- @interface MediaControlsHandle
+- @description Imperative ref API exposed by `MediaControls` for programmatic player orchestration, remote controls, and media server sync.
  */
 export interface MediaControlsHandle {
   /** Starts media playback and syncs any bound `mediaRef`. */
@@ -199,8 +199,8 @@ export interface MediaControlsHandle {
 /* -------------------------------------------------------------------------- */
 
 /**
- * @function formatMediaTime
- * @description Formats a duration or position in seconds into `'MM:SS'` or `'H:MM:SS'` (e.g., `923` -> `'15:23'`).
+- @function formatMediaTime
+- @description Formats a duration or position in seconds into `'MM:SS'` or `'H:MM:SS'` (e.g., `923` -> `'15:23'`).
  */
 export const formatMediaTime = (seconds?: number, forceHours = false): string => {
   if (seconds === undefined || seconds === null || !Number.isFinite(seconds) || seconds < 0) {
@@ -219,8 +219,8 @@ export const formatMediaTime = (seconds?: number, forceHours = false): string =>
 };
 
 /**
- * @function parseMediaTime
- * @description Parses a `'MM:SS'` or `'HH:MM:SS'` string into total numeric seconds for downstream cue/chapter syncing.
+- @function parseMediaTime
+- @description Parses a `'MM:SS'` or `'HH:MM:SS'` string into total numeric seconds for downstream cue/chapter syncing.
  */
 export const parseMediaTime = (timecode: string): number => {
   if (!timecode || typeof timecode !== "string") return 0;
@@ -233,8 +233,8 @@ export const parseMediaTime = (timecode: string): number => {
 };
 
 /**
- * @function resolveActiveChapter
- * @description Finds the active `MediaChapter` corresponding to a given playback timestamp in seconds.
+- @function resolveActiveChapter
+- @description Finds the active `MediaChapter` corresponding to a given playback timestamp in seconds.
  */
 export const resolveActiveChapter = (
   chapters: MediaChapter[] | undefined,
@@ -267,6 +267,22 @@ const safeAdjustColor = (color: string, delta: number, fallback: string): string
   } catch {
     return fallback;
   }
+};
+
+const ensureReadableAccentOnLight = (color: string): string => {
+  const c = color.trim();
+  if (!c.startsWith("#")) return color;
+  const hex = c.slice(1);
+  const full =
+    hex.length === 3
+      ? hex.split("").map((ch) => ch + ch).join("")
+      : hex.slice(0, 6);
+  if (full.length !== 6) return color;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+  return yiq > 145 ? safeAdjustColor(c, -48, "#1e293b") : color;
 };
 
 const MEDIA_CONTROLS_STYLES = `
@@ -376,19 +392,27 @@ const MEDIA_CONTROLS_STYLES = `
     box-shadow: var(--mito-mctrl-custom-shadow, none);
   }
 
-  /* Variant 3: Neumorphic (Parent-adaptive Vinci -22/+22 extrusion) */
+  /* Variant 3: Neumorphic (Precision-machined specular rim + parent-adaptive extrusion) */
   .mito-mctrl-root.mito-mctrl-design-neumorphic {
     background-color: var(--mito-mctrl-env-bg, var(--mito-mctrl-surface));
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.82);
+    border-radius: 26px;
     box-shadow: var(
       --mito-mctrl-custom-shadow,
+      inset 1px 1px 0 rgba(255, 255, 255, 0.9),
+      inset -1px -1px 0 rgba(15, 23, 42, 0.06),
       var(--mito-mctrl-x, 8px) var(--mito-mctrl-y, 8px) var(--mito-mctrl-blur, 16px) var(--mito-mctrl-shadow-dark, rgba(163, 177, 198, 0.55)),
-      calc(var(--mito-mctrl-x, 8px) * -1) calc(var(--mito-mctrl-y, 8px) * -1) var(--mito-mctrl-blur, 16px) var(--mito-mctrl-shadow-light, rgba(255, 255, 255, 0.8))
+      calc(var(--mito-mctrl-x, 8px) * -1) calc(var(--mito-mctrl-y, 8px) * -1) var(--mito-mctrl-blur, 16px) var(--mito-mctrl-shadow-light, rgba(255, 255, 255, 0.88))
     );
   }
   .mito-mctrl-dark.mito-mctrl-root.mito-mctrl-design-neumorphic {
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: var(
+      --mito-mctrl-custom-shadow,
+      inset 1px 1px 0 rgba(255, 255, 255, 0.06),
+      var(--mito-mctrl-x, 8px) var(--mito-mctrl-y, 8px) var(--mito-mctrl-blur, 16px) var(--mito-mctrl-shadow-dark, rgba(0, 0, 0, 0.55)),
+      calc(var(--mito-mctrl-x, 8px) * -1) calc(var(--mito-mctrl-y, 8px) * -1) var(--mito-mctrl-blur, 16px) var(--mito-mctrl-shadow-light, rgba(255, 255, 255, 0.06))
+    );
   }
 
   /* Variant 4: Skeuomorphic */
@@ -779,26 +803,62 @@ const MEDIA_CONTROLS_STYLES = `
   /* --------------------------------------------- */
   .mito-mctrl-design-neumorphic .mito-mctrl-disc {
     background-color: var(--mito-mctrl-env-bg, var(--mito-mctrl-surface));
-    color: var(--mito-mctrl-muted);
-    border: none;
+    color: var(--mito-mctrl-text);
+    border: 1px solid rgba(255, 255, 255, 0.78);
     box-shadow:
-      4px 4px 8px var(--mito-mctrl-shadow-dark, rgba(163, 177, 198, 0.6)),
-      -4px -4px 8px var(--mito-mctrl-shadow-light, rgba(255, 255, 255, 0.85));
+      3px 3px 7px var(--mito-mctrl-shadow-dark, rgba(148, 163, 184, 0.52)),
+      -3px -3px 7px var(--mito-mctrl-shadow-light, rgba(255, 255, 255, 0.92)),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+  .mito-mctrl-dark.mito-mctrl-design-neumorphic .mito-mctrl-disc {
+    color: var(--mito-mctrl-muted);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow:
+      4px 4px 8px var(--mito-mctrl-shadow-dark, rgba(0, 0, 0, 0.58)),
+      -3px -3px 7px var(--mito-mctrl-shadow-light, rgba(255, 255, 255, 0.06));
   }
   .mito-mctrl-design-neumorphic .mito-mctrl-tier-hero .mito-mctrl-disc {
     color: var(--mito-mctrl-accent);
     box-shadow:
-      5px 5px 10px var(--mito-mctrl-shadow-dark, rgba(163, 177, 198, 0.65)),
-      -4px -4px 10px var(--mito-mctrl-shadow-light, rgba(255, 255, 255, 0.9));
+      4px 4px 9px var(--mito-mctrl-shadow-dark, rgba(148, 163, 184, 0.58)),
+      -4px -4px 9px var(--mito-mctrl-shadow-light, rgba(255, 255, 255, 0.95)),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  .mito-mctrl-dark.mito-mctrl-design-neumorphic .mito-mctrl-tier-hero .mito-mctrl-disc {
+    box-shadow:
+      5px 5px 10px var(--mito-mctrl-shadow-dark, rgba(0, 0, 0, 0.62)),
+      -3px -3px 8px var(--mito-mctrl-shadow-light, rgba(255, 255, 255, 0.07));
   }
   .mito-mctrl-design-neumorphic .mito-mctrl-btn:hover .mito-mctrl-disc {
     color: var(--mito-mctrl-accent);
+    transform: translateY(-1px);
   }
   .mito-mctrl-design-neumorphic .mito-mctrl-btn:active .mito-mctrl-disc,
   .mito-mctrl-design-neumorphic .mito-mctrl-disc.is-pressed-in {
+    transform: translateY(0);
     box-shadow:
-      inset 3px 3px 7px var(--mito-mctrl-shadow-dark, rgba(163, 177, 198, 0.68)),
-      inset -3px -3px 7px var(--mito-mctrl-shadow-light, rgba(255, 255, 255, 0.85));
+      inset 3px 3px 6px var(--mito-mctrl-shadow-dark, rgba(148, 163, 184, 0.62)),
+      inset -3px -3px 6px var(--mito-mctrl-shadow-light, rgba(255, 255, 255, 0.88));
+  }
+
+  /* Prevent opaque light-surface glow when trueGlass is active on Neumorphic */
+  .mito-mctrl-glass.mito-mctrl-design-neumorphic .mito-mctrl-disc {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid var(--mito-mctrl-glass-border) !important;
+    box-shadow:
+      0 4px 10px rgba(0, 0, 0, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  }
+  .mito-mctrl-glass:not(.mito-mctrl-dark).mito-mctrl-design-neumorphic .mito-mctrl-disc {
+    background: rgba(255, 255, 255, 0.72) !important;
+    border: 1px solid rgba(15, 23, 42, 0.12) !important;
+    box-shadow:
+      0 4px 10px rgba(15, 23, 42, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  }
+  .mito-mctrl-glass.mito-mctrl-design-neumorphic .mito-mctrl-track-well {
+    background: rgba(128, 128, 128, 0.22);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.28);
   }
 
   /* Stacked Grid Stage for MyaCode's Dual Pulsing Neumorphic Waves */
@@ -1228,8 +1288,8 @@ interface MediaControlsContextValue {
 const MediaControlsContext = createContext<MediaControlsContextValue | undefined>(undefined);
 
 /**
- * @function useOptionalMediaControlsContext
- * @description Non-throwing context reader allowing every `MediaControls` subcomponent to function either inside `<MediaControls>` or completely standalone.
+- @function useOptionalMediaControlsContext
+- @description Non-throwing context reader allowing every `MediaControls` subcomponent to function either inside `<MediaControls>` or completely standalone.
  */
 export const useOptionalMediaControlsContext = (): MediaControlsContextValue | undefined =>
   useContext(MediaControlsContext);
@@ -1274,7 +1334,7 @@ function useResolvedSurfaceVars(
   const resolvedTrueGlass = Boolean(trueGlass);
   const resolvedSize: MediaControlsSize = size || "md";
 
-  const resolvedAccent = resolvedDark
+  const rawAccent = resolvedDark
     ? darkAccentColor ||
       accentColor ||
       darkModeColors?.dark ||
@@ -1286,6 +1346,11 @@ function useResolvedSurfaceVars(
       "#ea580c";
 
   const isAmbient3D = resolvedDesign === "neumorphic" || resolvedDesign === "skeuomorphic";
+  const resolvedAccent =
+    !resolvedDark && resolvedDesign === "neumorphic"
+      ? ensureReadableAccentOnLight(rawAccent)
+      : rawAccent;
+
   const defaultSurface = isAmbient3D
     ? resolvedDark
       ? "#1b1f27"
@@ -1314,12 +1379,13 @@ function useResolvedSurfaceVars(
       ? darkBackgroundColor || backgroundColor
       : backgroundColor;
 
-    const envBg =
-      explicitBg ||
-      (typeof document !== "undefined"
+    const sampledParent =
+      !explicitBg && typeof document !== "undefined"
         ? getNearestParentBackground(hostRef.current.parentElement || document.body)
-        : resolvedSurface) ||
-      resolvedSurface;
+        : null;
+
+    const envBg =
+      explicitBg || resolveThemeSafeEnvBg(sampledParent, resolvedSurface, resolvedDark);
 
     const x = lightSource.includes("left") ? elevation : -elevation;
     const y = lightSource.includes("top") ? elevation : -elevation;
@@ -1481,8 +1547,8 @@ function usePressAndHoverHandlers<T extends HTMLElement, P>(options: {
 /* -------------------------------------------------------------------------- */
 
 /**
- * @interface MediaControlButtonProps
- * @description Strongly-typed prop contract for extensible transport buttons (`Back`, `Rewind`, `Stop`, `Forward`, `Skip`, and custom actions).
+- @interface MediaControlButtonProps
+- @description Strongly-typed prop contract for extensible transport buttons (`Back`, `Rewind`, `Stop`, `Forward`, `Skip`, and custom actions).
  */
 export interface MediaControlButtonProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick">,
@@ -1517,9 +1583,9 @@ export interface MediaControlButtonProps
 }
 
 /**
- * @component MediaControlButton
- * @description Base enterprise transport button supporting standalone or composite mounting, 4 architectural variants,
- * optional micro-labels, and `onClick` / `onHover` / `onLongClick` interaction hooks.
+- @component MediaControlButton
+- @description Base enterprise transport button supporting standalone or composite mounting, 4 architectural variants,
+- optional micro-labels, and `onClick` / `onHover` / `onLongClick` interaction hooks.
  */
 export const MediaControlButton = forwardRef<HTMLButtonElement, MediaControlButtonProps>(
   (
@@ -1679,8 +1745,8 @@ export const MediaControlButton = forwardRef<HTMLButtonElement, MediaControlButt
 MediaControlButton.displayName = "MediaControlButton";
 
 /**
- * @interface MediaPlayPauseButtonProps
- * @description Props for the standalone-capable `MediaPlayPauseButton` featuring the Neumorphic dual-wave pulse effect.
+- @interface MediaPlayPauseButtonProps
+- @description Props for the standalone-capable `MediaPlayPauseButton` featuring the Neumorphic dual-wave pulse effect.
  */
 export interface MediaPlayPauseButtonProps
   extends Omit<MediaControlButtonProps, "actionName" | "label" | "showLabel"> {
@@ -1703,9 +1769,9 @@ export interface MediaPlayPauseButtonProps
 }
 
 /**
- * @component MediaPlayPauseButton
- * @description Hero Play/Pause icon medallion usable either inside `<MediaControls>` or completely standalone.
- * Renders cleanly without a visual text label so the circular silhouette and dual staggered neumorphic wave rings remain unobstructed.
+- @component MediaPlayPauseButton
+- @description Hero Play/Pause icon medallion usable either inside `<MediaControls>` or completely standalone.
+- Renders cleanly without a visual text label so the circular silhouette and dual staggered neumorphic wave rings remain unobstructed.
  */
 export const MediaPlayPauseButton = forwardRef<HTMLButtonElement, MediaPlayPauseButtonProps>(
   (
@@ -1938,8 +2004,8 @@ export const MediaPlayPauseButton = forwardRef<HTMLButtonElement, MediaPlayPause
 MediaPlayPauseButton.displayName = "MediaPlayPauseButton";
 
 /**
- * @component MediaBackButton
- * @description Previous Track / Restart control button (`Back`), usable standalone or inside `<MediaControls>`.
+- @component MediaBackButton
+- @description Previous Track / Restart control button (`Back`), usable standalone or inside `<MediaControls>`.
  */
 export const MediaBackButton = forwardRef<HTMLButtonElement, MediaControlButtonProps>(
   ({ label = "Back", tier = "subtle", icon, onTrigger, ...props }, ref): JSX.Element => {
@@ -1967,8 +2033,8 @@ export const MediaBackButton = forwardRef<HTMLButtonElement, MediaControlButtonP
 MediaBackButton.displayName = "MediaBackButton";
 
 /**
- * @component MediaRewindButton
- * @description Seek-backward control button (`Rewind`), usable standalone or inside `<MediaControls>`.
+- @component MediaRewindButton
+- @description Seek-backward control button (`Rewind`), usable standalone or inside `<MediaControls>`.
  */
 export const MediaRewindButton = forwardRef<HTMLButtonElement, MediaControlButtonProps>(
   ({ label = "Rewind", tier = "secondary", icon, onTrigger, ...props }, ref): JSX.Element => {
@@ -1996,8 +2062,8 @@ export const MediaRewindButton = forwardRef<HTMLButtonElement, MediaControlButto
 MediaRewindButton.displayName = "MediaRewindButton";
 
 /**
- * @component MediaStopButton
- * @description Standalone-ready Stop control button (`Stop`) that halts playback and resets `currentTime` to `0:00`.
+- @component MediaStopButton
+- @description Standalone-ready Stop control button (`Stop`) that halts playback and resets `currentTime` to `0:00`.
  */
 export const MediaStopButton = forwardRef<HTMLButtonElement, MediaControlButtonProps>(
   ({ label = "Stop", tier = "secondary", icon, onTrigger, ...props }, ref): JSX.Element => {
@@ -2024,8 +2090,8 @@ export const MediaStopButton = forwardRef<HTMLButtonElement, MediaControlButtonP
 MediaStopButton.displayName = "MediaStopButton";
 
 /**
- * @component MediaForwardButton
- * @description Fast-forward seek control button (`Forward`), usable standalone or inside `<MediaControls>`.
+- @component MediaForwardButton
+- @description Fast-forward seek control button (`Forward`), usable standalone or inside `<MediaControls>`.
  */
 export const MediaForwardButton = forwardRef<HTMLButtonElement, MediaControlButtonProps>(
   ({ label = "Forward", tier = "secondary", icon, onTrigger, ...props }, ref): JSX.Element => {
@@ -2053,8 +2119,8 @@ export const MediaForwardButton = forwardRef<HTMLButtonElement, MediaControlButt
 MediaForwardButton.displayName = "MediaForwardButton";
 
 /**
- * @component MediaSkipButton
- * @description Next Track / Chapter skip control button (`Skip`), usable standalone or inside `<MediaControls>`.
+- @component MediaSkipButton
+- @description Next Track / Chapter skip control button (`Skip`), usable standalone or inside `<MediaControls>`.
  */
 export const MediaSkipButton = forwardRef<HTMLButtonElement, MediaControlButtonProps>(
   ({ label = "Skip", tier = "subtle", icon, onTrigger, ...props }, ref): JSX.Element => {
@@ -2086,8 +2152,8 @@ MediaSkipButton.displayName = "MediaSkipButton";
 /* -------------------------------------------------------------------------- */
 
 /**
- * @interface MediaProgressTrackProps
- * @description Props configuring the standalone-ready scrubbable `MediaProgressTrack` subcomponent.
+- @interface MediaProgressTrackProps
+- @description Props configuring the standalone-ready scrubbable `MediaProgressTrack` subcomponent.
  */
 export interface MediaProgressTrackProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, "onClick" | "onChange">,
@@ -2122,9 +2188,9 @@ export interface MediaProgressTrackProps
 }
 
 /**
- * @component MediaProgressTrack
- * @description Accessible, pointer-captured timeline scrubber supporting buffered ranges, chapter ticks,
- * floating hover/scrub tooltips, keyboard navigation, and standalone mounting.
+- @component MediaProgressTrack
+- @description Accessible, pointer-captured timeline scrubber supporting buffered ranges, chapter ticks,
+- floating hover/scrub tooltips, keyboard navigation, and standalone mounting.
  */
 export const MediaProgressTrack = forwardRef<HTMLDivElement, MediaProgressTrackProps>(
   (
@@ -2390,8 +2456,8 @@ export const MediaProgressTrack = forwardRef<HTMLDivElement, MediaProgressTrackP
 MediaProgressTrack.displayName = "MediaProgressTrack";
 
 /**
- * @interface MediaTimeDisplayProps
- * @description Props configuring `MediaCurrentTime` (`Current MinuteSeconds`) and `MediaTotalTime` (`Total MinuteSeconds`).
+- @interface MediaTimeDisplayProps
+- @description Props configuring `MediaCurrentTime` (`Current MinuteSeconds`) and `MediaTotalTime` (`Total MinuteSeconds`).
  */
 export interface MediaTimeDisplayProps
   extends Omit<React.HTMLAttributes<HTMLSpanElement>, "onClick">,
@@ -2431,8 +2497,8 @@ export interface MediaTimeDisplayProps
 }
 
 /**
- * @component MediaCurrentTime
- * @description Renders the live `Current Minute:Seconds` timestamp (`15:23`), supporting click-to-toggle remaining time (`-19:17`) and standalone usage.
+- @component MediaCurrentTime
+- @description Renders the live `Current Minute:Seconds` timestamp (`15:23`), supporting click-to-toggle remaining time (`-19:17`) and standalone usage.
  */
 export const MediaCurrentTime = forwardRef<HTMLSpanElement, MediaTimeDisplayProps>(
   (
@@ -2543,8 +2609,8 @@ export const MediaCurrentTime = forwardRef<HTMLSpanElement, MediaTimeDisplayProp
 MediaCurrentTime.displayName = "MediaCurrentTime";
 
 /**
- * @component MediaTotalTime
- * @description Renders the formatted `Total Minute:Seconds` duration (`34:40`), usable standalone or inside `<MediaControls>`.
+- @component MediaTotalTime
+- @description Renders the formatted `Total Minute:Seconds` duration (`34:40`), usable standalone or inside `<MediaControls>`.
  */
 export const MediaTotalTime = forwardRef<HTMLSpanElement, MediaTimeDisplayProps>(
   (
@@ -2632,8 +2698,8 @@ export const MediaTotalTime = forwardRef<HTMLSpanElement, MediaTimeDisplayProps>
 MediaTotalTime.displayName = "MediaTotalTime";
 
 /**
- * @interface MediaSubContainerProps
- * @description Shared container props for composite layout groups (`MediaButtonGroup`, `MediaProgressSection`).
+- @interface MediaSubContainerProps
+- @description Shared container props for composite layout groups (`MediaButtonGroup`, `MediaProgressSection`).
  */
 export interface MediaSubContainerProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Delegates element rendering to its immediate child via Radix Slot. @default false */
@@ -2641,8 +2707,8 @@ export interface MediaSubContainerProps extends React.HTMLAttributes<HTMLDivElem
 }
 
 /**
- * @component MediaButtonGroup
- * @description Composite flex container housing transport buttons (`Back`, `Rewind`, `PlayPause`, `Stop`, `Forward`, `Skip`).
+- @component MediaButtonGroup
+- @description Composite flex container housing transport buttons (`Back`, `Rewind`, `PlayPause`, `Stop`, `Forward`, `Skip`).
  */
 export const MediaButtonGroup = forwardRef<HTMLDivElement, MediaSubContainerProps>(
   ({ asChild = false, className = "", ...props }, ref): JSX.Element => {
@@ -2653,8 +2719,8 @@ export const MediaButtonGroup = forwardRef<HTMLDivElement, MediaSubContainerProp
 MediaButtonGroup.displayName = "MediaButtonGroup";
 
 /**
- * @component MediaProgressSection
- * @description Composite progress container pairing `MediaProgressTrack` with `MediaCurrentTime` and `MediaTotalTime`.
+- @component MediaProgressSection
+- @description Composite progress container pairing `MediaProgressTrack` with `MediaCurrentTime` and `MediaTotalTime`.
  */
 export const MediaProgressSection = forwardRef<HTMLDivElement, MediaSubContainerProps>(
   ({ asChild = false, className = "", children, ...props }, ref): JSX.Element => {
@@ -2681,8 +2747,8 @@ export const MediaProgressSection = forwardRef<HTMLDivElement, MediaSubContainer
 MediaProgressSection.displayName = "MediaProgressSection";
 
 /**
- * @interface MediaVolumeControlProps
- * @description Props configuring the mute button and continuous volume slider subcomponent.
+- @interface MediaVolumeControlProps
+- @description Props configuring the mute button and continuous volume slider subcomponent.
  */
 export interface MediaVolumeControlProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, "onVolumeChange"> {
@@ -2697,8 +2763,8 @@ export interface MediaVolumeControlProps
 }
 
 /**
- * @component MediaVolumeControl
- * @description Tactile Mute/Unmute transport button paired with an accessible variant-styled volume slider.
+- @component MediaVolumeControl
+- @description Tactile Mute/Unmute transport button paired with an accessible variant-styled volume slider.
  */
 export const MediaVolumeControl = forwardRef<HTMLDivElement, MediaVolumeControlProps>(
   (
@@ -2799,8 +2865,8 @@ export const MediaVolumeControl = forwardRef<HTMLDivElement, MediaVolumeControlP
 MediaVolumeControl.displayName = "MediaVolumeControl";
 
 /**
- * @component MediaSpeedButton
- * @description Cycles through playback speed multipliers (`1x`, `1.25x`, `1.5x`, `2x`) for podcasts, lectures, and video streams.
+- @component MediaSpeedButton
+- @description Cycles through playback speed multipliers (`1x`, `1.25x`, `1.5x`, `2x`) for podcasts, lectures, and video streams.
  */
 export const MediaSpeedButton = forwardRef<HTMLButtonElement, MediaControlButtonProps>(
   ({ label = "Speed", tier = "subtle", onTrigger, ...props }, ref): JSX.Element => {
@@ -2823,8 +2889,8 @@ export const MediaSpeedButton = forwardRef<HTMLButtonElement, MediaControlButton
 MediaSpeedButton.displayName = "MediaSpeedButton";
 
 /**
- * @interface MediaTrackInfoProps
- * @description Props for the `MediaTrackInfo` composite header displaying artwork, title, artist/series, and stream codecs.
+- @interface MediaTrackInfoProps
+- @description Props for the `MediaTrackInfo` composite header displaying artwork, title, artist/series, and stream codecs.
  */
 export interface MediaTrackInfoProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
   /** Primary media track, movie, or episode title. */
@@ -2842,8 +2908,8 @@ export interface MediaTrackInfoProps extends Omit<React.HTMLAttributes<HTMLDivEl
 }
 
 /**
- * @component MediaTrackInfo
- * @description Composite header slot displaying Now Playing artwork, track/episode titles, and server stream telemetry pills.
+- @component MediaTrackInfo
+- @description Composite header slot displaying Now Playing artwork, track/episode titles, and server stream telemetry pills.
  */
 export const MediaTrackInfo = forwardRef<HTMLDivElement, MediaTrackInfoProps>(
   (
@@ -2894,9 +2960,9 @@ MediaTrackInfo.displayName = "MediaTrackInfo";
 /* -------------------------------------------------------------------------- */
 
 /**
- * @interface MediaControlsProps
- * @description Master prop contract for `MediaControls` (and `MediaControls.Root`).
- * Every prop is strictly typed and documented with rich JSDoc context for downstream MCP context-injection.
+- @interface MediaControlsProps
+- @description Master prop contract for `MediaControls` (and `MediaControls.Root`).
+- Every prop is strictly typed and documented with rich JSDoc context for downstream MCP context-injection.
  */
 export interface MediaControlsProps
   extends Omit<
@@ -3766,16 +3832,16 @@ const MediaControlsBase = forwardRef<MediaControlsHandle, MediaControlsProps>(
 MediaControlsBase.displayName = "MediaControls";
 
 /**
- * @component MediaControlsRoot
- * @description Explicit compound-component root alias for `MediaControls` when authoring custom composite decks.
+- @component MediaControlsRoot
+- @description Explicit compound-component root alias for `MediaControls` when authoring custom composite decks.
  */
 export const MediaControlsRoot = MediaControlsBase;
 
 /**
- * @component MediaControls
- * @description Enterprise-grade responsive Audio, Video & Home Media Server Transport Controller featuring
- * 4 architectural variants (`material`, `outline`, `neumorphic` with dual-wave pulsing Play/Pause, `skeuomorphic`),
- * `trueGlass` optics, `<audio>`/`<video>` ref binding, and standalone-capable subcomponents.
+- @component MediaControls
+- @description Enterprise-grade responsive Audio, Video & Home Media Server Transport Controller featuring
+- 4 architectural variants (`material`, `outline`, `neumorphic` with dual-wave pulsing Play/Pause, `skeuomorphic`),
+- `trueGlass` optics, `<audio>`/`<video>` ref binding, and standalone-capable subcomponents.
  */
 export const MediaControls = Object.assign(MediaControlsBase, {
   Root: MediaControlsRoot,

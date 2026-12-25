@@ -52,6 +52,59 @@ export const getNearestParentBackground = (element: HTMLElement | null): string 
 };
 
 /**
+ * @function parseColorLuminance
+ * @description Computes relative luminance (`0` to `1`) for `#hex` and `rgb/rgba` strings so `Vinci` parent sampling
+ * never leaks a mismatched light/dark ancestor background past a CSS gradient stage.
+ */
+export const parseColorLuminance = (color?: string | null): number | null => {
+  if (!color) return null;
+  const c = color.trim();
+  let r = 0;
+  let g = 0;
+  let b = 0;
+
+  if (c.startsWith("#")) {
+    const hex = c.slice(1);
+    if (hex.length === 3) {
+      r = parseInt(hex[0] + hex[0], 16);
+      g = parseInt(hex[1] + hex[1], 16);
+      b = parseInt(hex[2] + hex[2], 16);
+    } else if (hex.length >= 6) {
+      r = parseInt(hex.slice(0, 2), 16);
+      g = parseInt(hex.slice(2, 4), 16);
+      b = parseInt(hex.slice(4, 6), 16);
+    } else {
+      return null;
+    }
+  } else if (c.startsWith("rgb")) {
+    const nums = c.match(/[\d.]+/g);
+    if (!nums || nums.length < 3) return null;
+    if (nums.length >= 4 && Number(nums[3]) === 0) return null;
+    r = Number(nums[0]);
+    g = Number(nums[1]);
+    b = Number(nums[2]);
+  } else {
+    return null;
+  }
+
+  if ([r, g, b].some((n) => Number.isNaN(n))) return null;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+
+export const resolveThemeSafeEnvBg = (
+  sampled: string | null | undefined,
+  fallbackSurface: string,
+  darkMode: boolean
+): string => {
+  if (!sampled) return fallbackSurface;
+  const lum = parseColorLuminance(sampled);
+  if (lum === null) return fallbackSurface;
+  if (darkMode && lum > 0.42) return fallbackSurface;
+  if (!darkMode && lum < 0.48) return fallbackSurface;
+  return sampled;
+};
+
+/**
  * Dynamically darkens or lightens a color parameter by modifying channel values uniformly across Hexadecimal or RGB channels.
  * @function adjustColor
  * @param {string} color - The input CSS string (supports standard pound hex format or functional `rgb()` notations).
